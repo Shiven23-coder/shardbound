@@ -34,6 +34,8 @@ import com.shardbound.event.EventBus;
 import com.shardbound.event.EventType;
 import com.shardbound.event.GameEvent;
 import com.shardbound.exception.ActionNotAllowedException;
+import com.shardbound.exception.EncounterRefusal;
+import com.shardbound.exception.EncounterRefusedException;
 import com.shardbound.exception.InvalidChoiceException;
 import com.shardbound.exception.LockedChoiceException;
 import com.shardbound.exception.SaveNotFoundException;
@@ -77,6 +79,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.stream.Stream;
 
 /**
  * The game's rules in motion: world events, encounters, dialogue choices,
@@ -409,20 +412,36 @@ public class GameEngine {
      * checks 1–4, the server picks the first living creep within its radius
      * of the validated position (ties to the lowest object name), skipping one
      * the player recently fled from (P-54); it must be the creep the client
-     * named. The battle starts.
+     * named. The battle starts. Otherwise the refusal says why, and for a wary
+     * creep when to ask again (P-71).
      */
     public SessionView encounter(GameState s, String creepId, int x, int y, Facing facing) {
         synchronized (s) {
             WorldPosition last = s.position();
+            if (s.mode() != Mode.WORLD) {
+                throw refused(EncounterRefusal.NOT_IN_WORLD, null, "Nothing can attack you right now.", last);
+            }
             AreaMap map = requireWorld(s);
             long now = clock.millis();
             int[] tile = worldEvents.checkPosition(map, WorldObjects.collision(s, last.areaId(), map), last,
                     now - s.lastWorldEventMillis(), x, y);
-            CreepSpawn creep = engagedCreep(s, map, last.areaId(), tile, now)
-                    .filter(c -> c.name().equals(creepId))
-                    .orElseThrow(() -> new WorldEventRejectedException("Nothing attacks you there.", last));
-            s.moveTo(new WorldPosition(last.areaId(), x, y, facing), now);
+            CreepSpawn creep = activeCreeps(s, map, last.areaId())
+                    .filter(c -> c.name().equals(creepId) && c.distanceTo(tile[0], tile[1]) <= c.aggroRadius())
+                    .findFirst()
+                    .orElseThrow(() -> refused(EncounterRefusal.OUT_OF_RANGE, null, "Nothing attacks you there.", last));
             String key = CreepRoster.key(last.areaId(), creep.name());
+            if (s.creeps().isDefeated(key)) {
+                throw refused(EncounterRefusal.CREEP_DEFEATED, null, "That creep is down.", last);
+            }
+            long ignoresFor = s.creeps().ignoresForMillis(key, now, fleeIgnoreMillis());
+            if (ignoresFor > 0) {
+                throw refused(EncounterRefusal.CREEP_WARY, ignoresFor, "It keeps its distance for now.", last);
+            }
+            if (!engagedCreep(s, map, last.areaId(), tile, now).map(c -> c.name().equals(creepId)).orElse(false)) {
+                throw refused(EncounterRefusal.OUT_OF_RANGE, null, "Something else attacks you there first.", last);
+            }
+            s.moveTo(new WorldPosition(last.areaId(), x, y, facing), now);
+            s.creeps().engage(key);
             CreepTemplate template = content.battle().creeps().get(creep.template());
             s.setBattle(battleEngine.start(s, template, s.creeps().level(key), key, null, true));
             s.setMode(Mode.BATTLE);
@@ -430,14 +449,24 @@ public class GameEngine {
         }
     }
 
+    private static EncounterRefusedException refused(EncounterRefusal reason, @Nullable Long retryAfterMs, String message,
+                                                     WorldPosition last) {
+        return new EncounterRefusedException(reason, retryAfterMs, message, last);
+    }
+
+    /** The creeps standing in this area: their spawn is active on the map. */
+    private Stream<CreepSpawn> activeCreeps(GameState s, AreaMap map, String areaId) {
+        return map.objectsOf(ObjectType.CREEP_SPAWN).stream()
+                .filter(o -> WorldObjects.active(s, areaId, o))
+                .map(CreepSpawn::of);
+    }
+
     /** The first living, attentive creep within its aggro radius of {@code tile}, by object name. */
     private Optional<CreepSpawn> engagedCreep(GameState s, AreaMap map, String areaId, int[] tile, long now) {
         long ignoreMillis = fleeIgnoreMillis();
-        return map.objectsOf(ObjectType.CREEP_SPAWN).stream()
-                .filter(o -> WorldObjects.active(s, areaId, o))
-                .map(CreepSpawn::of)
+        return activeCreeps(s, map, areaId)
                 .filter(c -> !s.creeps().isDefeated(CreepRoster.key(areaId, c.name())))
-                .filter(c -> !s.creeps().ignores(CreepRoster.key(areaId, c.name()), now, ignoreMillis))
+                .filter(c -> s.creeps().ignoresForMillis(CreepRoster.key(areaId, c.name()), now, ignoreMillis) == 0)
                 .filter(c -> c.distanceTo(tile[0], tile[1]) <= c.aggroRadius())
                 .min(Comparator.comparing(CreepSpawn::name));
     }

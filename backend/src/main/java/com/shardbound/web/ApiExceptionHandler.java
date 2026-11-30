@@ -13,6 +13,7 @@ import com.shardbound.exception.RunConflictException;
 import com.shardbound.exception.SaveIncompatibleException;
 import com.shardbound.exception.SaveNotFoundException;
 import com.shardbound.exception.RunNotFoundException;
+import com.shardbound.exception.EncounterRefusedException;
 import com.shardbound.exception.WorldEventRejectedException;
 import com.shardbound.world.WorldPosition;
 import jakarta.servlet.http.HttpServletRequest;
@@ -69,6 +70,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             WorldPosition last = rejected.lastPosition();
             response.getBody().setProperty("lastPosition", Map.of("areaId", last.areaId(), "x", last.x(),
                     "y", last.y(), "facing", last.facing().name()));
+        }
+        if (e instanceof EncounterRefusedException refusal) {
+            response.getBody().setProperty("reason", refusal.reason().name());
+            if (refusal.retryAfterMs() != null) {
+                response.getBody().setProperty("retryAfterMs", refusal.retryAfterMs());
+            }
         }
         return response;
     }

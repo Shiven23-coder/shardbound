@@ -2,7 +2,8 @@ package com.shardbound.engine;
 
 import com.shardbound.battle.BattleAction;
 import com.shardbound.exception.ActionNotAllowedException;
-import com.shardbound.exception.WorldEventRejectedException;
+import com.shardbound.exception.EncounterRefusal;
+import com.shardbound.exception.EncounterRefusedException;
 import com.shardbound.support.MutableClock;
 import com.shardbound.view.SessionView;
 import com.shardbound.view.WorldView;
@@ -14,6 +15,7 @@ import com.shardbound.world.MapObject;
 import com.shardbound.world.WorldPosition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.time.Duration;
 import java.util.BitSet;
@@ -73,6 +75,25 @@ class EncounterTest {
         return engine.encounter(state, creepName, spot[0], spot[1], Facing.DOWN);
     }
 
+    /** Flees the battle on screen, healing between tries so the creep cannot end it first. */
+    private SessionView flee() {
+        SessionView v = engine.view(state);
+        for (int tries = 0; tries < 30 && v.mode() == Mode.BATTLE; tries++) {
+            state.stats().heal(100);
+            v = engine.battleAction(state, BattleAction.of(BattleAction.Kind.FLEE));
+        }
+        assertEquals("FLED", v.battle().outcome());
+        return v;
+    }
+
+    private boolean wary(String creepName) {
+        return engine.view(state).world().creeps().stream().anyMatch(c -> c.id().equals(creepName) && c.wary());
+    }
+
+    private static EncounterRefusedException refusal(Executable encounter) {
+        return assertThrows(EncounterRefusedException.class, encounter);
+    }
+
     private SessionView winBattle() {
         SessionView v = engine.view(state);
         while (v.mode() == Mode.BATTLE) {
@@ -104,17 +125,28 @@ class EncounterTest {
     }
 
     @Test
-    void anEncounterOutsideTheRadiusOrNamingAnotherCreepIsRejected() {
+    void anEncounterOutsideTheRadiusOrNamingAnotherCreepIsRefusedAsOutOfRange() {
         int radius = creep(SLIME).aggroRadius();
         WorldPosition before = state.position();
-        assertThrows(WorldEventRejectedException.class, () -> encounter(SLIME, radius + 1));
-        assertThrows(WorldEventRejectedException.class, () -> {
+        EncounterRefusedException far = refusal(() -> encounter(SLIME, radius + 1));
+        assertEquals(EncounterRefusal.OUT_OF_RANGE, far.reason());
+        assertNull(far.retryAfterMs(), "only a wary creep says when to ask again");
+        EncounterRefusedException other = refusal(() -> {
             clock.advance(Duration.ofMinutes(1));
             int[] spot = spotAt(SLIME, 1);
             engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN);
         });
+        assertEquals(EncounterRefusal.OUT_OF_RANGE, other.reason());
         assertEquals(before, state.position());
+        assertEquals(before, other.lastPosition(), "the client moves the player back there");
         assertEquals(Mode.WORLD, state.mode());
+    }
+
+    @Test
+    void anEncounterDuringABattleIsRefusedAsNotInTheWorld() {
+        encounter(SLIME, 1);
+        assertEquals(EncounterRefusal.NOT_IN_WORLD, refusal(() -> encounter(SLIME, 1)).reason());
+        assertEquals(Mode.BATTLE, state.mode());
     }
 
     @Test
@@ -126,24 +158,35 @@ class EncounterTest {
         assertTrue(after.hud().shards() > 0);
         assertNull(engine.view(state).battle(), "...and only once");
         assertTrue(engine.view(state).world().creeps().stream().noneMatch(c -> c.id().equals(SLIME)));
-        assertThrows(WorldEventRejectedException.class, () -> encounter(SLIME, 1));
+        assertEquals(EncounterRefusal.CREEP_DEFEATED, refusal(() -> encounter(SLIME, 1)).reason());
     }
 
     @Test
-    void aCreepFledFromIgnoresThePlayerForAWhile() {
+    void aCreepFledFromIgnoresThePlayerForAWhileAndSaysWhenToAskAgain() {
         encounter(RAT, 1);
-        SessionView v = engine.view(state);
-        for (int tries = 0; tries < 30 && v.mode() == Mode.BATTLE; tries++) {
-            state.stats().heal(100);
-            v = engine.battleAction(state, BattleAction.of(BattleAction.Kind.FLEE));
-        }
-        assertEquals("FLED", v.battle().outcome());
-        assertTrue(engine.view(state).world().creeps().stream().anyMatch(c -> c.id().equals(RAT) && c.wary()));
+        flee();
+        assertTrue(wary(RAT));
         int[] spot = spotAt(RAT, 1);
-        assertThrows(WorldEventRejectedException.class,
-                () -> engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN), "too soon to have walked away and back");
-        clock.advance(Duration.ofMinutes(1));
-        assertEquals(Mode.BATTLE, engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN).mode());
+        clock.advance(Duration.ofMillis(100));
+        EncounterRefusedException tooSoon = refusal(() -> engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN));
+        assertEquals(EncounterRefusal.CREEP_WARY, tooSoon.reason(), "too soon to have walked away and back");
+        var world = engine.content().worldRules();
+        long ignoreMillis = Math.round(2.0 * engine.content().battle().rules().fleeIgnoreTiles() * world.stepMs()
+                / world.speedTolerance());
+        assertEquals(ignoreMillis - 100, tooSoon.retryAfterMs(), "the rest of the time it ignores the player");
+        clock.advance(Duration.ofMillis(tooSoon.retryAfterMs()));
+        assertEquals(Mode.BATTLE, engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN).mode(), "asked again in time");
+    }
+
+    @Test
+    void fightingACreepAgainClearsItsWarinessSoEveryFleeMarksIt() {
+        encounter(RAT, 1);
+        flee();
+        assertTrue(wary(RAT));
+        encounter(RAT, 1);
+        assertFalse(wary(RAT), "fought again: no longer the creep the player fled from");
+        flee();
+        assertTrue(wary(RAT), "the second flee marks it again, so the client disarms it again");
     }
 
     @Test
