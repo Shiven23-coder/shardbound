@@ -59,6 +59,12 @@ export type BattleActionKind = BattleRequest['kind'];
 /** An RFC 9457 error body; `code` is stable and safe to switch on. */
 export type Problem = Schemas['Problem'];
 
+/** Why the server refused an encounter and, for a wary creep, when it may attack (P-71). */
+export interface EncounterRefusal {
+  reason: NonNullable<Problem['reason']>;
+  retryAfterMs?: number;
+}
+
 /** Where the server last saw the player; sent with WORLD_EVENT_REJECTED (§4.11). */
 export interface LastPosition {
   areaId: string;

@@ -13,6 +13,7 @@ import type { Direction, WorldBridge } from './bridge';
 import type { InputDevice } from '../input/inputMode';
 import { KeyboardInput } from './keyboardInput';
 import { nextTile, Stepper, type StepWorld, type Tile } from './stepper';
+import { EncounterGate } from './encounterGate';
 import { zoomFor } from './zoom';
 import { frameSubjects, union } from './framing';
 import type { Box } from './framing';
@@ -114,6 +115,8 @@ export class WorldScene extends Phaser.Scene {
   private creeps = new Map<string, Actor & { view: CreepView }>();
   /** Creeps the player fled from: they attack again only once the player has been far enough away (P-54). */
   private disarmed = new Set<string>();
+  /** Asks for a battle once per approach, and after a refusal only once its reason can have changed (P-71). */
+  private encounters = new EncounterGate();
   /** Creeps close enough that the battle music was asked for. */
   private nearCreeps = new Set<string>();
   /** The tiles NPCs stand on: the player cannot step onto them. */
@@ -195,6 +198,7 @@ export class WorldScene extends Phaser.Scene {
     this.lostMarker = null;
     this.creeps = new Map();
     this.disarmed = new Set();
+    this.encounters = new EncounterGate();
     this.nearCreeps = new Set();
     this.npcTiles = new Set();
     this.lighting = [];
@@ -263,6 +267,8 @@ export class WorldScene extends Phaser.Scene {
     this.unsubscribe.push(
       this.bridge.toScene.on('view', (view) => this.applyView(view)),
       this.bridge.toScene.on('snapBack', (position) => this.snapBack(position)),
+      this.bridge.toScene.on('encounterRefused', ({ creepId, retryAfterMs }) =>
+        this.encounters.refused(creepId, retryAfterMs, performance.now())),
       this.bridge.toScene.on('frozen', (frozen) => {
         this.frozen = frozen;
         if (!frozen) this.pending = false;
@@ -442,13 +448,15 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Coming within a creep's aggro radius starts a battle: the first such creep
-   * by name, as the server picks (P-54). A disarmed creep re-arms once the
-   * player is `aggroRadius + rearmTiles` away; one close by starts loading the
-   * battle music. Returns true when an encounter was sent (the walk stops).
+   * Coming within a creep's aggro radius asks the server for a battle: the
+   * first such creep by name, as the server picks (P-54), once per approach
+   * (P-71). A disarmed creep re-arms once the player is `aggroRadius +
+   * rearmTiles` away; one close by starts loading the battle music. Returns
+   * true when an encounter was sent (the walk stops).
    */
   private checkAggro(tile: Tile): boolean {
-    let engaged: CreepView | null = null;
+    if (!this.canWalk()) return false;
+    const covering: string[] = [];
     for (const { view: creep } of [...this.creeps.values()].sort((a, b) => a.view.id.localeCompare(b.view.id))) {
       const distance = chebyshev(tile, tileAt(creep.x, creep.y));
       if (this.disarmed.has(creep.id)) {
@@ -459,9 +467,11 @@ export class WorldScene extends Phaser.Scene {
         this.nearCreeps.add(creep.id);
         this.bridge.toReact.emit('creepNear', undefined);
       }
-      if (distance <= creep.aggroRadius && !engaged) engaged = creep;
+      if (distance <= creep.aggroRadius) covering.push(creep.id);
     }
-    if (!engaged || !this.canWalk()) return false;
+    const creepId = this.encounters.ask(covering, performance.now());
+    const engaged = creepId === null ? undefined : this.creeps.get(creepId)?.view;
+    if (!engaged) return false;
     const { x, y } = this.position();
     this.pending = true;
     this.stepper.halt();
