@@ -13,6 +13,7 @@ import type { Direction, WorldBridge } from './bridge';
 import type { InputDevice } from '../input/inputMode';
 import { KeyboardInput } from './keyboardInput';
 import { nextTile, Stepper, type StepWorld, type Tile } from './stepper';
+import { EncounterGate } from './encounterGate';
 import { zoomFor } from './zoom';
 import { frameSubjects, union } from './framing';
 import type { Box } from './framing';
@@ -22,7 +23,8 @@ import {
 } from './content';
 import { artUrl, tilesetUrl } from './art';
 import { BACKDROP_KEY, BATTLE_SCENE, BattleScene, createEffectAnimations } from './BattleScene';
-import { createBossAnimations, preloadBosses } from './bossSprites';
+import { bossKeysOnMap, createBossAnimations, preloadBosses, releaseBosses } from './bossSprites';
+import type { TiledLayers } from './bossSprites';
 import type { CutsceneCast } from './bridge';
 import type { AshSettings } from './content';
 import type { CutsceneStepView } from '../api/types';
@@ -113,6 +115,8 @@ export class WorldScene extends Phaser.Scene {
   private creeps = new Map<string, Actor & { view: CreepView }>();
   /** Creeps the player fled from: they attack again only once the player has been far enough away (P-54). */
   private disarmed = new Set<string>();
+  /** Asks for a battle once per approach, and after a refusal only once its reason can have changed (P-71). */
+  private encounters = new EncounterGate();
   /** Creeps close enough that the battle music was asked for. */
   private nearCreeps = new Set<string>();
   /** The tiles NPCs stand on: the player cannot step onto them. */
@@ -125,6 +129,8 @@ export class WorldScene extends Phaser.Scene {
   private lanternTops = new Map<string, Phaser.GameObjects.Image>();
   private chests = new Map<string, Phaser.GameObjects.Sprite>();
   private bosses = new Map<string, Phaser.GameObjects.Sprite>();
+  /** The boss sprite keys this area's map names: their strips load with it (P-67). */
+  private areaBosses: string[] = [];
   /** The cutscene's actors by id while one plays (P-68). */
   private cutsceneActors = new Map<string, Phaser.GameObjects.Sprite>();
   /** A cutscene is playing. */
@@ -192,10 +198,12 @@ export class WorldScene extends Phaser.Scene {
     this.lostMarker = null;
     this.creeps = new Map();
     this.disarmed = new Set();
+    this.encounters = new EncounterGate();
     this.nearCreeps = new Set();
     this.npcTiles = new Set();
     this.lighting = [];
     this.ash = null;
+    this.areaBosses = [];
     this.props = [];
     this.playerLight = null;
   }
@@ -204,13 +212,18 @@ export class WorldScene extends Phaser.Scene {
     const mapKey = this.mapCacheKey();
     if (!this.cache.json.exists(mapKey)) {
       this.load.json(mapKey, mapUrl(this.view.mapKey));
-      this.load.once(`filecomplete-json-${mapKey}`, (_key: string, _type: string, data: { tilesets: TiledTileset[] }) => {
+      this.load.once(`filecomplete-json-${mapKey}`, (_key: string, _type: string, data: { tilesets: TiledTileset[] } & TiledLayers) => {
         for (const tileset of data.tilesets) {
           if (!this.textures.exists(tilesetKey(tileset.name))) {
             this.load.image(tilesetKey(tileset.name), tilesetUrl(tileset.image));
           }
         }
+        this.areaBosses = bossKeysOnMap(data);
+        preloadBosses(this, this.areaBosses);
       });
+    } else {
+      this.areaBosses = bossKeysOnMap(this.cache.json.get(mapKey));
+      preloadBosses(this, this.areaBosses);
     }
     for (const key of actorKeys) {
       if (!this.textures.exists(key)) {
@@ -218,7 +231,6 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (!this.textures.exists('actor-shadow')) this.load.image('actor-shadow', artUrl(actorShadow));
-    preloadBosses(this);
     if (!this.textures.exists(CHEST_KEY)) {
       this.load.spritesheet(CHEST_KEY, artUrl(chestArt.sheet), { frameWidth: chestArt.frameWidth, frameHeight: chestArt.frameHeight });
     }
@@ -235,6 +247,7 @@ export class WorldScene extends Phaser.Scene {
     createEffectTextures(this);
     createWalkAnimations(this);
     createEffectAnimations(this);
+    this.releaseOtherBosses();
     createBossAnimations(this);
     this.buildMap();
     this.createPlayer();
@@ -254,6 +267,8 @@ export class WorldScene extends Phaser.Scene {
     this.unsubscribe.push(
       this.bridge.toScene.on('view', (view) => this.applyView(view)),
       this.bridge.toScene.on('snapBack', (position) => this.snapBack(position)),
+      this.bridge.toScene.on('encounterRefused', ({ creepId, retryAfterMs }) =>
+        this.encounters.refused(creepId, retryAfterMs, performance.now())),
       this.bridge.toScene.on('frozen', (frozen) => {
         this.frozen = frozen;
         if (!frozen) this.pending = false;
@@ -263,6 +278,9 @@ export class WorldScene extends Phaser.Scene {
       this.bridge.toScene.on('dialogue', (cover) => this.frameDialogue(cover)),
       this.bridge.toScene.on('battle', (battle) => this.showBattle(battle !== null)),
       this.bridge.toScene.on('cutscene', (cast) => (cast ? this.startCutscene(cast) : this.endCutscene())),
+      this.bridge.toScene.on('battle', (next) => {
+        if (!next) this.releaseOtherBosses();
+      }),
       this.bridge.toScene.on('cutsceneStep', (step) => this.stageStep(step)),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -430,13 +448,15 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Coming within a creep's aggro radius starts a battle: the first such creep
-   * by name, as the server picks (P-54). A disarmed creep re-arms once the
-   * player is `aggroRadius + rearmTiles` away; one close by starts loading the
-   * battle music. Returns true when an encounter was sent (the walk stops).
+   * Coming within a creep's aggro radius asks the server for a battle: the
+   * first such creep by name, as the server picks (P-54), once per approach
+   * (P-71). A disarmed creep re-arms once the player is `aggroRadius +
+   * rearmTiles` away; one close by starts loading the battle music. Returns
+   * true when an encounter was sent (the walk stops).
    */
   private checkAggro(tile: Tile): boolean {
-    let engaged: CreepView | null = null;
+    if (!this.canWalk()) return false;
+    const covering: string[] = [];
     for (const { view: creep } of [...this.creeps.values()].sort((a, b) => a.view.id.localeCompare(b.view.id))) {
       const distance = chebyshev(tile, tileAt(creep.x, creep.y));
       if (this.disarmed.has(creep.id)) {
@@ -447,9 +467,11 @@ export class WorldScene extends Phaser.Scene {
         this.nearCreeps.add(creep.id);
         this.bridge.toReact.emit('creepNear', undefined);
       }
-      if (distance <= creep.aggroRadius && !engaged) engaged = creep;
+      if (distance <= creep.aggroRadius) covering.push(creep.id);
     }
-    if (!engaged || !this.canWalk()) return false;
+    const creepId = this.encounters.ask(covering, performance.now());
+    const engaged = creepId === null ? undefined : this.creeps.get(creepId)?.view;
+    if (!engaged) return false;
     const { x, y } = this.position();
     this.pending = true;
     this.stepper.halt();
@@ -1065,6 +1087,15 @@ export class WorldScene extends Phaser.Scene {
         done();
       },
     });
+  }
+
+  /**
+   * Only this area's bosses stay loaded (P-67). A battle still on screen (a boss's last page, after which a death
+   * moved the player to another area) keeps its boss until it closes.
+   */
+  private releaseOtherBosses(): void {
+    if (this.bridge.latestBattle) return;
+    releaseBosses(this, this.areaBosses);
   }
 
   /** The Lost Shards (P-62): a pulsing glow on the tile where the player fell, until recovered. */

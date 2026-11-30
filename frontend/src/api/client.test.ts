@@ -162,6 +162,31 @@ describe('errors', () => {
     expect(err.lastPosition).toEqual({ areaId: 'eldmere_cottage_lane', x: 120, y: 168, facing: 'DOWN' });
   });
 
+  it('keeps why an encounter was refused and when to ask again (P-71)', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(
+      {
+        status: 409, code: 'ENCOUNTER_REFUSED', detail: 'It keeps its distance for now.', reason: 'CREEP_WARY', retryAfterMs: 640,
+        lastPosition: { areaId: 'eldmere_cottage_lane', x: 120, y: 168, facing: 'DOWN' },
+      },
+      409,
+      'application/problem+json',
+    ));
+    const err = await apiErrorFrom(api.worldEncounter('meadow_creep_b', 120, 168, 'DOWN', 'key-12'));
+
+    expect(err.refusal).toEqual({ reason: 'CREEP_WARY', retryAfterMs: 640 });
+    expect(err.lastPosition).toEqual({ areaId: 'eldmere_cottage_lane', x: 120, y: 168, facing: 'DOWN' });
+  });
+
+  it('has no refusal for other errors', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(
+      { status: 409, code: 'WORLD_EVENT_REJECTED', detail: 'No.', reason: 'CREEP_WARY' },
+      409,
+      'application/problem+json',
+    ));
+    const err = await apiErrorFrom(api.worldExit('to_ruins', 312, 8, 'UP', 'key-13'));
+    expect(err.refusal).toBeUndefined();
+  });
+
   it('leaves out a malformed last position', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(
       { status: 409, code: 'WORLD_EVENT_REJECTED', detail: 'No.', lastPosition: { x: 'far' } },

@@ -7,6 +7,7 @@ import { IDEMPOTENCY_HEADER } from './idempotency';
 import type {
   AchievementView,
   BattleRequest,
+  EncounterRefusal,
   EndingInfoView,
   Facing,
   LastPosition,
@@ -24,18 +25,21 @@ const SESSION_HEADER = 'X-Session';
 
 // An error from the backend: the problem's `code` and `detail` plus the HTTP status.
 // status is 0 when the server could not be reached at all. A rejected world
-// event also says where the server last saw the player (§4.11).
+// event also says where the server last saw the player (§4.11), and a refused
+// encounter why (P-71).
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly lastPosition?: LastPosition;
+  readonly refusal?: EncounterRefusal;
 
-  constructor(status: number, code: string, message: string, lastPosition?: LastPosition) {
+  constructor(status: number, code: string, message: string, lastPosition?: LastPosition, refusal?: EncounterRefusal) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.lastPosition = lastPosition;
+    this.refusal = refusal;
   }
 }
 
@@ -102,6 +106,13 @@ function lastPositionOf(problem: Problem | undefined): LastPosition | undefined 
   return { areaId, x, y, facing: facing as Facing };
 }
 
+function refusalOf(problem: Problem | undefined): EncounterRefusal | undefined {
+  if (problem?.code !== 'ENCOUNTER_REFUSED' || problem.reason === undefined) return undefined;
+  return typeof problem.retryAfterMs === 'number'
+    ? { reason: problem.reason, retryAfterMs: problem.retryAfterMs }
+    : { reason: problem.reason };
+}
+
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
 // Awaits an openapi-fetch call and returns its data, or throws an ApiError.
@@ -120,6 +131,7 @@ export async function call<T>(send: () => Promise<Result<T>>): Promise<T> {
       problem?.code ?? `HTTP_${response.status}`,
       problem?.detail ?? `Request failed (${response.status})`,
       lastPositionOf(problem),
+      refusalOf(problem),
     );
   }
   return result.data as T;
