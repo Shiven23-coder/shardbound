@@ -146,9 +146,10 @@ Resting at a Lantern, in one transaction:
 - Creeps are placed as `creep_spawn` objects in Tiled: `template`, `levelMin`, `levelMax`, `aggroRadius` (1–3 tiles), optional `patrol` (cosmetic idle only).
 - Level on (re)spawn = `levelMin + rng.nextInt(levelMax − levelMin + 1)`, using the run's seeded RNG.
 - **Encounter rule:** when the player comes within a creep's aggro radius, the client sends `POST /api/world/encounter {creepId, x, y}`. The server validates the event (§4.11), looks up creeps in nearby `SpatialHash` cells (cell = 8×8 tiles), and starts a battle with the first living creep whose Chebyshev distance to the validated position is ≤ `aggroRadius`. Ties go to the lowest object id.
+- **One request per approach (P-71):** the client asks once when the player enters a creep's aggro radius, not on every step or frame inside it. A refusal is `409 ENCOUNTER_REFUSED` with the last validated position, a `reason` (`NOT_IN_WORLD`, `OUT_OF_RANGE`, `CREEP_DEFEATED`, `CREEP_WARY`) and, for `CREEP_WARY`, `retryAfterMs`. The client asks again for that creep only once the reason no longer applies: after `retryAfterMs`, otherwise when the player has left its radius and come back. The server decides; the client only respects the answer.
 - Creep stats from its template (`base*`) and level: `hp = round(baseHp·(1 + 0.12(lvl−1)))`, `atk = round(baseAtk·(1 + 0.10(lvl−1)))`, `def = round(baseDef·(1 + 0.08(lvl−1)))`, `spd = baseSpd`.
 - A defeated creep stays down (run state) until the player rests or dies.
-- Running away (FLEE) keeps the creep alive; it ignores the player until they have moved 3 tiles out of its aggro radius.
+- Running away (FLEE) keeps the creep alive; it ignores the player until they have moved 3 tiles out of its aggro radius. Every flee marks it again: a new battle with it clears the mark (P-71).
 
 ### 4.3 Shards, levels and attributes
 Shards are both XP and currency. They are earned from creeps, bosses and chests; spent on levels and upgrades; and lost on death (§4.4).
@@ -444,7 +445,7 @@ They are bound by `@ConfigurationProperties` from `application.yml` and can be o
 |---|---|---|
 | `POST /api/world/exit` | `{exitId, x, y}` | area change to the exit's `toArea` / `toSpawn` |
 | `POST /api/world/interact` | `{targetId, x, y}` | NPC → dialogue; chest; Lantern; Smith; Lost Shards; `trigger` objects (sent automatically when the player walks into one) |
-| `POST /api/world/encounter` | `{creepId, x, y}` | battle starts (§4.2) |
+| `POST /api/world/encounter` | `{creepId, x, y}` | battle starts (§4.2); a refusal says why (P-71) |
 
 - **Checks**, in order; all must pass:
   1. the game is in WORLD mode;
