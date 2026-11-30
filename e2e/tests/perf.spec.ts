@@ -1,9 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as backend from '../support/backend';
-import { choose, inArea, newGame, toTheRuinsLanternAfterTheAshFalls, walkTo, walkToTile } from '../support/world';
+import { choose, fleeBattle, inArea, newGame, toTheRuinsLanternAfterTheAshFalls, walkTo, walkToTile } from '../support/world';
 
 // The mobile performance budget (§4.13, P-24, P-38): with the CPU slowed down
 // as on a mid-range phone, walking every Eldmere area keeps the main-thread
@@ -137,25 +137,6 @@ const SLIME = 'meadow_creep_b';
 const AWAY_FROM_THE_SLIME: [number, number] = [7, 10];
 const WARM_BATTLES = 7;
 
-/** Flees the battle on screen through its menu, trying again until it works (the slime is slower: 60 %). */
-async function flee(page: Page): Promise<void> {
-  const box = page.locator('.battle-box');
-  for (let step = 0; step < 300 && (await box.isVisible()); step++) {
-    const continueButton = box.getByRole('button', { name: 'Continue' });
-    const menu = box.locator('.battle-menu');
-    if (await continueButton.isVisible()) {
-      await continueButton.click();
-    } else if (await menu.isVisible()) {
-      const label = await menu.getAttribute('aria-label');
-      await menu.getByRole('button', { name: label === 'Battle menu' ? /^Flee/ : /^Back/ }).click();
-    } else {
-      await box.locator('.battle-text').click();                       // skip the round's text
-    }
-    await page.waitForTimeout(60);
-  }
-  await expect(box).toBeHidden();
-}
-
 test('battle start: one cold battle and seven warm ones stay within budget', async ({ page }) => {
   test.setTimeout(600_000);
   await newGame(page, `perfb-${Date.now() % 1e9}`);
@@ -180,7 +161,7 @@ test('battle start: one cold battle and seven warm ones stay within budget', asy
   for (let battle = 0; battle <= WARM_BATTLES; battle++) {
     await walkTo(page, 'keyboard', SLIME);
     await expect(page.locator('.battle-box .battle-menu')).toBeVisible({ timeout: 30_000 });
-    await flee(page);
+    await fleeBattle(page);
     await walkToTile(page, 'keyboard', AWAY_FROM_THE_SLIME);           // out of reach: the next approach starts a battle
   }
   const starts = await page.evaluate(() => {
