@@ -207,7 +207,12 @@ export default function WorldScreen() {
       bridge.toReact.on('recover', ({ x, y, facing }) =>
         void run((key) => api.worldRecover(x, y, facing, key), snapBack)),
       bridge.toReact.on('encounter', ({ creepId, x, y, facing }) =>
-        void run((key) => api.worldEncounter(creepId, x, y, facing, key), snapBack)),
+        void run((key) => api.worldEncounter(creepId, x, y, facing, key), {
+          onRejected: (position, error) => {
+            bridge.toScene.emit('encounterRefused', { creepId, retryAfterMs: error.refusal?.retryAfterMs });
+            bridge.toScene.emit('snapBack', position);
+          },
+        })),
       bridge.toReact.on('creepNear', () => audio.loadBattle()),
       bridge.toReact.on('hudCovered', setHudCovered),
     ];
