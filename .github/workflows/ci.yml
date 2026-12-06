@@ -55,6 +55,8 @@ jobs:
       - run: npm run build
       # Bundle and asset budgets, and no dev-only code in the bundle (§4.13, P-36)
       - run: node ../tools/ci/check-bundle.mjs dist
+      # The CI scripts' own tests (the nightly's performance baseline)
+      - run: node --test "../tools/ci/*.test.mjs"
 
   credits:
     name: CREDITS covers every asset
