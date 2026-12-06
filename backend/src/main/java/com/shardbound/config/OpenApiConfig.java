@@ -1,5 +1,6 @@
 package com.shardbound.config;
 
+import com.shardbound.exception.EncounterRefusal;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -27,6 +28,7 @@ import org.springframework.core.type.filter.AssignableTypeFilter;
 
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,7 +75,12 @@ public class OpenApiConfig {
                     .addProperty("instance", new StringSchema())
                     .addProperty("code", new StringSchema().description("Stable machine-readable error code"))
                     .addProperty("fields", new MapSchema().additionalProperties(new StringSchema())
-                            .description("Per-field messages when code is VALIDATION_FAILED"));
+                            .description("Per-field messages when code is VALIDATION_FAILED"))
+                    .addProperty("reason", new StringSchema()
+                            ._enum(Arrays.stream(EncounterRefusal.values()).map(Enum::name).toList())
+                            .description("Why an encounter was refused, when code is ENCOUNTER_REFUSED (P-71)"))
+                    .addProperty("retryAfterMs", new IntegerSchema().format("int64")
+                            .description("For reason CREEP_WARY: milliseconds until the creep attacks again (P-71)"));
             problem.setRequired(List.of("status", "code"));
             openApi.getComponents().addSchemas(PROBLEM_SCHEMA, problem);
             Content content = new Content().addMediaType("application/problem+json",

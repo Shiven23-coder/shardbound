@@ -47,6 +47,8 @@ export interface ReactCommands {
   view: WorldView;
   /** The server rejected an event: put the player back here. */
   snapBack: LastPosition;
+  /** The server refused an encounter with this creep: ask again only once the reason can have changed (P-71). */
+  encounterRefused: { creepId: string; retryAfterMs?: number };
   /** Walking is paused (a dialogue, a fight, a request in flight). */
   frozen: boolean;
   /** The touch interact button was pressed. */

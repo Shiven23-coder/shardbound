@@ -108,11 +108,22 @@ class BattleApiIT extends IntegrationTest {
     }
 
     @Test
-    void anEncounterOutsideTheAggroRadiusIsRejected() {
+    void anEncounterOutsideTheAggroRadiusIsRefusedWithItsReason() {
         int radius = CreepSpawn.of(content.world().mapOf(LANE).object(SLIME).orElseThrow()).aggroRadius();
         Response tooFar = encounter(SLIME, radius + 1);
         assertEquals(409, tooFar.status());
-        assertEquals("WORLD_EVENT_REJECTED", tooFar.code());
+        assertEquals("ENCOUNTER_REFUSED", tooFar.code());
+        assertEquals("OUT_OF_RANGE", tooFar.body().get("reason").asString());
+        assertFalse(tooFar.body().has("retryAfterMs"), "only a wary creep says when to ask again");
+        assertTrue(tooFar.body().has("lastPosition"), "the client moves the player back there");
+    }
+
+    @Test
+    void anEncounterDuringABattleIsRefusedAsNotInTheWorld() {
+        startBattle();
+        Response during = encounter(SLIME, 1);
+        assertEquals(409, during.status());
+        assertEquals("NOT_IN_WORLD", during.body().get("reason").asString());
     }
 
     @Test
@@ -134,6 +145,7 @@ class BattleApiIT extends IntegrationTest {
         view = current;
         Response again = encounter(SLIME, 1);
         assertEquals(409, again.status(), "once per respawn");
+        assertEquals("CREEP_DEFEATED", again.body().get("reason").asString());
     }
 
     @Test
