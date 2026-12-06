@@ -397,6 +397,26 @@ export async function winBattle(page: Page): Promise<string> {
   return 'done';
 }
 
+/** Flees the battle on screen through its menu, trying again until it works. */
+export async function fleeBattle(page: Page): Promise<void> {
+  const box = page.locator('.battle-box');
+  await expect(box).toBeVisible();
+  for (let step = 0; step < 300 && (await box.isVisible()); step++) {
+    const continueButton = box.getByRole('button', { name: 'Continue' });
+    const menu = box.locator('.battle-menu');
+    if (await continueButton.isVisible()) {
+      await press(continueButton);
+    } else if (await menu.isVisible()) {
+      const label = await menu.getAttribute('aria-label');
+      await press(menu.getByRole('button', { name: label === 'Battle menu' ? /^Flee/ : /^Back/ }));
+    } else {
+      await press(box.locator('.battle-text'));        // skip the round's text
+    }
+    await page.waitForTimeout(60);
+  }
+  await expect(box).toBeHidden();
+}
+
 /** The Junction Lantern (P-61): the rest spawn west of it, facing it, puts only the Lantern in reach. */
 export const JUNCTION_REST: [number, number] = [21, 13];
 

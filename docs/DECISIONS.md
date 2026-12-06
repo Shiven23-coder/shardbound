@@ -1730,3 +1730,44 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 **Amends** P-54 and P-57 (turn order, Guard's duration).
 
 **Spec.** §4.5, §4.7.
+
+---
+
+## P-70 — Battle start: cold and warm, on the reference machine
+
+**Problem.** §4.13's battle start budget (300 ms at 4× CPU throttle) failed on every nightly from its first run (#6): 707–1,288 ms on GitHub's runners, which draw WebGL in software, against 218–346 ms on a desktop with a GPU. One sample per run swung by ±20 % on the same commit, and nothing said which hardware the 300 ms was for, so the nightly stayed red and nobody was told.
+
+**Decision.**
+- Battle start is measured on **one cold battle** (the first after the page loads) and **seven warm ones**, from the `/api/world/encounter` response to the battle on screen. Each run reports cold, warm median and warm p95.
+- The budgets apply to **cold** and to **warm p95** (`budgets.performance.battleStartColdMs` and `battleStartWarmP95Ms`, 300 ms each), never to one sample. They hold for Chrome at 4× CPU throttle on the **reference machine**: a desktop with a hardware GPU, the run before each release.
+- On CI the nightly holds cold and warm p95 to within `maxRegression` (25 %) of the last good nightly's numbers, as P-38 does for frames, instead of the absolute budget. It is red only on a regression.
+- A red nightly on `main` opens (or comments on) a `nightly-red` issue; the next green nightly closes it.
+
+**Why.** The budget is about what a player feels, which a software-rendered runner cannot measure; what CI can measure reliably is whether a change made it worse. A check that is red every night teaches everyone to ignore it.
+
+**Known limit.** Comparing with the last good nightly lets a slow drift of under 25 % a night pass; the pre-release run on the reference machine catches it.
+
+**Amends** P-38 (battle start joins its regression check).
+
+**Spec.** §4.13.
+
+---
+
+## P-71 — One encounter request per approach; a refusal says why
+
+**Problem.** The nightly's battle start test counted 73 encounter requests for 8 battles. Each was a real battle: after the player fled the same creep a second time, it attacked again about two seconds later while they stood beside it, and kept doing so. The server kept a creep's fled mark through later fights, against its own rule ("fled from and not fought since"). The client disarmed a creep only when that mark changed from off to on, so it never disarmed it again. Two weaknesses sat behind it: the client asked again on every frame after any refusal, and a refusal gave no reason, so the client could not tell a creep that will attack in a moment from one that never will.
+
+**Decision.**
+- A new battle with a creep clears its fled mark, so every flee marks it again.
+- The client asks for an encounter **once when the player enters a creep's aggro radius**, not on every step or frame inside it.
+- A refusal is `409 ENCOUNTER_REFUSED` with the last validated position, a `reason` (`NOT_IN_WORLD`, `OUT_OF_RANGE`, `CREEP_DEFEATED`, `CREEP_WARY`) and, for `CREEP_WARY`, `retryAfterMs`: the rest of the time the creep ignores the player.
+- After a refusal the client asks about that creep again only when the reason no longer applies: once `retryAfterMs` has passed (even if the player is still in range), otherwise once the player has left its radius and come back.
+- The server decides every encounter; the client's gate only respects the answers.
+
+**Why.** Requests should follow what the player does, not the frame rate; and a client that knows why it was refused can wait exactly as long as the server says instead of guessing.
+
+**Tests.** `EncounterTest` (every reason, the retry-after, the fled mark cleared by a new fight), `ApiExceptionHandlerTest` and `BattleApiIT` (the problem's fields), `encounterGate.test.ts`, and `encounters.spec.ts`: at most two encounter requests per battle, fleeing the same creep twice and standing beside it.
+
+**Amends** P-54 (fleeing).
+
+**Spec.** §4.2, §4.11.

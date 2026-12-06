@@ -11,8 +11,8 @@ import type { Action, State } from './gameReducer';
 // gameReducer.ts; this file only wires them into React.
 
 export interface RunOptions {
-  /** A rejected world event: where the server last saw the player (§4.11). */
-  onRejected?: (position: LastPosition) => void;
+  /** A rejected world event: where the server last saw the player (§4.11), and the error (a refused encounter's reason, P-71). */
+  onRejected?: (position: LastPosition, error: ApiError) => void;
 }
 
 /** An API call that changes the game; it sends `key` as its Idempotency-Key (P-56). */
@@ -100,7 +100,7 @@ export function GameProvider({ children }: GameProviderProps) {
       runGone();
       return;
     }
-    if (err instanceof ApiError && err.lastPosition && options.onRejected) options.onRejected(err.lastPosition);
+    if (err instanceof ApiError && err.lastPosition && options.onRejected) options.onRejected(err.lastPosition, err);
     dispatch({ type: 'SET_ERROR', message: errorMessage(err) });
   }, [runGone]);
 

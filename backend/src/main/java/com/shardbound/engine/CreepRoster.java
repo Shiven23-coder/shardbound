@@ -69,10 +69,15 @@ public final class CreepRoster {
         fledAt.put(key, millis);
     }
 
-    /** True while a creep the player fled from still ignores them (P-54). */
-    public boolean ignores(String key, long nowMillis, long ignoreMillis) {
+    /** A battle with this creep starts: it is no longer the one the player fled from. */
+    public void engage(String key) {
+        fledAt.remove(key);
+    }
+
+    /** How much longer a creep the player fled from ignores them (P-54): 0 when it attacks again. */
+    public long ignoresForMillis(String key, long nowMillis, long ignoreMillis) {
         Long fled = fledAt.get(key);
-        return fled != null && nowMillis - fled < ignoreMillis;
+        return fled == null ? 0 : Math.max(0, ignoreMillis - (nowMillis - fled));
     }
 
     /** True if the player fled from this creep and has not fought it since (the client re-arms its aggro only far away). */
