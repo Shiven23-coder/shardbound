@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { useGame } from '../state/GameContext';
-import type { BattleView, LastPosition, SessionView } from '../api/types';
+import type { LastPosition, SessionView } from '../api/types';
 import { WorldBridge } from '../world/bridge';
 import WorldCanvas from '../world/WorldCanvas';
 import { useInputState } from '../input/inputMode';
@@ -39,6 +39,7 @@ import ShardsCounter from '../components/ShardsCounter';
 import { hintText, markHintSeen, seenHints } from '../settings/hints';
 import { useSettings } from '../settings/settings';
 import { hpShown } from '../battle/battleText';
+import { useHeldBattle } from '../battle/useHeldBattle';
 
 const TABS = ['Inventory', 'Quests', 'Reputation', 'Journal'] as const;
 type Tab = (typeof TABS)[number];
@@ -97,11 +98,7 @@ export default function WorldScreen() {
   const viewRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen();
   const fullscreenAsked = useRef(false);
-  // A battle stays on screen from its first round until the player has read the round that ended it.
-  const [battle, setBattle] = useState<BattleView | null>(null);
-  useEffect(() => {
-    if (view?.battle) setBattle(view.battle);
-  }, [view?.battle]);
+  const [battle, releaseBattle] = useHeldBattle(view?.battle);
   const walking = view?.mode === 'WORLD' && battle === null;
   const hint = useHint(bridge, state.player?.playerId, walking);
   // One overlay at a time (P-49): the area title, then any opening dialogue, then the objective, then a hint;
@@ -283,7 +280,7 @@ export default function WorldScreen() {
       <BattleBox
         battle={battle} busy={busy} placement={placement}
         onAction={(action) => run((key) => api.battleAction(action, key))}
-        onDone={() => setBattle(null)}
+        onDone={releaseBattle}
         onLine={showBattleLine}
       />
     )
