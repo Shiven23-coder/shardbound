@@ -52,9 +52,9 @@ export function loadMap(area: string): WorldMap {
 const SERVER_ANSWER_MS = 30_000;
 
 /** Taps on the phone projects and clicks elsewhere, so a phone stays in its touch layout (P-40). */
-export async function press(locator: Locator): Promise<void> {
-  if (test.info().project.use.hasTouch) await locator.tap();
-  else await locator.click();
+export async function press(locator: Locator, options: { timeout?: number } = {}): Promise<void> {
+  if (test.info().project.use.hasTouch) await locator.tap(options);
+  else await locator.click(options);
 }
 
 /** Starts a new game with a fresh profile and waits for the opening dialogue. */
@@ -430,8 +430,10 @@ async function playBattle(page: Page, pick: (screen: BattleScreen) => RegExp, op
       await expect(box).toBeHidden({ timeout: SERVER_ANSWER_MS });
       return screen.prompt;
     }
-    if (screen.state === 'menu') await press(box.locator('.battle-menu').getByRole('button', { name: pick(screen) }));
-    else if (screen.state === 'text' && options.skipText !== false) await press(box.locator('.battle-text'));
+    // The screen was read as settled, so what it showed is there to press now: never wait out the test on it.
+    const now = { timeout: SERVER_ANSWER_MS };
+    if (screen.state === 'menu') await press(box.locator('.battle-menu').getByRole('button', { name: pick(screen) }), now);
+    else if (screen.state === 'text' && options.skipText !== false) await press(box.locator('.battle-text'), now);
     await battleMoved(page, screen);
   }
   throw new Error('The battle did not end');
