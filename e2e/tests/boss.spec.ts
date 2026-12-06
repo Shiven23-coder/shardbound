@@ -91,7 +91,9 @@ test('a win: FOE VANQUISHED, the epilogue, then free roam and the west road stop
   const won = await fightTheHerald(page, controls, 3, async () => {
     vanquished ||= await page.locator('.boss-banner-vanquished').isVisible();
     const warning = page.locator('.boss-bar-warning');
-    if (taught || !(await warning.isVisible()) || !(await page.locator('.battle-menu').isVisible())) return;
+    // A settled menu only: not one waiting for the server's answer, which may close it (#5).
+    const menu = page.locator('.battle-box[aria-busy="false"] .battle-menu');
+    if (taught || !(await warning.isVisible()) || !(await menu.isVisible())) return;
     // The lesson (P-67): the warning says what to do on one line, and the way to Guard is marked.
     taught = true;
     await expect(warning).toHaveText(/^⚠ (Cinderfall|Pyre Descent) next turn — Guard to brace$/);
@@ -99,7 +101,8 @@ test('a win: FOE VANQUISHED, the epilogue, then free roam and the west road stop
     const fits = await warning.evaluate((el) => el.scrollWidth <= el.clientWidth + 1
       && el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2.4);
     expect(fits, 'the warning fits on one line').toBe(true);
-    await expect(page.locator('.battle-menu').getByRole('button', { name: /^Attack/ })).toHaveClass(/battle-option-cue/);
+    // The way to Guard is cued on whichever page shows: Attack on the first, Guard on the Attack page.
+    await expect(menu.locator('.battle-option-cue')).toHaveText(/^(Attack|Guard)/);
   });
   expect(won).toBe(true);
   expect(vanquished, 'FOE VANQUISHED showed').toBe(true);
