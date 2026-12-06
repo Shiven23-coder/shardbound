@@ -151,6 +151,7 @@ export default function DialogueBox({ dialogue, onChoose, busy, placement }: Dia
     <section
       className={`dialogue-box dialogue-${placement} panel${message ? ' dialogue-message' : ''}`}
       aria-labelledby="dialogue-title"
+      aria-busy={busy}
     >
       {faceset && <img className="dialogue-portrait" src={facesetUrl(faceset)} alt="" />}
       <div ref={body} className="dialogue-body">
