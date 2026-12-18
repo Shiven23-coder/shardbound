@@ -48,10 +48,13 @@ export function loadMap(area: string): WorldMap {
   return map;
 }
 
+/** The longest the server may take to answer an action before a helper gives up (a loaded machine, a slow runner). */
+const SERVER_ANSWER_MS = 30_000;
+
 /** Taps on the phone projects and clicks elsewhere, so a phone stays in its touch layout (P-40). */
-export async function press(locator: Locator): Promise<void> {
-  if (test.info().project.use.hasTouch) await locator.tap();
-  else await locator.click();
+export async function press(locator: Locator, options: { timeout?: number } = {}): Promise<void> {
+  if (test.info().project.use.hasTouch) await locator.tap(options);
+  else await locator.click(options);
 }
 
 /** Starts a new game with a fresh profile and waits for the opening dialogue. */
@@ -72,6 +75,9 @@ export async function choose(page: Page, label: string): Promise<void> {
   }
   await expect(choice).toBeEnabled();
   await press(choice);
+  // The choice is taken when the server has answered: the dialogue then shows the next node or closes. Until then
+  // it is busy and still on screen, so a walk started now would find a dialogue open and never set off (#5).
+  await expect(page.locator('.dialogue-box[aria-busy="true"]')).toHaveCount(0, { timeout: SERVER_ANSWER_MS });
 }
 
 /** Completes or turns the dialogue page with a click or tap on its text, which never takes a choice. */
@@ -356,65 +362,116 @@ export async function inArea(page: Page, areaName: string): Promise<void> {
   await expect(page.locator('.world-screen')).toHaveAttribute('data-area-name', areaName, { timeout: 20_000 });
 }
 
+/** What the battle box shows, read in one go so no step acts on a screen that changed halfway through reading it. */
+export interface BattleScreen {
+  /** busy: an action waits for the server's answer; text: the round's text plays; menu: a choice is wanted. */
+  state: 'closed' | 'busy' | 'text' | 'menu' | 'continue';
+  /** The menu page (its aria-label): "Battle menu", "attack", "bag" or another page. */
+  menuPage: string | null;
+  /** The menu's options by label, and whether each can be taken. */
+  options: Record<string, boolean>;
+  hp: number;
+  maxHp: number;
+  /** The boss bar warns of a telegraphed blow (P-67). */
+  warned: boolean;
+  /** The last line shown (the closing line once the battle has ended). */
+  prompt: string;
+  /** Changes whenever anything above, or the text on screen, changes. */
+  key: string;
+}
+
+export async function battleScreen(page: Page): Promise<BattleScreen> {
+  return page.evaluate(() => {
+    const box = document.querySelector('.battle-box');
+    const hpBar = document.querySelector('.battle-info-player [aria-label="HP"]');
+    const menu = box?.querySelector('.battle-menu');
+    const options = Object.fromEntries([...(menu?.querySelectorAll('button') ?? [])].map((button) =>
+      [button.querySelector('.battle-option-label')?.textContent ?? '', !button.disabled]));
+    const state = !box ? 'closed'
+      : box.getAttribute('aria-busy') === 'true' ? 'busy'
+        : box.querySelector('.battle-continue') ? 'continue'
+          : menu ? 'menu' : 'text';
+    const screen = {
+      state: state as 'closed' | 'busy' | 'text' | 'menu' | 'continue',
+      menuPage: menu?.getAttribute('aria-label') ?? null,
+      options,
+      hp: Number(hpBar?.getAttribute('aria-valuenow') ?? 0),
+      maxHp: Number(hpBar?.getAttribute('aria-valuemax') ?? 0),
+      warned: document.querySelector('.boss-bar-warning') !== null,
+      prompt: box?.querySelector('.battle-prompt')?.textContent ?? '',
+    };
+    return { ...screen, key: JSON.stringify([screen, box?.querySelector('.battle-text')?.textContent ?? '']) };
+  });
+}
+
+/** Waits until the battle screen is no longer the one read as `before`: an answer came, a page turned, or it closed. */
+async function battleMoved(page: Page, before: BattleScreen): Promise<void> {
+  await expect.poll(async () => (await battleScreen(page)).key, { timeout: SERVER_ANSWER_MS }).not.toBe(before.key);
+}
+
 /**
- * Wins the battle on screen through its menu (P-57): Attack, then Strike, every
- * round (a draught from the Bag below 40 % HP), then Continue once it has ended.
- * Returns the outcome the screen showed.
+ * Plays the battle on screen to its end through its menu (P-57), acting only on a settled screen: never while an
+ * action waits for the server (#5). `pick` names the option to take on a menu page. The round's text is skipped
+ * with a tap unless `skipText` is false, when it plays out by itself. `beforeClose` runs on the closing screen,
+ * just before Continue; `watch` before every step. Returns the closing line.
  */
-export async function winBattle(page: Page): Promise<string> {
+async function playBattle(page: Page, pick: (screen: BattleScreen) => RegExp, options: {
+  skipText?: boolean; beforeClose?: () => Promise<void>; watch?: () => Promise<void>;
+} = {}): Promise<string> {
   const box = page.locator('.battle-box');
-  await expect(box).toBeVisible();
-  for (let step = 0; step < 300 && (await box.isVisible()); step++) {
-    const continueButton = box.getByRole('button', { name: 'Continue' });
-    if (await continueButton.isVisible()) {
-      await press(continueButton);
-      continue;
+  await expect(box).toBeVisible({ timeout: SERVER_ANSWER_MS });
+  for (let step = 0; step < 600; step++) {
+    await options.watch?.();
+    const screen = await battleScreen(page);
+    if (screen.state === 'closed') throw new Error('The battle closed before its last page was read');
+    if (screen.state === 'continue') {
+      await options.beforeClose?.();
+      await press(box.getByRole('button', { name: 'Continue' }));
+      await expect(box).toBeHidden({ timeout: SERVER_ANSWER_MS });
+      return screen.prompt;
     }
-    const menu = box.locator('.battle-menu');
-    if (!(await menu.isVisible())) {
-      await press(box.locator('.battle-text'));        // skip the round's text
-      await page.waitForTimeout(80);
-      continue;
-    }
-    const hp = Number(await page.locator('.battle-info-player [aria-label="HP"]').getAttribute('aria-valuenow'));
-    const maxHp = Number(await page.locator('.battle-info-player [aria-label="HP"]').getAttribute('aria-valuemax'));
-    const label = await menu.getAttribute('aria-label');
-    if (label === 'Battle menu') {
-      const bag = menu.getByRole('button', { name: /^Bag/ });
-      // Drink below 60 %: a telegraphed Frenzy can take 40 HP in a round, so the balance bot's 40 % is too late
-      // for a test that needs every fight won.
-      await press(hp * 100 < maxHp * 60 && (await bag.isEnabled()) ? bag : menu.getByRole('button', { name: /^Attack/ }));
-    } else if (label === 'attack') {
-      await press(menu.getByRole('button', { name: /^Strike/ }));
-    } else if (label === 'bag') {
-      await press(menu.getByRole('button', { name: /^Lantern Draught/ }));
-    } else {
-      await press(menu.getByRole('button', { name: /^Back/ }));
-    }
-    await page.waitForTimeout(120);
+    // The screen was read as settled, so what it showed is there to press now: never wait out the test on it.
+    const now = { timeout: SERVER_ANSWER_MS };
+    if (screen.state === 'menu') await press(box.locator('.battle-menu').getByRole('button', { name: pick(screen) }), now);
+    else if (screen.state === 'text' && options.skipText !== false) await press(box.locator('.battle-text'), now);
+    await battleMoved(page, screen);
   }
-  await expect(box).toBeHidden();
-  return 'done';
+  throw new Error('The battle did not end');
+}
+
+/** Whether an option whose label starts with `label` is on the menu page and can be taken. */
+function canTake(screen: BattleScreen, label: string): boolean {
+  return Object.entries(screen.options).some(([option, enabled]) => enabled && option.startsWith(label));
+}
+
+/**
+ * How the helpers fight (P-57, P-67): Attack, then Guard while the boss bar warns of a telegraphed blow, else
+ * Strike; a draught from the Bag below 60 % HP while any are left (a telegraphed Frenzy can take 40 HP in a round,
+ * so the balance bot's 40 % is too late for a test that needs every fight won). One per fight: it counts draughts.
+ */
+function fightingPick(): (screen: BattleScreen) => RegExp {
+  let draughts = true;
+  return (screen) => {
+    if (screen.menuPage === 'Battle menu') {
+      return draughts && screen.hp * 100 < screen.maxHp * 60 && canTake(screen, 'Bag') ? /^Bag/ : /^Attack/;
+    }
+    if (screen.menuPage === 'attack') return screen.warned ? /^Guard/ : /^Strike/;
+    if (screen.menuPage === 'bag') {
+      draughts = canTake(screen, 'Lantern Draught');
+      return draughts ? /^Lantern Draught/ : /^Back/;
+    }
+    return /^Back/;
+  };
+}
+
+/** Wins the battle on screen through its menu (see fightingPick), then Continue once it has ended. Returns the closing line. */
+export async function winBattle(page: Page): Promise<string> {
+  return playBattle(page, fightingPick());
 }
 
 /** Flees the battle on screen through its menu, trying again until it works. */
 export async function fleeBattle(page: Page): Promise<void> {
-  const box = page.locator('.battle-box');
-  await expect(box).toBeVisible();
-  for (let step = 0; step < 300 && (await box.isVisible()); step++) {
-    const continueButton = box.getByRole('button', { name: 'Continue' });
-    const menu = box.locator('.battle-menu');
-    if (await continueButton.isVisible()) {
-      await press(continueButton);
-    } else if (await menu.isVisible()) {
-      const label = await menu.getAttribute('aria-label');
-      await press(menu.getByRole('button', { name: label === 'Battle menu' ? /^Flee/ : /^Back/ }));
-    } else {
-      await press(box.locator('.battle-text'));        // skip the round's text
-    }
-    await page.waitForTimeout(60);
-  }
-  await expect(box).toBeHidden();
+  await playBattle(page, (screen) => (screen.menuPage === 'Battle menu' ? /^Flee/ : /^Back/));
 }
 
 /** The Junction Lantern (P-61): the rest spawn west of it, facing it, puts only the Lantern in reach. */
@@ -527,31 +584,8 @@ export async function lostShardsTile(page: Page): Promise<[number, number] | nul
 
 /** Guards every round until the battle is lost, then closes it (a death, P-62). Returns the closing line. */
 export async function loseBattle(page: Page): Promise<string> {
-  const box = page.locator('.battle-box');
-  await expect(box).toBeVisible();
-  for (let step = 0; step < 600; step++) {
-    const continueButton = box.getByRole('button', { name: 'Continue' });
-    if (await continueButton.isVisible()) {
-      const closing = (await box.locator('.battle-prompt').textContent()) ?? '';
-      await press(continueButton);
-      await expect(box).toBeHidden();
-      return closing;
-    }
-    const menu = box.locator('.battle-menu');
-    if (await menu.isVisible()) {
-      const label = await menu.getAttribute('aria-label');
-      if (label === 'Battle menu') await press(menu.getByRole('button', { name: /^Attack/ }));
-      else if (label === 'attack') await press(menu.getByRole('button', { name: /^Guard/ }));
-      else await press(menu.getByRole('button', { name: /^Back/ }));
-      await page.waitForTimeout(80);
-    } else if (await box.isVisible()) {
-      await press(box.locator('.battle-text'));        // skip the round's text
-      await page.waitForTimeout(60);
-    } else {
-      throw new Error('The battle closed before its last page was read');
-    }
-  }
-  throw new Error('The battle did not end');
+  return playBattle(page, (screen) => (screen.menuPage === 'Battle menu' ? /^Attack/
+    : screen.menuPage === 'attack' ? /^Guard/ : /^Back/));
 }
 
 /**
@@ -597,52 +631,20 @@ export async function toTheHerald(page: Page, controls: Controls): Promise<void>
  * screenshots). Returns whether the Herald fell.
  */
 export async function fightTheHerald(page: Page, controls: Controls, attempts = 3, watch?: () => Promise<void>): Promise<boolean> {
-  const box = page.locator('.battle-box');
   const epilogue = page.locator('.cutscene-line');
-  let draughts = true;
   for (let attempt = 0; attempt < attempts; attempt++) {
     if (attempt > 0) {
       await inArea(page, 'The Old Ruins');
       await toTheHerald(page, controls);
     }
-    await expect(box).toBeVisible({ timeout: 20_000 });
-    for (let step = 0; step < 600 && (await box.isVisible()); step++) {
-      await watch?.();
-      const continueButton = box.getByRole('button', { name: 'Continue' });
-      if (await continueButton.isVisible()) {
-        await expect(epilogue, 'the epilogue waits for the battle to close').toBeHidden();
-        await press(continueButton);
-        continue;
-      }
-      const menu = box.locator('.battle-menu');
-      if (!(await menu.isVisible())) {
-        await page.waitForTimeout(150);                    // the text plays out: phase two and the fall are seen
-        continue;
-      }
-      const warned = await page.locator('.boss-bar-warning').isVisible();
-      const hp = Number(await page.locator('.battle-info-player [aria-label="HP"]').getAttribute('aria-valuenow'));
-      const maxHp = Number(await page.locator('.battle-info-player [aria-label="HP"]').getAttribute('aria-valuemax'));
-      const label = await menu.getAttribute('aria-label');
-      if (label === 'Battle menu') {
-        const bag = menu.getByRole('button', { name: /^Bag/ });
-        const drink = draughts && hp * 100 < maxHp * 60 && (await bag.isEnabled());
-        await press(drink ? bag : menu.getByRole('button', { name: /^Attack/ }));
-      } else if (label === 'attack') {
-        await press(menu.getByRole('button', { name: warned ? /^Guard/ : /^Strike/ }));
-      } else if (label === 'bag') {
-        const draught = menu.getByRole('button', { name: /^Lantern Draught/ });
-        draughts = await draught.isEnabled();
-        await press(draughts ? draught : menu.getByRole('button', { name: /^Back/ }));
-      } else {
-        await press(menu.getByRole('button', { name: /^Back/ }));
-      }
-      await page.waitForTimeout(120);
-    }
-    await expect(box).toBeHidden();
+    await playBattle(page, fightingPick(), {
+      skipText: false,                                   // the text plays out: phase two and the fall are seen
+      watch,
+      beforeClose: () => expect(epilogue, 'the epilogue waits for the battle to close').toBeHidden(),
+    });
     // Won: the epilogue plays on the Rise. Lost: the player wakes at the Ruins Lantern.
     await expect(epilogue.or(page.locator('.world-screen[data-area-name="The Old Ruins"]'))).toBeVisible({ timeout: 30_000 });
-    if (await epilogue.isVisible()) return true;
-    draughts = true;                                       // the Lantern refilled them
+    if (await epilogue.isVisible()) return true;           // else the Lantern refilled the draughts for the next fight
   }
   return false;
 }
