@@ -486,7 +486,7 @@ There is no v1 → v2 conversion: v1 never ran in production, so no v1 saves exi
 |---|---|---|
 | Title screen interactive | < 2.0 s | Playwright, cold cache, `performance.mark('title-interactive')` |
 | Region load | < 1.5 s | mark from the `/api/world/exit` response to the first World frame |
-| Battle start | cold ≤ 300 ms and warm p95 ≤ 300 ms (P-70) | from the `/api/world/encounter` response to the battle on screen, on one cold battle (the first after the page loads) and seven warm ones, in Chrome at 4× CPU throttle on the reference machine: a desktop with a hardware GPU, run before each release. CI's runners draw WebGL in software, so the nightly instead holds cold and warm p95 to within 25 % of the last good nightly |
+| Battle start | cold ≤ 300 ms and warm p95 ≤ 300 ms (P-70) | from the `/api/world/encounter` response to the battle on screen, on one cold battle (the first after the page loads) and seven warm ones, in Chrome at 4× CPU throttle on the reference machine: a desktop with a hardware GPU, run before each release. CI's runners draw WebGL in software, so the nightly instead holds cold and warm p95 to within 25 % of the median of the last five green nightlies (P-72) |
 | Initial JS (title) | ≤ 200 KB gzip | CI bundle check from **V3** |
 | Phaser chunk (lazy) | ≤ 450 KB gzip | CI bundle check from **V3**; Shardbound's own Phaser build with only the modules it uses (P-60) |
 | Region asset pack | ≤ 1.5 MB | CI asset check |
@@ -498,7 +498,7 @@ There is no v1 → v2 conversion: v1 never ran in production, so no v1 saves exi
 
 | Budget | Target | How it is measured |
 |---|---|---|
-| Frame rate | 60 fps target, 30 fps floor: **p95 main-thread CPU time per frame ≤ 33 ms**, and no more than 25 % worse than the last good nightly run (P-38) | Playwright + Chrome DevTools Protocol with 4× CPU throttling in CI, walking (and from V4 fighting) in each region; per-frame CPU is the sum of the frame's animation-frame callbacks (Phaser update and render) in a DevTools trace. GPU cost is checked on the real device |
+| Frame rate | 60 fps target, 30 fps floor: **p95 main-thread CPU time per frame ≤ 33 ms**, and no more than 25 % worse than the median of the last five green nightlies (P-38, P-72) | Playwright + Chrome DevTools Protocol with 4× CPU throttling in CI, walking (and from V4 fighting) in each region; per-frame CPU is the sum of the frame's animation-frame callbacks (Phaser update and render) in a DevTools trace. GPU cost is checked on the real device |
 | JS heap | ≤ 100 MB per region | CDP heap metrics in the same run |
 | Texture memory | ≤ 64 MB per region | atlas sizes summed per region (CI asset check) |
 | Real device | one check per region | manual run on a device of the target class, recorded in the phase report |
@@ -869,7 +869,7 @@ Creep deaths per run: 0.00 (hatchet), 0.06 (rusty), below the ~0.1 target becaus
 | **V10b** | Telemetry | Anonymous telemetry + opt-out, SQL views (P-66) |
 | **V12** | Polish | Audio, settings/accessibility (§4.9), load budgets, CREDITS; installable PWA; version skew: `X-API-Version`, "Update available — reload", backend compatible with the previous frontend for one release (`oasdiff` check) (P-66) |
 | **PLAYTEST 3** | The complete game, private | Invited players play start to every ending on phone and desktop; release-candidate fixes only (P-66) |
-| **LAUNCH** | 1.0 | Release **1.0**. Launch checklist (P-66): ASVS L1 review, backup restore drill, Sentry alert, privacy page live, **licences chosen (code vs story/art)**, **no endpoint accepts a player id from the client (P-32)**, domain email (SPF, DKIM, DMARC), repo public |
+| **LAUNCH** | 1.0 | Release **1.0**. Launch checklist (P-66): ASVS L1 review, backup restore drill, Sentry alert, privacy page live, **licences chosen (code vs story/art)**, **no endpoint accepts a player id from the client (P-32)**, domain email (SPF, DKIM, DMARC), repo public, **a local `PERF=1` battle start run on a desktop with a hardware GPU within 300 ms, cold and warm p95 (P-70, P-72)** |
 
 The earlier V1 (Foundation) phase is closed: its useful parts (Flyway baseline, env config, Dijkstra, TypeScript port, Vitest, CI) are carried into P0.
 

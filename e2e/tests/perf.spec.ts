@@ -18,13 +18,14 @@ import { choose, fleeBattle, inArea, newGame, toTheRuinsLanternAfterTheAshFalls,
 // seven warm ones. Its budgets, cold and warm p95, are for Chrome at 4x CPU
 // throttle on the reference machine, a desktop with a hardware GPU: the run
 // before a release. CI's runners draw WebGL in software, two to four times
-// slower and noisier, so on CI (CI set) battle start is held to the last good
-// nightly's numbers instead.
+// slower and noisier, so on CI (CI set) battle start is held to the green
+// nightlies' numbers instead.
 //
 // Nightly and before releases only (P-36): set PERF=1 to run it. Each run
 // writes its numbers to e2e/perf/perf.json (the nightly keeps it as an
-// artifact). When the last good nightly's file is at PERF_BASELINE, the run
-// also fails if a number is more than budgets.performance.maxRegression worse.
+// artifact). When a baseline is at PERF_BASELINE (on CI, the median of the last
+// five green main nightlies, P-72), the run also fails if a number is more than
+// budgets.performance.maxRegression worse.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const budget = JSON.parse(readFileSync(path.join(ROOT, 'content', 'balance.json'), 'utf8')).budgets.performance;
@@ -38,6 +39,9 @@ interface PerfNumbers {
   commit: string | null; date: string;
 }
 
+/** Each number's median over the last green nightlies (tools/ci/perf-baseline.mjs, P-72), and those runs. */
+type Baseline = Omit<PerfNumbers, 'commit' | 'date'> & { runs?: { commit: string | null; date: string | null }[] };
+
 /** On CI the absolute battle start budgets give way to the last green nightly's numbers (§4.13). */
 const ON_CI = Boolean(process.env.CI);
 
@@ -48,7 +52,7 @@ function record(numbers: Partial<PerfNumbers>): void {
   writeFileSync(RESULT, `${JSON.stringify({ ...sofar, ...numbers, commit: process.env.GITHUB_SHA ?? null, date: new Date().toISOString() }, null, 2)}\n`);
 }
 
-function baseline(): PerfNumbers | null {
+function baseline(): Baseline | null {
   return existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : null;
 }
 
@@ -121,13 +125,13 @@ test('walking every Eldmere area stays within the frame CPU and heap budgets', a
   test.info().annotations.push({
     type: 'perf',
     description: `${frames.length} frames, p95 CPU ${p95.toFixed(1)} ms per frame, heap ${heapMb.toFixed(1)} MB; `
-      + (last?.p95FrameCpuMs ? `last good nightly p95 ${last.p95FrameCpuMs} ms (${last.commit ?? 'unknown commit'})` : 'no baseline'),
+      + (last?.p95FrameCpuMs ? `green nightlies' median p95 ${last.p95FrameCpuMs} ms (${last.runs?.length ?? 1} runs)` : 'no baseline'),
   });
 
   expect(p95, '95th-percentile CPU time per frame (ms)').toBeLessThanOrEqual(budget.p95FrameCpuMs);
   expect(heapMb, 'JS heap (MB)').toBeLessThanOrEqual(budget.jsHeapMb);
   if (last?.p95FrameCpuMs) {
-    expect(p95, `p95 CPU time per frame against the last good nightly (${last.p95FrameCpuMs} ms)`)
+    expect(p95, `p95 CPU time per frame against the green nightlies' median (${last.p95FrameCpuMs} ms)`)
       .toBeLessThanOrEqual(last.p95FrameCpuMs * (1 + budget.maxRegression));
   }
 });
@@ -186,16 +190,16 @@ test('battle start: one cold battle and seven warm ones stay within budget', asy
     type: 'perf',
     description: `battle start: cold ${numbers.battleStartColdMs} ms, warm median ${numbers.battleStartWarmMedianMs} ms, `
       + `warm p95 ${numbers.battleStartWarmP95Ms} ms (all: ${starts.map((ms) => Math.round(ms)).join(', ')}); `
-      + (last?.battleStartColdMs ? `last good nightly cold ${last.battleStartColdMs} ms, warm p95 ${last.battleStartWarmP95Ms} ms` : 'no baseline'),
+      + (last?.battleStartColdMs ? `green nightlies' median cold ${last.battleStartColdMs} ms, warm p95 ${last.battleStartWarmP95Ms} ms` : 'no baseline'),
   });
 
   if (!ON_CI) {
     expect(numbers.battleStartColdMs, 'cold battle start (ms)').toBeLessThanOrEqual(budget.battleStartColdMs);
     expect(numbers.battleStartWarmP95Ms, 'warm battle start p95 (ms)').toBeLessThanOrEqual(budget.battleStartWarmP95Ms);
   } else if (last?.battleStartColdMs && last.battleStartWarmP95Ms) {
-    expect(numbers.battleStartColdMs, `cold battle start against the last good nightly (${last.battleStartColdMs} ms)`)
+    expect(numbers.battleStartColdMs, `cold battle start against the green nightlies' median (${last.battleStartColdMs} ms)`)
       .toBeLessThanOrEqual(last.battleStartColdMs * (1 + budget.maxRegression));
-    expect(numbers.battleStartWarmP95Ms, `warm battle start p95 against the last good nightly (${last.battleStartWarmP95Ms} ms)`)
+    expect(numbers.battleStartWarmP95Ms, `warm battle start p95 against the green nightlies' median (${last.battleStartWarmP95Ms} ms)`)
       .toBeLessThanOrEqual(last.battleStartWarmP95Ms * (1 + budget.maxRegression));
   }
 });

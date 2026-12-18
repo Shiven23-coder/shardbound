@@ -1771,3 +1771,22 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 **Amends** P-54 (fleeing).
 
 **Spec.** §4.2, §4.11.
+
+---
+
+## P-72 — The nightly's baseline: the median of the last five green nightlies
+
+**Problem.** The nightly compared its numbers with one run: the last green main nightly's `perf-numbers` artifact. A single CI sample swings by about ±20 % on the same commit, so one fast night set a bar the next nights could fail, and one slow night let a real regression through.
+
+**Decision.**
+- The baseline is each number's **median over the last five green main nightlies** that still have their `perf-numbers` artifact (fewer while fewer exist). Red, cancelled and branch runs never count. `tools/ci/perf-baseline.mjs` computes it, with its own tests in CI.
+- The artifacts are kept 90 days whether or not anything reads them; nothing depends on the Actions cache, which expires after 7 days unused.
+- The **LAUNCH checklist** gains a local `PERF=1` battle start run on a desktop with a hardware GPU, within 300 ms cold and warm p95 (P-70).
+
+**Why.** A median of five is steady against one odd night, and still follows real changes within a few days.
+
+**Known limit.** As in P-70, a drift of under 25 % across nights passes; the GPU run before each release and at LAUNCH catches it.
+
+**Amends** P-38 and P-70 (what the nightly compares with).
+
+**Spec.** §4.13, §12.

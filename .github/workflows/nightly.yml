@@ -3,8 +3,8 @@ name: Nightly
 # Checks that are too slow or too noisy to gate every PR (P-36): the 20-cycle
 # restart-and-reload test and the mobile performance budget (4x CPU throttle,
 # p95 CPU time per frame and JS heap from content/balance.json, P-38), which
-# also fails on a p95 or a battle start more than 25 % worse than the last
-# successful nightly (its perf-numbers artifact, P-70). Also run by hand before
+# also fails on a p95 or a battle start more than 25 % worse than the median of
+# the last five green main nightlies (their perf-numbers artifacts, P-70, P-72). Also run by hand before
 # each release. A red nightly on main opens a nightly-red issue; the next green
 # one closes it.
 on:

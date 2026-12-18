@@ -63,18 +63,27 @@ jobs:
           npm ci --ignore-scripts
           npm --prefix frontend ci
           npx playwright install --with-deps chromium
-      # P-38: compare with the numbers of the last successful nightly run, when there is one.
-      - name: Download the last good nightly's performance numbers
+      # P-38, P-70: compare with the median of the last five green main nightlies' numbers.
+      # perf-numbers artifacts are kept 90 days whether or not anything reads them.
+      - name: Download the last five green nightlies' performance numbers
         if: inputs.perf
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml --branch main --status success \
-            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$run_id" ] && gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name perf-numbers --dir e2e/perf/baseline; then
-            echo "Baseline from nightly run $run_id:"; cat e2e/perf/baseline/perf.json
+          files=()
+          for run_id in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml --branch main --status success \
+              --limit 20 --json databaseId --jq '.[].databaseId'); do
+            if gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name perf-numbers --dir "e2e/perf/green/$run_id"; then
+              echo "Green nightly run $run_id"
+              files+=("e2e/perf/green/$run_id/perf.json")
+              if [ "${#files[@]}" -ge 5 ]; then break; fi
+            fi
+          done
+          if [ "${#files[@]}" -gt 0 ]; then
+            mkdir -p e2e/perf/baseline
+            node tools/ci/perf-baseline.mjs e2e/perf/baseline/perf.json "${files[@]}"
           else
-            echo "::notice::No earlier successful nightly with performance numbers; checking the absolute budget only."
+            echo "::notice::No earlier green nightly with performance numbers; checking the absolute budget only."
           fi
       - name: Playwright
         run: npx playwright test -c e2e
