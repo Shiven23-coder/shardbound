@@ -129,7 +129,7 @@ export default function BattleBox({ battle, busy, placement, onAction, onDone, o
   const showMenu = textDone && !ended;
 
   return (
-    <section className={`battle-box battle-${placement}`} aria-label="Battle">
+    <section className={`battle-box battle-${placement}`} aria-label="Battle" aria-busy={busy}>
       <div className="battle-text" onClick={() => handle({ kind: 'primary' }, false)} role="presentation">
         <div className="battle-measure" ref={measure} aria-hidden="true" />
         {!textDone && (

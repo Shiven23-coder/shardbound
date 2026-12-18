@@ -20,7 +20,7 @@
 
     <properties>
         <java.version>25</java.version>
-        <springdoc.version>3.2.1</springdoc.version>
+        <springdoc.version>3.3.0</springdoc.version>
         <json-schema-validator.version>3.0.9</json-schema-validator.version>
         <archunit.version>1.5.1</archunit.version>
     </properties>
