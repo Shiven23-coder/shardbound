@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.1](https://github.com/Shiven23-coder/shardbound/compare/shardbound-v0.5.0...shardbound-v0.5.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **e2e:** wait on state, not time; a new battle round replaces the last in the same frame ([#20](https://github.com/Shiven23-coder/shardbound/issues/20)) ([f98bfa9](https://github.com/Shiven23-coder/shardbound/commit/f98bfa905a956d13d70ea48dd500e2426971a442))
+
+
+### Performance Improvements
+
+* battle start measured cold and warm; one encounter request per approach; nightly-red alert ([#14](https://github.com/Shiven23-coder/shardbound/issues/14)) ([a88704d](https://github.com/Shiven23-coder/shardbound/commit/a88704dacd5455f90474eb2c96065c0e1c28a7ec))
+
 ## [0.5.0](https://github.com/Shiven23-coder/shardbound/compare/shardbound-v0.4.0...shardbound-v0.5.0) (2026-11-30)
 
 
