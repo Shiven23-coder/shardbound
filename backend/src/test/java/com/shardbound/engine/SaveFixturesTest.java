@@ -72,6 +72,33 @@ class SaveFixturesTest {
         assertTrue(s.creeps().isDefeated(CreepRoster.key("eldmere_cottage_lane", "meadow_creep_a")));
     }
 
+    /** Written by 0.5.0's own code: the Rise after the Herald, the hatchet in hand and Brann's longsword won. */
+    @Test
+    void aSaveFromV050KeepsItsGearAndProgress() throws IOException {
+        GameState s = snapshots().restoreSave(fixture("v4/rise-after-herald.json", 4), "session", 7);
+        assertEquals(Mode.WORLD, s.mode());
+        assertEquals("eldmere_ash_rise", s.position().areaId());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+        assertEquals(1, s.inventory().count("iron_longsword"), "the Herald's reward");
+        assertEquals(1, s.flag("herald_defeated"));
+        assertEquals("ruins", s.lastLantern());
+        assertEquals(2, s.flaskCharges("lantern_draught"));
+        assertEquals(4, s.stats().level());
+        assertEquals(2002, s.stats().shards());
+    }
+
+    /** Also written by 0.5.0: a run stored in the middle of the Herald fight, two rounds in. */
+    @Test
+    void aRunFromV050ResumesInTheMiddleOfTheHeraldFight() throws IOException {
+        String json = Files.readString(Path.of("src/test/resources/saves/v4/run-herald-fight.json"));
+        GameState s = snapshots().restoreRun(SaveCodec.standard().readRun(json, 4), "session", 7);
+        assertEquals(Mode.BATTLE, s.mode());
+        assertEquals("Ashen Herald", s.battle().enemy().boss().name());
+        assertEquals(3, s.battle().round());
+        assertEquals(166, s.battle().enemy().hp());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+    }
+
     @Test
     void restoringASnapshotLosesNothing() throws IOException {
         GameSnapshots snapshots = snapshots();
