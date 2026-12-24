@@ -6,7 +6,8 @@
 //  - Tanner's Alley in the north-east: a narrow lane between Tanner's goods and his
 //    house, ending at a locked iron gate; crates close it until the player
 //    follows Corvin (an obstacle, P-45)
-//  - a nook behind Maren's house: the main-path chest with Brann's first Cinder Grit (P-75)
+//  - a nook behind Maren's house: the main-path chest with Brann's first Cinder Grit (P-75),
+//    reached through a gap in her fence, past where she stands
 import {
   build, cluster, forestBorder, forestFill, makeTerrain, noise, paintEllipse, paintPath, pathEdges, smooth,
 } from '../kit.mjs';
@@ -35,7 +36,7 @@ export default function square() {
     // the well
     ['oldWell', 17, 11],
     // Maren's house and garden
-    ['houseRed', 6, 3], ['fenceLeft', 4, 7], ['fence', 5, 7], ['fenceRight', 6, 7], ['fenceLeft', 8, 7], ['fenceRight', 9, 7],
+    ['houseRed', 6, 3], ['fenceLeft', 4, 7], ['fenceRight', 5, 7], ['fenceLeft', 8, 7], ['fenceRight', 9, 7],
     ['shrub', 10, 5], ['barrel', 10, 7],
     // a neighbour's house
     ['houseBrown', 12, 2], ['crates', 16, 4], ['sacks', 11, 4],
