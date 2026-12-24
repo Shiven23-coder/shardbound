@@ -1,5 +1,8 @@
 package com.shardbound.engine;
 
+import com.shardbound.exception.SmithRefusal;
+import com.shardbound.progression.SmithRules;
+import com.shardbound.rules.Tempering;
 import com.shardbound.view.CutsceneView;
 import com.shardbound.cutscene.Cutscene;
 import com.shardbound.battle.BossTemplate;
@@ -12,6 +15,7 @@ import com.shardbound.progression.LevelUp;
 import com.shardbound.progression.PlayerStats;
 import com.shardbound.progression.ProgressionRules;
 import com.shardbound.view.LanternMenuView;
+import com.shardbound.view.SmithView;
 import com.shardbound.world.Chest;
 import com.shardbound.world.Lantern;
 import com.shardbound.model.Stats;
@@ -87,6 +91,7 @@ public class ViewBuilder {
                 drainToasts(s),
                 battle(s),
                 s.mode() == Mode.LANTERN ? lanternMenu(s) : null,
+                s.mode() == Mode.SMITH ? smith(s, node) : null,
                 s.mode() == Mode.CUTSCENE ? cutscene(s) : null,
                 s.mode() == Mode.ENDED ? ending(s, node) : null,
                 objective(s),
@@ -133,6 +138,32 @@ public class ViewBuilder {
         return new LanternMenuView(lantern.id(), lantern.name(), stats.level(), stats.shards(),
                 new LevelUp(rules).cost(stats.level()), rules.levels().attributeMax(), attributes,
                 statsOf(stats.derived(), s.inventory().equippedWeapon(), s.inventory().equippedUpgrade()), loadout, known);
+    }
+
+    /** The smith panel (P-73): the weapons carried, the equipped one first, then best first. */
+    private SmithView smith(GameState s, DialogueNode node) {
+        SmithRules smith = content.gear().smith();
+        List<SmithView.SmithWeaponView> weapons = s.inventory().weaponsByTier().stream()
+                .sorted(Comparator.comparing(w -> !w.id().equals(s.inventory().equippedWeaponId())))
+                .map(w -> smithWeapon(s, w, smith)).toList();
+        return new SmithView(content.npcs().get(node.speaker()).name(), s.stats().shards(), smith.maxUpgrade(), weapons);
+    }
+
+    private SmithView.SmithWeaponView smithWeapon(GameState s, Weapon weapon, SmithRules smith) {
+        PlayerStats p = s.stats().derived();
+        int upgrade = s.inventory().upgrade(weapon.id());
+        boolean equipped = weapon.id().equals(s.inventory().equippedWeaponId());
+        SmithRefusal refusal = Tempering.refusal(s, weapon, smith);
+        if (refusal == SmithRefusal.MAX_LEVEL) {
+            return new SmithView.SmithWeaponView(weaponView(p, weapon, upgrade), equipped, null, null, refusal);
+        }
+        SmithRules.Cost cost = smith.cost(upgrade);
+        return new SmithView.SmithWeaponView(weaponView(p, weapon, upgrade), equipped,
+                (int) Math.round(p.attackRating(weapon, upgrade + 1)),
+                new SmithView.TemperCostView(cost.shards(), cost.materialId(),
+                        content.items().get(cost.materialId()).name(), cost.materialQty(),
+                        s.inventory().count(cost.materialId())),
+                refusal);
     }
 
     /** The stats a level-up changes, for the menu and the preview (P-61). */
@@ -259,13 +290,9 @@ public class ViewBuilder {
             Integer maxQty = item instanceof Flask flask ? s.maxCharges(flask) : null;
             int qty = item instanceof Flask ? s.flaskCharges(item.id()) : s.inventory().count(item.id());
             result.add(new HudView.QuickSlotView(slot, item.id(), item.name(), item.type().name(), qty, maxQty,
-                    outsideBattle(s) && qty > 0));
+                    s.mode().allowsBag() && qty > 0));
         }
         return result;
-    }
-
-    private static boolean outsideBattle(GameState s) {
-        return s.mode() == Mode.WORLD || s.mode() == Mode.DIALOGUE || s.mode() == Mode.LANTERN;
     }
 
     /** A weapon with the attack rating and crit this player would have with it (P-65). */
@@ -278,7 +305,7 @@ public class ViewBuilder {
     /** Weapons best-first (Inventory.weaponsByTier), then everything else in pickup order. O(n log n). */
     private InventoryView inventory(GameState s) {
         Inventory inv = s.inventory();
-        boolean outsideBattle = outsideBattle(s);
+        boolean outsideBattle = s.mode().allowsBag();
         List<ItemView> items = new ArrayList<>();
         for (Weapon weapon : inv.weaponsByTier()) {
             items.add(new ItemView(weapon.id(), weapon.name(), "WEAPON", weapon.description(), 1,

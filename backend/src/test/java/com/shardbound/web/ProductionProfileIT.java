@@ -22,6 +22,7 @@ class ProductionProfileIT extends IntegrationTest {
         String session = created.body().get("sessionId").asString();
 
         assertEquals(404, api.postKeyed("/api/debug/ready-for-the-herald", session, null, TestApi.newKey()).status());
+        assertEquals(404, api.postKeyed("/api/debug/ready-for-the-smith", session, null, TestApi.newKey()).status());
         assertEquals(404, api.get("/api/debug/inspector", session).status());
         assertEquals(404, api.get("/api/debug/weapons", null).status());
     }

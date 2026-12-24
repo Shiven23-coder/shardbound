@@ -1,6 +1,10 @@
 package com.shardbound.engine;
 
 import java.util.HashSet;
+import com.shardbound.exception.SmithRefusal;
+import com.shardbound.exception.SmithRefusedException;
+import com.shardbound.progression.SmithRules;
+import com.shardbound.rules.Tempering;
 import com.shardbound.world.Chest;
 import com.shardbound.world.Lantern;
 import com.shardbound.view.LevelPreviewView;
@@ -521,14 +525,20 @@ public class GameEngine {
             }
             s.historyStack().push(new Step(s.currentNode(), choiceId));
             if (c.endsDialogue()) {
-                s.setCurrentNode(null);
-                s.setMode(Mode.WORLD);
-                s.moveTo(s.position(), clock.millis());     // walking time counts from here
+                if (s.mode() != Mode.SMITH) {               // OPEN_SMITH keeps the node: its speaker is the smith
+                    returnToWorld(s);
+                }
             } else {
                 enterNode(s, c.to());
             }
             return persistAndView(s);
         }
+    }
+
+    private void returnToWorld(GameState s) {
+        s.setCurrentNode(null);
+        s.setMode(Mode.WORLD);
+        s.moveTo(s.position(), clock.millis());             // walking time counts from here
     }
 
     /**
@@ -772,6 +782,43 @@ public class GameEngine {
     }
 
     // =====================================================================
+    // Smiths (P-73)
+    // =====================================================================
+
+    /** Tempers a carried weapon one step for its Shards and material; refused, it spends nothing. */
+    public SessionView temper(GameState s, String itemId) {
+        synchronized (s) {
+            if (s.mode() != Mode.SMITH) {
+                throw new SmithRefusedException(SmithRefusal.NOT_IN_SMITH, "Speak to a smith to temper a weapon.");
+            }
+            if (!(s.inventory().get(itemId) instanceof Weapon weapon)) {
+                throw new SmithRefusedException(SmithRefusal.NOT_OWNED, "You do not carry that weapon.");
+            }
+            SmithRules smith = content.gear().smith();
+            SmithRefusal refusal = Tempering.refusal(s, weapon, smith);
+            if (refusal != null) {
+                throw new SmithRefusedException(refusal, switch (refusal) {
+                    case MAX_LEVEL -> "The " + weapon.name() + " cannot be tempered further.";
+                    case NOT_ENOUGH_SHARDS -> "Not enough Shards.";
+                    default -> "Not enough "
+                            + item(smith.cost(s.inventory().upgrade(itemId)).materialId()).name() + ".";
+                });
+            }
+            Tempering.apply(s, s.bus(), weapon, smith.cost(s.inventory().upgrade(itemId)));
+            return persistAndView(s);
+        }
+    }
+
+    /** Leaves the smith panel for the world. */
+    public SessionView leaveSmith(GameState s) {
+        synchronized (s) {
+            requireMode(s, Mode.SMITH, "You are not at a smith.");
+            returnToWorld(s);
+            return persistAndView(s);
+        }
+    }
+
+    // =====================================================================
     // Inventory outside combat
     // =====================================================================
 
@@ -940,17 +987,19 @@ public class GameEngine {
             r.quests().forEach(s::setQuestStatus);
             r.reputation().forEach(s::addReputation);
             r.affinity().forEach(s::addAffinity);
-            r.items().forEach(itemId -> s.inventory().add(item(itemId), 1));
+            r.items().forEach((itemId, qty) -> s.inventory().add(item(itemId), qty));
             if (!s.inventory().has(r.weapon())) {
                 s.inventory().add(item(r.weapon()), 1);
             }
             s.inventory().equip(r.weapon());
+            s.inventory().setUpgrade(r.weapon(), r.upgrade());
             r.skills().forEach(s::learnSkill);
             for (Attribute raise : r.raises()) {
                 LevelUp.Plan plan = levelUp.plan(s.stats().attributes(), Map.of(raise, 1), Integer.MAX_VALUE);
                 s.stats().addShards(plan.cost());
                 s.stats().applyLevelUp(plan);
             }
+            s.stats().addShards(r.shards());
             s.setLastLantern(r.lantern());
             s.stats().restoreAll();
             s.refillFlasks();
@@ -1057,7 +1106,7 @@ public class GameEngine {
     }
 
     private static void requireOutsideBattle(GameState s, String message) {
-        if (s.mode() != Mode.WORLD && s.mode() != Mode.DIALOGUE && s.mode() != Mode.LANTERN) {
+        if (!s.mode().allowsBag()) {
             throw new ActionNotAllowedException(message);
         }
     }

@@ -52,7 +52,7 @@ public class GameState {
 
     private final String sessionId;
     private final int playerId;
-    private @Nullable String currentNode;       // the dialogue node shown; null in WORLD mode
+    private @Nullable String currentNode;       // the dialogue node shown, or the smith's in SMITH mode; null in WORLD mode
     private Mode mode;
     private WorldPosition position;              // the last validated position (§4.11)
     private long lastWorldEventMillis;           // server time of the last accepted world event
@@ -276,6 +276,11 @@ public class GameState {
         for (int i = 0; i < quickSlots.length; i++) {
             quickSlots[i] = i < items.size() ? items.get(i) : null;
         }
+    }
+
+    /** Opens the smith panel (P-73). The dialogue node stays: its speaker is the smith. */
+    public void openSmith() {
+        this.mode = Mode.SMITH;
     }
 
     /** Queues a toast for the next SessionView. O(1). */

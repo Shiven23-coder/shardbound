@@ -77,7 +77,8 @@ public class ContentAssembler {
         Map<String, Achievement> achievements = buildAchievements(raw);
 
         QuestManager questManager = new QuestManager(quests, items);
-        RuleFactory rules = new RuleFactory(items, npcs, quests, questManager, raw.affinityCues(), battle.skills());
+        RuleFactory rules = new RuleFactory(items, npcs, quests, questManager, raw.affinityCues(), battle.skills(),
+                gear.smith());
 
         Map<String, DialogueNode> nodes = buildNodes(raw);
         List<Choice> choices = buildChoices(raw, rules, nodes);

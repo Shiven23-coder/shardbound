@@ -72,6 +72,7 @@ class RehearsalTest {
         GameState s = rehearsed();
         assertEquals(4, s.stats().level());
         assertEquals("woodcutter_hatchet", s.inventory().equippedWeapon().id());
+        assertEquals(1, s.inventory().equippedUpgrade(), "Brann's lesson is on the main path (P-73)");
         assertTrue(s.knownSkills().contains("ember"));
         assertEquals(s.stats().maxHp(), s.stats().hp());
     }

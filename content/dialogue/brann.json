@@ -18,6 +18,13 @@
         { "type": "ITEM", "key": "heartshard", "op": ">=", "value": 1 },
         { "type": "FLAG", "key": "brann_taught_ember", "op": "=", "value": 0 }
       ]
+    },
+    {
+      "node": "brann_lesson",
+      "conditions": [
+        { "type": "ITEM", "key": "cinder_grit", "op": ">=", "value": 2 },
+        { "type": "FLAG", "key": "brann_lesson", "op": "=", "value": 0 }
+      ]
     }
   ],
   "nodes": [
@@ -28,7 +35,49 @@
       "text": "Brann works the bellows without looking up. \"Come back when you have something worth the fire,\" he says.",
       "choices": [
         {
+          "label": "Temper a weapon",
+          "end": true,
+          "effects": [
+            { "type": "OPEN_SMITH" }
+          ]
+        },
+        {
           "label": "Leave him to his work",
+          "end": true
+        }
+      ]
+    },
+    {
+      "id": "brann_lesson",
+      "title": "Brann the Smith",
+      "speaker": "brann",
+      "text": "Brann's eye goes to the pouch at your belt and the black grit dusting it. \"Cinder grit. Do you know what you're carrying? It keeps a blade hot long enough to change its mind.\" [page] He clears the anvil and holds out a hand for your weapon. \"The first one I'll do for nothing. Your grit, my arm. Watch closely: after this you pay like everyone else.\"",
+      "choices": [
+        {
+          "label": "Hand him your weapon",
+          "to": "brann_lesson_done",
+          "effects": [
+            { "type": "TEMPER_LESSON" },
+            { "type": "SET_FLAG", "key": "brann_lesson", "value": 1 }
+          ]
+        },
+        {
+          "label": "Turn him down for good",
+          "end": true,
+          "effects": [
+            { "type": "SET_FLAG", "key": "brann_lesson", "value": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brann_lesson_done",
+      "title": "Brann the Smith",
+      "speaker": "brann",
+      "text": "Three heats, a fistful of grit, and a hiss of steam. The edge comes back darker, and it bites deeper than it did. \"There. Bring me more grit and the Shards for my time, and I'll do it again.\"",
+      "choices": [
+        {
+          "label": "Thank him",
           "end": true
         }
       ]
@@ -41,7 +90,25 @@
       "choices": [
         {
           "label": "Learn Ember",
+          "to": "brann_lesson",
+          "hiddenWhenLocked": true,
+          "conditions": [
+            { "type": "ITEM", "key": "cinder_grit", "op": ">=", "value": 2 },
+            { "type": "FLAG", "key": "brann_lesson", "op": "=", "value": 0 }
+          ],
+          "effects": [
+            { "type": "LEARN_SKILL", "key": "ember" },
+            { "type": "SET_FLAG", "key": "brann_taught_ember", "value": 1 }
+          ]
+        },
+        {
+          "label": "Learn Ember",
           "end": true,
+          "hiddenWhenLocked": true,
+          "conditions": [
+            { "type": "ITEM", "key": "cinder_grit", "op": "<", "value": 2, "grp": 1 },
+            { "type": "FLAG", "key": "brann_lesson", "op": ">=", "value": 1, "grp": 2 }
+          ],
           "effects": [
             { "type": "LEARN_SKILL", "key": "ember" },
             { "type": "SET_FLAG", "key": "brann_taught_ember", "value": 1 }
