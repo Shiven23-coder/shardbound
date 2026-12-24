@@ -35,6 +35,11 @@ public final class TestStates {
         return state;
     }
 
+    /** Plants a Glimmer Seed (P-75) as a rest would: every flask holds one charge more from its next refill. */
+    public static void plantSeed(GameState state) {
+        state.setFlag(GameState.SEEDS_PLANTED, state.flag(GameState.SEEDS_PLANTED) + 1);
+    }
+
     /** Number of toasts waiting (drains nothing). */
     public static int pendingToasts(GameState state) {
         return state.toastQueue().size();

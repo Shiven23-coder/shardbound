@@ -292,7 +292,7 @@ Defence is now a **ratio** (100 / (100 + DEF)) instead of v1's subtraction, so i
 - **Boss bar** just above the battle text, at its right edge so it never covers the player's sprite (at the top of the deck in portrait): name, phase marker, long HP bar with a phase-2 tick mark, statuses and the telegraph warning. A boss has no enemy info box; the player's box takes its top-left place (P-67).
 - **"FOE VANQUISHED"** banner on victory, then the Shards reward and loot.
 - Boss defeat is recorded in the run's defeated-bosses set and is permanent.
-- **The Ashen Herald (V7, P-67):** level 5, base HP 132, ATK 15, DEF 8, SPD 7; Cinderfall (×1.6) every 3rd move, Pyre Descent (×1.9) every 2nd in phase 2. The phase is derived from HP; Flee is disabled; a guarded telegraph leaves the Herald **Exposed** (DEF −50 %) for 2 turns, and its line reads "The Herald staggers — EXPOSED!". Phase 2 escalates: an ember flash and a short shake (one soft flash under reduce motion), an ember glow and a hotter bar, and the boss track steps up.
+- **The Ashen Herald (V7, P-67):** level 5, base HP 132, ATK 15, DEF 8, SPD 7; Cinderfall (×1.6) every 3rd move, Pyre Descent (×1.9) every 3rd in phase 2 (P-73). The phase is derived from HP; Flee is disabled; a guarded telegraph leaves the Herald **Exposed** (DEF −50 %) for 2 turns, and its line reads "The Herald staggers — EXPOSED!". Phase 2 escalates: an ember flash and a short shake (one soft flash under reduce motion), an ember glow and a hotter bar, and the boss track steps up.
 
 Bosses on the critical path: Ashen Herald (Eldmere) · Thornmother (Whispering Wood) · Bone Warden, The Hollow King (Hollow Deep) · Ser Calder the Gilded (Valdren City) · Cinder Matriarch, Ashborn Wyrm (Ashen Wastes) · The Shard Sovereign (Crystal Spire). The optional elite **Dragonbone Revenant** (side content) is not counted among the 8.
 
@@ -832,6 +832,20 @@ Targets per region, measured by the balance runner (and from V10a by the simulat
 | Rusty Shortsword only, guarding | 33 % | 2.62 | 17 · 3 |
 
 Creep deaths per run: 0.00 (hatchet), 0.06 (rusty), below the ~0.1 target because the bot never misplays (PLAYTEST 1 checks it). Creep fights: median 3 turns (the Barrow Skull 5).
+
+**Measured in V6b (P-73)**, tuned for +1, which Brann's free lesson gives on the main path. Six creeps have more HP, the Herald telegraphs every 3rd move in phase 2 too, and nothing else about it changed. Same seeds, policies and level.
+
+| Route | First-attempt wins | Attempts per run | First fight: median turns · draughts |
+|---|---|---|---|
+| Hatchet +1, Vig/Str, guarding | 78 % | 1.28 | 11 · 2 |
+| Hatchet +1, Vig/Str, never guarding | 38 % | 2.49 | 7 · 1 |
+| Hatchet +0 (lesson declined), guarding | 74 % | 1.34 | 11 · 2 |
+| Hatchet +0, never guarding | 33 % | 2.80 | 8 · 1 |
+| Longbow +1, Dex, guarding | 86 % | 1.16 | 9 · 1 |
+| Longbow +3, Dex, four draughts, guarding | 90 % | 1.11 | 9 · 1 |
+| Rusty Shortsword +1 only, guarding | 39 % | 2.46 | 16 · 3 |
+
+Creep fights: median 4 turns over the route (Mire Slime 3, Barrow Skull 5, the rest 4). Creep deaths per run: 0.03 at +1, 0.04 at +0.
 
 ---
 

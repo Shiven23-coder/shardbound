@@ -1661,7 +1661,7 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 - **The boss** (`content/bosses.json`): the **Ashen Herald**, level 5, family Ashen (Fire and Burn immune, Crystal resisted, Bleed works), drawn with the pack's **Red Tengu** (its transformation plays at phase 2). Final stats: **base HP 132, ATK 15, DEF 8, SPD 7**.
   - **Cadence:** every n-th of its moves is the phase's telegraph, which takes two of its turns (announced, then landed), so it is announced every (n + 1)-th round. (A first version announced it every n-th round; with n = 2 the second phase never struck an ordinary blow, so Guarding every other round made it harmless. Found by the balance run and fixed with a failing test.)
   - Phase 1: weighted Cinder Lash, Ash Veil (Bleed) and, every 3rd move, the telegraphed **Cinderfall** (×1.6).
-  - Phase 2 at HP ≤ 50 %: a transition line, Stun immunity for 1 turn, speed +1; Searing Wing (Burn), Cinder Lash and, every 2nd move, the telegraphed **Pyre Descent** (×1.9).
+  - Phase 2 at HP ≤ 50 %: a transition line, Stun immunity for 1 turn, speed +1; Searing Wing (Burn), Cinder Lash and, every 2nd move (every 3rd since P-73), the telegraphed **Pyre Descent** (×1.9).
   - Flee is disabled, status chances are halved, and a Stun gives 3 turns of Stun immunity (§4.5). The phase is derived from HP, so nothing new is saved for it.
 - **The mechanic, "Guard the fall":** Guarding a telegraphed blow cuts it to ×0.25 (as for creeps) and, against the Herald, **cracks its ash mantle**: the Herald is **Exposed** (DEF −50 %) for 2 turns. Only a guarded telegraph exposes it; a guarded ordinary blow does not. It works because Guard goes first (P-69): seeing the warning and choosing Guard always braces the blow. Data: `bosses.json` `onGuardedTelegraph`, status `EXPOSED`.
 - **Teaching it:** while a telegraph is pending (the server's `brace` cue, strings from content: `bosses.json` for the Herald, `balance.json` `battle.brace` for creeps):
@@ -1824,11 +1824,35 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
   | Mire Slime, Furrow Mole, Hedge Adder, Barrow Skull | 1, 15 % of the time |
   | The Ashen Herald | 4, with the Iron Longsword |
 
+- **Balance at +1** (`EldmereProgressionTest`, 1,000 seeds). Creep HP rose one creep at a time, only where the median was 3 turns or fewer, until a fight takes about four:
+
+  | Creep | Base HP | Median turns at +1 (+0) |
+  |---|---|---|
+  | Mire Slime | 58 → 66 | 3 (3) |
+  | Storm Rat | 50 → 60 | 4 (4) |
+  | Hired Blade | 70 → 86 | 4 (4) |
+  | Furrow Mole | 92 → 118 | 4 (4) |
+  | Hedge Adder | 92 → 118 | 4 (4) |
+  | Ash Wisp | 55 → 70 | 4 (5) |
+  | Barrow Skull | 60, unchanged | 5 (5) |
+
+- **The Herald changes in one place:** in phase 2 every 3rd move is telegraphed, no longer every 2nd (revises P-67's cadence). At +1 a player who never guards won 53 % of first attempts, over the 35–50 % band, and the longbow at +3 won 98 %. Raising its HP fixes neither without pushing the +0 player who never guards under 30 %. More ordinary blows between Pyre Descents do: they are the damage no upgrade and no Guard avoids. Its HP, ATK and the power of its blows stay as they were.
+
+  | Route (level 4) | First-attempt wins | First fight: median turns, draughts |
+  |---|---|---|
+  | Hatchet +1, guarding | **78 %** (asserted 70–85 %) | 11, 2 (asserted 8–12 turns) |
+  | Hatchet +1, never guarding | **38 %** (asserted 35–50 %) | 7, 1 |
+  | Hatchet +0 (lesson declined), guarding | 74 % (reported) | 11, 2 |
+  | Hatchet +0, never guarding | **33 %** (asserted ≥ 30 %) | 8, 1 |
+  | Longbow +1, Dex, guarding | **86 %** (asserted ≤ 90 %) | 9, 1 |
+  | Longbow +3, Dex, four draughts, guarding: the strongest in Eldmere | **90 %** (asserted ≤ 95 %) | 9, 1 |
+  | Rusty Shortsword +1, guarding | 39 % (reported) | 16, 3 |
+
 **Why.** A system taught on the main path, for free, by the character it belongs to, needs no tutorial text; and once +1 is the expected state, the Herald can be tuned for it. Material gates scale with the regions and need no extra rule.
 
-**Revises** §4.6 (cost base 150 → 100; material names and counts now data) and §7 (`/api/smith/upgrade` → `/api/smith/temper`).
+**Revises** P-67 (phase 2 telegraphs every 3rd move), §4.6 (cost base 150 → 100; material names and counts now data) and §7 (`/api/smith/upgrade` → `/api/smith/temper`).
 
-**Spec.** §4.6, §7, §8, §9, §10.3.
+**Spec.** §4.6, §4.7, §7, §8, §9, §10.3.
 
 ---
 

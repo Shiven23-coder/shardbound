@@ -42,7 +42,7 @@
             }
           ],
           "telegraph": "pyre_descent",
-          "telegraphEvery": 2
+          "telegraphEvery": 3
         }
       ],
       "onGuardedTelegraph": {

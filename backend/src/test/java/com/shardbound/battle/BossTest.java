@@ -72,11 +72,11 @@ class BossTest {
 
     /**
      * The cadence (P-67): one in every n-th of the boss's moves is its phase's telegraph, and a telegraph takes two
-     * of its turns (the announcement, then the blow), so it is announced every (n + 1)-th round: phase 1 (every 3rd
-     * move) strikes twice between Cinderfalls, phase 2 (every 2nd) once between Pyre Descents.
+     * of its turns (the announcement, then the blow), so it is announced every (n + 1)-th round. Both of the
+     * Herald's phases telegraph every 3rd move (P-73), so it strikes twice between telegraphed blows.
      */
     @Test
-    void telegraphsComeEveryThirdMoveThenEverySecondWithOrdinaryBlowsBetween() {
+    void telegraphsComeEveryThirdMoveInBothPhasesWithOrdinaryBlowsBetween() {
         GameState s = player(3);
         BattleState battle = fight(s);
         for (int i = 0; i < 8; i++) {
@@ -89,13 +89,13 @@ class BossTest {
         battle.enemy().restore(battle.enemy().maxHp() / 3, false, battle.enemy().pendingTelegraphs());   // phase 2
         boolean previousLanded = false;
         int landings = 0;
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < 12; i++) {
             s.stats().heal(1000);
             engine.act(s, guard());
             battle.enemy().restore(battle.enemy().maxHp() / 3, false, battle.enemy().pendingTelegraphs());
             boolean announced = battle.text().stream().anyMatch(line -> line.contains("spreads its burning wings"));
             boolean landed = battle.text().stream().anyMatch(line -> line.contains("uses Pyre Descent"));
-            assertEquals(battle.round() % 3 == 0, announced, "phase 2 announces Pyre Descent every 3rd round: " + battle.round());
+            assertEquals(battle.round() % 4 == 0, announced, "phase 2 announces Pyre Descent every 4th round: " + battle.round());
             if (previousLanded) {
                 assertFalse(announced || landed, "an ordinary blow follows each Pyre Descent: " + battle.text());
             }
