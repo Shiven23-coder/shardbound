@@ -114,10 +114,12 @@ One manual run per region on a phone of the target class: mid-range Android, abo
 
 ### Smith and quick slots (V6b)
 - [ ] **[core]** **Portrait:** carry the Square chest's Cinder Grit to Brann: he offers the first tempering for the Grit alone, and the hatchet's card then shows **+1** and a higher AR. Later, "Temper a weapon" lists cost and what you have; Temper asks first, Cancel spends nothing, Confirm spends exactly what it said.
+- [ ] Turned down ("Not now"), Brann offers the lesson again at the next talk ("Changed your mind about that lesson?") until it is taken.
+- [ ] From the Square, the gap in Maren's fence leads behind her house to the chest with the Cinder Grit.
 - [ ] **[core]** **Portrait, in battle:** the draught from the BAG page's first row takes your turn: it heals, the enemy still acts, and the count goes down.
-- [ ] **All layouts, in the world:** the quick-slot strip is easy to hit, never under the D-pad or Ⓐ, and a slot that ran out shows ×0 and does nothing.
+- [ ] **All layouts, in the world:** the quick-slot strip is easy to hit, never under the D-pad or Ⓐ, and a slot that ran out shows ×0 and does nothing. At full health the draught reads "Full HP" and cannot be tapped, here, in the Bag and in battle.
 - [ ] In the Bag, binding an item to a slot moves it there at once; the strip shows it after closing the Bag.
-- [ ] From the ford, a glint shows across the water upstream; stepping stones lead to the chest with a Glimmer Seed; after the next rest the Lantern Draught holds 4.
+- [ ] From the ford, a glint shows across the water upstream; stepping stones lead to the chest with a Glimmer Seed; the next rest's Lantern menu says "The Glimmer Seed takes root — Lantern Draught now holds 4."
 - [ ] The two caches (the crater's rim, by the millstone) glint on the ground, give Cinder Grit once, and are gone.
 
 ### The Ashen Herald (V7)

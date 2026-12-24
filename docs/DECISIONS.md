@@ -1888,6 +1888,7 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 
 - **A cache** is a chest object with `look: "cache"`: the same server path, flag and toast, drawn as a glint on the ground that is gone once taken, and never in the way.
 - **The stream chest's tells**, all optional: its glint shows across the water from the ford; stepping stones cross the stream; from dawn the ford's sign adds "The miller's children crossed upstream, by the stones, before the flood."
+- **The Square nook** opens through a gap in Maren's fence, beside where she stands. People and chests stop the player, so the map check at startup now goes around both: nothing may lie behind one in the only way.
 - The pocket is closed off from the south road, so the stones never bypass the flooded ford (P-45). The reserved spot was on the near bank; the chest moved across the water so the stones lead somewhere.
 - **The Glimmer Seed** raises the Lantern Draught's charges by one, from 3 up to 8 (`balance.json` `flask.maxCharges`). It is planted by itself at the next rest, so it can never be forgotten in the bag; the Lantern menu says so ("The Glimmer Seed takes root — Lantern Draught now holds 4.") and the new maximum shows at once; the engine flag `_glimmer_seeds` counts them. Seeds stack, so a second one found before a rest is kept, and the chest needs no fallback.
 

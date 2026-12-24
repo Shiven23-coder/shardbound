@@ -103,6 +103,20 @@ class SaveFixturesTest {
         assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
     }
 
+    /** Written in format 5 (V6b): after Brann's lesson, the chests and caches on the way, and a rest that planted the seed. */
+    @Test
+    void aFormat5SaveKeepsItsTemperedWeaponSlotsAndPlantedSeed() throws IOException {
+        GameState s = snapshots().restoreSave(fixture("v5/lane-smith-plus-one.json", 5), "session", 7);
+        assertEquals(Mode.WORLD, s.mode());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+        assertEquals(1, s.inventory().equippedUpgrade());
+        assertEquals(0, s.inventory().upgrade("rusty_shortsword"));
+        assertEquals(3, s.inventory().count("cinder_grit"));
+        assertEquals(1, s.flag("brann_lesson"), "the free lesson is used");
+        assertEquals(4, s.flaskCharges("lantern_draught"), "the Glimmer Seed's fourth draught");
+        assertEquals(Arrays.asList(null, "lantern_draught", null, null), s.quickSlots(), "slots the player emptied stay empty");
+    }
+
     @Test
     void restoringASnapshotLosesNothing() throws IOException {
         GameSnapshots snapshots = snapshots();
