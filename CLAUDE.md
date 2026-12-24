@@ -65,6 +65,8 @@ docker compose up -d
 - Commit after each working step with a Conventional Commit message (e.g. `feat(world): validate exit events with a speed check`).
 - Run the tests before saying something is done.
 - End each phase with the rule 12 report.
+- **Merging without asking:** once all checks are green, you may merge Dependabot minor/patch PRs and test-only, CI-only or docs-only PRs. Report each merge in your next status.
+- **Ask me first** before merging anything that changes gameplay, `content/`, saves, the API, security or repo settings, and every major version bump.
 
 ## Current phase
-**V7 — Eldmere boss** (planning on `v7-eldmere-boss`; V6a merged via PR #25; no public alpha, launch as 1.0, P-66) (update this line as we progress)
+**V6b — Gear II** (planning; V7 merged via PR #7 and released as 0.5.0; next after V6b: V10a, P-66) (update this line as we progress)

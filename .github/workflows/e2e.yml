@@ -43,12 +43,22 @@ jobs:
       PERF: ${{ inputs.perf && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2   # the merge commit and its base, for the changed files
+      # P-36: a docs-only pull request skips the heavy steps below. The job itself always runs,
+      # because its check is required, and if this step fails the job fails.
+      - name: Is this a docs-only pull request?
+        id: changes
+        if: github.event_name == 'pull_request' && !inputs.perf
+        run: node tools/ci/docs-only.mjs
       - uses: actions/setup-java@v6
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
       - uses: actions/setup-node@v7
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           node-version: '24'
           cache: npm
@@ -56,9 +66,11 @@ jobs:
             package-lock.json
             frontend/package-lock.json
       - name: Build the backend jar
+        if: steps.changes.outputs.docs-only != 'true'
         working-directory: backend
         run: ./mvnw -B -DskipTests package
       - name: Install dependencies
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           npm ci --ignore-scripts
           npm --prefix frontend ci
@@ -86,6 +98,7 @@ jobs:
             echo "::notice::No earlier green nightly with performance numbers; checking the absolute budget only."
           fi
       - name: Playwright
+        if: steps.changes.outputs.docs-only != 'true'
         run: npx playwright test -c e2e
       - name: Keep this run's performance numbers
         if: always() && inputs.perf
