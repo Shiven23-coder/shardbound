@@ -901,6 +901,8 @@ Recorded with Phase P0 (2026-11-18). Shardbound became a public game and portfol
 
 **Decision.** PR gates are the predictable checks: unit, integration and e2e functional tests, bundle and asset budgets, the production-bundle grep, the CREDITS check. The mobile performance budget (P-24) runs **nightly and before releases**. The restart-and-reload test (`resume.spec`) runs **5 cycles on PRs** and **20 nightly**.
 
+**Docs-only pull requests (25 December 2026).** When every changed file is under `docs/` or is a `*.md` outside `content/`, the E2E job skips its heavy steps and still reports its required check. The decision is a step inside that job (`tools/ci/docs-only.mjs`, tested in CI), so the check cannot pass by being skipped. Anything under `content/`, any mixed pull request, pushes to `main` and the nightly always run the full suite. A new push cancels the older run on pull requests only; every commit on `main` keeps its own.
+
 **Why.** A gate must fail only when the code is wrong. Nightly runs still catch performance regressions within a day, and the release checklist blocks a release on them.
 
 **Spec.** §4.13, §4.15, §12.
