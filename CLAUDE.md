@@ -69,4 +69,4 @@ docker compose up -d
 - **Ask me first** before merging anything that changes gameplay, `content/`, saves, the API, security or repo settings, and every major version bump.
 
 ## Current phase
-**V6b — Gear II** (planning; V7 merged via PR #7 and released as 0.5.0; next after V6b: V10a, P-66) (update this line as we progress)
+**V6b — Gear II** (in progress on `v6b-gear-ii`; V7 merged via PR #7 and released as 0.5.0; next after V6b: V10a, P-66) (update this line as we progress)
