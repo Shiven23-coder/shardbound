@@ -1790,3 +1790,81 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 **Amends** P-38 and P-70 (what the nightly compares with).
 
 **Spec.** §4.13, §12.
+
+---
+
+## P-73 — Smithing and upgrade materials
+
+**Problem.** §4.6 sketched smith upgrades with a first step of 150 Shards. A player of median skill reaches the Ashen Herald with 88 Shards to spare, so nobody on the main path would have met the system before the first boss. Its material names were placeholders.
+
+**Decision.**
+- **The smith.** Brann (Eldmere Square) tempers weapons one step at a time, +0 to +10. His dialogue effect `OPEN_SMITH` puts the run in `SMITH` mode, a server-owned menu like the Lantern's. The Royal Armourer (Valdren) reuses it through the same effect.
+- **Requests:** keyed `POST /api/smith/temper {itemId}` and `POST /api/smith/leave`. Tempering takes the Shards and the material and raises the weapon in one run write: all of it or nothing. A refusal is `409 SMITH_REFUSED` with a `reason`: `NOT_IN_SMITH`, `NOT_OWNED`, `MAX_LEVEL`, `NOT_ENOUGH_SHARDS` or `NOT_ENOUGH_MATERIAL`.
+- **Tempering asks first.** "Temper to +N for X Shards and Y Grit?" with Confirm and Cancel; only Confirm sends the request.
+- **Cost** (`balance.json` `smith`): `round(100 · (u+1)²)` Shards, and a material per step.
+
+  | Step | Shards | Material |
+  |---|---|---|
+  | +0→+1 · +1→+2 · +2→+3 | 100 · 400 · 900 | Cinder Grit × 2 · 4 · 6 |
+  | +3→+4 · +4→+5 · +5→+6 | 1,600 · 2,500 · 3,600 | Emberglass × 2 · 3 · 4 |
+  | +6→+7 · +7→+8 · +8→+9 | 4,900 · 6,400 · 8,100 | Duskiron × 2 · 3 · 4 |
+  | +9→+10 | 10,000 | Lantern Core × 1 (side content only) |
+
+- **No smith caps; the materials gate.** Any smith can reach +10 with the right material, so nobody walks back to Valdren. What a region hands out decides the highest level there: Eldmere only has Cinder Grit, so +3.
+- **Brann's lesson.** The first time the player talks to Brann carrying enough Grit for a +0 weapon in hand, he offers to temper it to +1 for the Grit alone: `smith.firstStepShards` (0). It is offered once per run; taking or declining it sets its flag. The Square chest holds three Grit, so +1 at the Herald is the expected state on the main path.
+- **What +N does:** the attack rating's existing upgrade terms, 8 % of the base part and 3 % of the scaling part per level. The level belongs to the weapon, not the hand holding it, and is saved with the run.
+- **How +N shows:** after the weapon's name, in the text colour, never a tier colour; nothing at +0. Tiers stay fixed. Every number comes from the server.
+- **Materials** are a new item type, `MATERIAL`: they stack and cannot be used. Eldmere's Cinder Grit:
+
+  | Source | Grit |
+  |---|---|
+  | The Square chest (main path, P-75) | 3 |
+  | Two caches (P-75) | 2 and 1 |
+  | Storm Rat, Ash Wisp | 1, 40 % of the time |
+  | Mire Slime, Furrow Mole, Hedge Adder, Barrow Skull | 1, 15 % of the time |
+  | The Ashen Herald | 4, with the Iron Longsword |
+
+**Why.** A system taught on the main path, for free, by the character it belongs to, needs no tutorial text; and once +1 is the expected state, the Herald can be tuned for it. Material gates scale with the regions and need no extra rule.
+
+**Revises** §4.6 (cost base 150 → 100; material names and counts now data) and §7 (`/api/smith/upgrade` → `/api/smith/temper`).
+
+**Spec.** §4.6, §7, §8, §9, §10.3.
+
+---
+
+## P-74 — Quick slots
+
+**Problem.** Drinking a draught while walking took four steps through the Bag. §4.6 promised four quick slots, but the battle keys 1–4 already pick menu options, and a strip in the upright battle deck would cost the arena 56 px.
+
+**Decision.**
+- **Four slots** holding a flask or a consumable. Weapons, key items and materials are refused. An item sits in one slot at a time. A new game, and an upgraded save, start with the Lantern Draught in slot 1.
+- **Binding** in the Bag, outside battle: keyed `POST /api/inventory/quick-slots {slots: [id | null × 4]}`, checked by the server. A slot whose stack ran out keeps its item, shown as ×0 and disabled, and works again when the item comes back.
+- **In the world** a strip shows the slots in all three layouts; a tap, a click or keys 1–4 use one, through the existing keyed `/api/inventory/use`.
+- **Keys 1–4 fire slots only in free roam:** `WORLD` mode with no dialogue, menu or overlay open. Everywhere else they keep their meaning.
+- **In battle there is no strip**, in any layout. The BAG page lists the quick-slotted items first, in slot order. Using one is the ordinary item action: it takes the turn and follows speed order; only Guard goes first (P-69).
+
+**Why.** In the world a quick slot saves four steps; in battle it would save one tap and cost the arena space the fight is read from. Putting the slotted items first gives the same result with nothing new to learn.
+
+**Spec.** §4.6, §7, §8.
+
+---
+
+## P-75 — The Square and stream chests, caches, and the Glimmer Seed
+
+**Decision.** P-65's rules hold: from dawn, keyed, never empty, contents hidden until opened.
+
+| Object | Where | Holds |
+|---|---|---|
+| `square_chest` (main path) | the nook by Maren's house, Eldmere Square (3, 4) | Cinder Grit × 3 |
+| `stream_chest` (secret) | Mill Road, a pocket of the far bank upstream of the ford | a Glimmer Seed |
+| `crater_cache` | the crater's rim, Old Ruins | Cinder Grit × 2 |
+| `millstone_cache` | beside the millstone, Mill Road | Cinder Grit × 1 |
+
+- **A cache** is a chest object with `look: "cache"`: the same server path, flag and toast, drawn as a glint on the ground that is gone once taken, and never in the way.
+- **The stream chest's tells**, all optional: its glint shows across the water from the ford; stepping stones cross the stream; from dawn the ford's sign adds "The miller's children crossed upstream, by the stones, before the flood."
+- The pocket is closed off from the south road, so the stones never bypass the flooded ford (P-45). The reserved spot was on the near bank; the chest moved across the water so the stones lead somewhere.
+- **The Glimmer Seed** raises the Lantern Draught's charges by one, from 3 up to 8 (`balance.json` `flask.maxCharges`). It is planted by itself at the next rest, so it can never be forgotten in the bag; the engine flag `_glimmer_seeds` counts them. Seeds stack, so a second one found before a rest is kept, and the chest needs no fallback.
+
+**Why.** A fourth draught changes how a fight is played, which a few more Shards do not; it is the reward for reading the map.
+
+**Spec.** §4.6, §9.
