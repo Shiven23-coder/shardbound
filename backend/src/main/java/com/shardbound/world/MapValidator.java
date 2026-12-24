@@ -5,6 +5,7 @@ import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -173,7 +174,8 @@ public class MapValidator {
     /**
      * A chest (P-65) names a known item, a quantity of at least 1 and a flag no other chest uses. An item
      * that does not stack comes one at a time and needs a fallback for a player who already owns it:
-     * {@code fallbackLevel} (Shards of one creep of that level) or a known {@code fallbackItem}.
+     * {@code fallbackLevel} (Shards of one creep of that level) or a known {@code fallbackItem}. A cache
+     * ({@code look: cache}, P-75) is hidden by its own flag: gone once taken.
      */
     private void checkChest(String where, MapObject o) {
         String item = o.property("item");
@@ -193,6 +195,12 @@ public class MapValidator {
             errors.add(where + ": chest " + o.name() + " needs a flag for its opened state");
         } else if (!chestFlags.add(flag)) {
             errors.add(where + ": chest flag " + flag + " is used twice");
+        }
+        String look = o.property("look");
+        if (look != null && !look.equals(Chest.CACHE)) {
+            errors.add(where + ": chest " + o.name() + " has unknown look " + look);
+        } else if (look != null && !Objects.equals(o.property("hideIf"), flag)) {
+            errors.add(where + ": cache " + o.name() + " must be hidden by its own flag (hideIf)");
         }
     }
 

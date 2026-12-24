@@ -211,7 +211,7 @@ public class ViewBuilder {
                         map.centre(o.y())));
             } else if (o.type() == ObjectType.CHEST) {
                 chests.add(new WorldView.ChestView(o.name(), map.centre(o.x()), map.centre(o.y()),
-                        s.flag(Chest.of(p.areaId(), o).flag()) != 0));
+                        s.flag(Chest.of(p.areaId(), o).flag()) != 0, Chest.isCache(o)));
             }
         }
         LostShards lost = s.lostShards();
@@ -421,7 +421,8 @@ public class ViewBuilder {
         }
         BattleView.RewardsView rewards = null;
         if (b.rewards() != null) {
-            List<String> names = b.rewards().itemIds().stream().map(id -> content.items().get(id).name()).toList();
+            List<String> names = b.rewards().items().entrySet().stream()
+                    .map(e -> content.items().get(e.getKey()).amount(e.getValue())).toList();
             rewards = new BattleView.RewardsView(b.rewards().shards(), names);
         }
         BattleView.MenuView menu = new BattleView.MenuView(b.canFlee(), skills, bag, s.stats().fp(), s.stats().maxFp());

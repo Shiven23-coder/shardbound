@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -420,10 +421,10 @@ public final class BattleEngine {
         }
         EventBus bus = s.bus();
         int shards = content.rules().creepShards(enemy.level());
-        List<String> drops = new ArrayList<>();
+        Map<String, Integer> drops = new LinkedHashMap<>();
         for (CreepTemplate.Drop drop : enemy.template().drops()) {
             if (s.rng().nextInt(100) < drop.pct()) {
-                drops.add(drop.itemId());
+                drops.merge(drop.itemId(), 1, Integer::sum);
             }
         }
         battle.say("The " + enemy.name() + " is defeated!");
@@ -431,7 +432,7 @@ public final class BattleEngine {
         bus.publish(GameEvent.of(EventType.BATTLE_WON, "Victory over the " + enemy.name(),
                 "creepId", enemy.template().id()));
         Rewards.grantShards(s, bus, shards);
-        for (String itemId : drops) {
+        for (String itemId : drops.keySet()) {
             Item item = items.get(itemId);
             Rewards.grantItem(s, bus, item, 1);
             battle.say("The " + enemy.name() + " dropped " + item.inSentence() + ".");
@@ -442,27 +443,31 @@ public final class BattleEngine {
     }
 
     /**
-     * A boss falls (P-67): boss Shards and its reward item, or, if the item is already owned or the bag is
-     * full, Shards of one creep of the fallback level (never empty, P-65). FP as after any victory.
+     * A boss falls (P-67): boss Shards, its reward item and its material. For each of the two already owned
+     * or without room, Shards of one creep of the fallback level instead (never empty, P-65). FP as after any
+     * victory.
      */
     private BattleOutcome bossWon(GameState s, BattleState battle, BossTemplate boss) {
         EventBus bus = s.bus();
         BattleRules rules = content.rules();
         int shards = rules.bossShards(boss.level());
-        List<String> taken = new ArrayList<>();
-        Item reward = items.get(boss.rewardItem());
-        boolean owned = !reward.isStackable() && s.inventory().has(reward.id());
-        if (!owned && takes(s, reward)) {
-            taken.add(reward.id());
-            bus.publish(new GameEvent(EventType.ITEM_GAINED, Map.of("itemId", reward.id())));
-        } else {
-            shards += rules.creepShards(boss.fallbackLevel());
+        Map<String, Integer> offered = new LinkedHashMap<>();
+        offered.put(boss.rewardItem(), 1);
+        if (boss.rewardMaterial() != null) {
+            offered.put(boss.rewardMaterial().itemId(), boss.rewardMaterial().qty());
+        }
+        Map<String, Integer> taken = new LinkedHashMap<>();
+        for (Map.Entry<String, Integer> reward : offered.entrySet()) {
+            if (takes(s, items.get(reward.getKey()), reward.getValue())) {
+                taken.put(reward.getKey(), reward.getValue());
+                bus.publish(new GameEvent(EventType.ITEM_GAINED, Map.of("itemId", reward.getKey())));
+            } else {
+                shards += rules.creepShards(boss.fallbackLevel());
+            }
         }
         battle.say("The " + boss.name() + " is defeated!");
         battle.say("You gain " + shards + " Shards.");
-        if (!taken.isEmpty()) {
-            battle.say("You take the " + reward.name() + ".");
-        }
+        taken.forEach((itemId, qty) -> battle.say("You take the " + items.get(itemId).amount(qty) + "."));
         bus.publish(GameEvent.of(EventType.BATTLE_WON, "Victory over the " + boss.name(), "creepId", boss.id()));
         Rewards.grantShards(s, bus, shards);
         s.stats().restoreFp(s.stats().maxFp() * rules.victoryFpPct() / 100);
@@ -470,10 +475,10 @@ public final class BattleEngine {
         return BattleOutcome.WON;
     }
 
-    /** Puts one of the item in the bag; false if there is no room. */
-    private static boolean takes(GameState s, Item item) {
+    /** Puts the items in the bag; false if there is no room, or it does not stack and is owned. */
+    private static boolean takes(GameState s, Item item, int qty) {
         try {
-            return s.inventory().add(item, 1);
+            return s.inventory().add(item, qty);
         } catch (InventoryFullException full) {
             return false;
         }

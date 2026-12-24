@@ -103,6 +103,25 @@ class LanternTest {
     }
 
     @Test
+    void aGlimmerSeedIsPlantedAtTheNextRestAndTheDraughtGrows() {
+        kindleAndRest();
+        engine.leaveLantern(state());
+        state().inventory().add(engine.content().items().get("glimmer_seed"), 1);
+        SessionView v = player.interact(LANTERN);
+        assertEquals(4, state().flaskCharges("lantern_draught"));
+        assertEquals(0, state().inventory().count("glimmer_seed"));
+        assertEquals(4, v.hud().quickSlots().getFirst().maxQty());
+        assertTrue(v.toasts().stream().anyMatch(t ->
+                t.text().equals("The Glimmer Seed takes root. Your Lantern Draught now holds 4.")), v.toasts().toString());
+
+        engine.leaveLantern(state());
+        state().inventory().add(engine.content().items().get("glimmer_seed"), 9);
+        player.interact(LANTERN);
+        assertEquals(8, state().flaskCharges("lantern_draught"), "balance.json flask.maxCharges");
+        assertEquals(5, state().inventory().count("glimmer_seed"), "the rest are kept");
+    }
+
+    @Test
     void aLitLanternStaysUsableAfterTheHeartshardIsSoldOnTheMerchantRoute() {
         kindleAndRest();
         engine.leaveLantern(state());

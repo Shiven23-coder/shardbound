@@ -30,13 +30,13 @@ final class Chests {
             if (!take(s, item, chest.qty())) {
                 return;
             }
-            found = "Found: " + amount(item, chest.qty());
+            found = "Found: " + item.amount(chest.qty());
         } else if (chest.fallbackItem() != null) {
             Item fallback = content.items().get(chest.fallbackItem());
             if (!take(s, fallback, chest.fallbackQty())) {
                 return;
             }
-            found = "You already carry " + item.inSentence() + ". You take " + amount(fallback, chest.fallbackQty()) + " instead.";
+            found = "You already carry " + item.inSentence() + ". You take " + fallback.amount(chest.fallbackQty()) + " instead.";
         } else {
             int shards = content.battle().rules().creepShards(chest.fallbackLevel());
             s.stats().addShards(shards);
@@ -67,9 +67,5 @@ final class Chests {
         }
         s.bus().publish(new GameEvent(EventType.ITEM_GAINED, Map.of("itemId", item.id())));
         return true;
-    }
-
-    private static String amount(Item item, int qty) {
-        return qty > 1 ? item.name() + " × " + qty : item.name();
     }
 }

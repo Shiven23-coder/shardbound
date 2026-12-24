@@ -5661,12 +5661,12 @@
    "firstgid": 2636,
    "name": "props",
    "image": "../art/shardbound/props.png",
-   "imagewidth": 112,
+   "imagewidth": 144,
    "imageheight": 16,
    "tilewidth": 16,
    "tileheight": 16,
-   "columns": 7,
-   "tilecount": 7,
+   "columns": 9,
+   "tilecount": 9,
    "margin": 0,
    "spacing": 0
   }

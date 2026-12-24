@@ -3,6 +3,8 @@ package com.shardbound.engine;
 import java.util.HashSet;
 import com.shardbound.exception.SmithRefusal;
 import com.shardbound.exception.SmithRefusedException;
+import com.shardbound.item.ItemStack;
+import com.shardbound.progression.FlaskRules;
 import com.shardbound.progression.SmithRules;
 import com.shardbound.rules.Tempering;
 import com.shardbound.world.Chest;
@@ -673,11 +675,12 @@ public class GameEngine {
     // =====================================================================
 
     /**
-     * Rest at a lit Lantern (P-61), one transaction: HP, FP and the Lantern
-     * Draught full; the creeps respawn with new levels; the Lantern becomes the
+     * Rest at a lit Lantern (P-61), one transaction: any Glimmer Seed planted
+     * (P-75); HP, FP and the Lantern Draught full; the creeps respawn with new levels; the Lantern becomes the
      * respawn point; slot 0 is written with the run; the Lantern menu opens.
      */
     private SessionView rest(GameState s, Lantern lantern) {
+        plantSeeds(s);
         s.stats().restoreAll();
         s.refillFlasks();
         s.creeps().respawn(world, s.rng());
@@ -688,6 +691,24 @@ public class GameEngine {
             saves.save(s.playerId(), AUTOSAVE_SLOT, snapshots.save(s), snapshots.areaOf(s));
         }
         return views.build(s);
+    }
+
+    /** Plants the Glimmer Seeds carried (P-75): each adds a charge to the flask, up to the most it can hold. */
+    private void plantSeeds(GameState s) {
+        FlaskRules rules = content.gear().flask();
+        Flask flask = s.inventory().stacksView().stream().map(ItemStack::item).filter(Flask.class::isInstance)
+                .map(Flask.class::cast).findFirst().orElse(null);
+        if (flask == null) {
+            return;
+        }
+        int planted = Math.min(s.inventory().count(rules.seedItem()), rules.maxCharges() - s.maxCharges(flask));
+        if (planted <= 0) {
+            return;
+        }
+        s.inventory().remove(rules.seedItem(), planted);
+        s.setFlag(GameState.SEEDS_PLANTED, s.flag(GameState.SEEDS_PLANTED) + planted);
+        s.addToast(new Toast("ITEM", "The " + item(rules.seedItem()).name() + " takes root. Your " + flask.name()
+                + " now holds " + s.maxCharges(flask) + "."));
     }
 
     /** What raising these attributes would do (P-61); nothing changes. */

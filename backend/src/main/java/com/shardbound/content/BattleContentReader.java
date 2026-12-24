@@ -18,6 +18,7 @@ import com.shardbound.progression.FlaskRules;
 import com.shardbound.progression.GearRules;
 import com.shardbound.progression.ProgressionRules;
 import com.shardbound.progression.SmithRules;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -163,13 +164,18 @@ public class BattleContentReader {
                     n.get("baseDef").asInt(), n.get("baseSpd").asInt(), phases, Status.valueOf(expose.get("status").asString()),
                     expose.get("line").asString(),
                     new BraceCue(expose.get("warning").asString(), expose.get("guardDetail").asString()),
-                    reward.get("item").asString(), reward.get("fallbackLevel").asInt(),
+                    reward.get("item").asString(), rewardMaterial(reward.get("material")),
+                    reward.get("fallbackLevel").asInt(),
                     n.get("defeatFlag").asString(), n.get("introCutscene").asString(), n.get("epilogueCutscene").asString());
             if (result.put(id, boss) != null) {
                 throw new ContentValidationException("bosses.json: boss " + id + " is defined twice");
             }
         }
         return result;
+    }
+
+    private static BossTemplate.@Nullable RewardMaterial rewardMaterial(@Nullable JsonNode n) {
+        return n == null ? null : new BossTemplate.RewardMaterial(n.get("item").asString(), n.get("qty").asInt());
     }
 
     private static Skill bossSkill(Map<String, Skill> skills, String bossId, String skillId) {

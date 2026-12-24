@@ -132,6 +132,17 @@ class MapValidatorTest {
     }
 
     @Test
+    void aCacheIsGoneOnceTaken() {
+        assertEquals(List.of(), validate(map(List.of(),
+                chest("glint", Map.of("item", "tonic", "qty", "1", "flag", "cache_a", "look", "cache", "hideIf", "cache_a")))));
+        List<String> errors = validate(map(List.of(),
+                chest("glint", Map.of("item", "tonic", "qty", "1", "flag", "cache_a", "look", "cache")),
+                chest("urn", Map.of("item", "tonic", "qty", "1", "flag", "chest_urn", "look", "urn"))));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("cache glint must be hidden by its own flag")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown look urn")), errors.toString());
+    }
+
+    @Test
     void aChestWithAnItemThatDoesNotStackNeedsAFallbackAndQuantityOne() {
         List<String> errors = validate(map(List.of(),
                 chest("box", Map.of("item", "hatchet", "qty", "1", "flag", "chest_box")),
