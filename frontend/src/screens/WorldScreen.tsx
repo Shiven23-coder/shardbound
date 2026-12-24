@@ -35,6 +35,9 @@ import { CutsceneLine, SkipButton } from '../components/CutsceneControls';
 import { useCutscenePlayer } from '../cutscene/useCutscenePlayer';
 import { bossIdOf } from '../world/content';
 import LanternBox from '../components/LanternBox';
+import SmithBox from '../components/SmithBox';
+import QuickSlots from '../components/QuickSlots';
+import { bound, quickSlotOfKey } from '../quick/quickSlots';
 import ShardsCounter from '../components/ShardsCounter';
 import { hintText, markHintSeen, seenHints } from '../settings/hints';
 import { useSettings } from '../settings/settings';
@@ -80,21 +83,26 @@ export default function WorldScreen() {
     if (playerId !== undefined) markHintSeen(playerId, 'levelup');
     setLevelTip(false);
   };
-  // Lantern and Lost Shards sounds (P-61, P-62): a rest, a bought level, Shards picked up.
-  const heard = useRef({ atLantern: false, level: 0, lost: false });
+  // Lantern, smith and Lost Shards sounds (P-61, P-62, P-73): a rest, a bought level, a weapon tempered, Shards picked up.
+  const heard = useRef({ atLantern: false, level: 0, tempered: -1, lost: false });
   useEffect(() => {
     if (!view) return;
     const before = heard.current;
     const level = view.lantern?.level ?? 0;
+    const tempered = view.smith?.weapons.reduce((sum, w) => sum + w.weapon.upgrade, 0) ?? -1;   // -1: not at a smith
     const lost = Boolean(view.world.lostShards);
     if (atLantern && !before.atLantern) audio.play('lanternRest');
     else if (atLantern && level > before.level && before.level > 0) audio.play('levelUp');
     if (before.lost && !lost && view.mode === 'WORLD') audio.play('shardsRecovered');
-    heard.current = { atLantern, level, lost };
+    if (before.tempered >= 0 && tempered > before.tempered) audio.play('levelUp');
+    heard.current = { atLantern, level, tempered, lost };
   }, [view, atLantern]);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [hudCovered, setHudCovered] = useState(false);
+  const [slotsCovered, setSlotsCovered] = useState(false);
   const hudRef = useRef<HTMLButtonElement>(null);
+  const slotsRef = useRef<HTMLOListElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen();
   const fullscreenAsked = useRef(false);
@@ -135,6 +143,26 @@ export default function WorldScreen() {
       if (document.querySelector('[aria-modal="true"]')) return;
       setPanelOpen((open) => !open);
     };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Keys 1–4 use the quick slots, only while walking freely with nothing open (P-74): elsewhere they pick menu entries.
+  const onQuickKey = (event: KeyboardEvent) => {
+    const target = event.target as HTMLElement | null;
+    const slot = quickSlotOfKey(event, {
+      mode: view?.mode, battle: battle !== null, bagOpen: panelOpen, menuOpen,
+      modalOpen: document.querySelector('[aria-modal="true"]') !== null,
+      typing: Boolean(target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))),
+    });
+    const quick = slot === null ? undefined : view?.hud.quickSlots[slot];
+    if (quick?.itemId && quick.usable && !busy) spendQuickSlot(quick.itemId);
+  };
+  const spendQuickSlot = (itemId: string) => void run((key) => api.useItem(itemId, key));
+  const quickKey = useRef(onQuickKey);
+  quickKey.current = onQuickKey;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => quickKey.current(event);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
@@ -212,6 +240,7 @@ export default function WorldScreen() {
         })),
       bridge.toReact.on('creepNear', () => audio.loadBattle()),
       bridge.toReact.on('hudCovered', setHudCovered),
+      bridge.toReact.on('slotsCovered', setSlotsCovered),
     ];
     return () => offs.forEach((off) => off());
   }, [bridge, run]);
@@ -233,6 +262,25 @@ export default function WorldScreen() {
     return () => observer.disconnect();
   }, [bridge, layout, view !== null]);
 
+  // The same for the quick slots, where they lie over the view: upright they are in the deck (P-74).
+  useEffect(() => {
+    const slotsElement = slotsRef.current;
+    const viewElement = viewRef.current;
+    if (!slotsElement || !viewElement || layout === 'portrait') return undefined;
+    const measure = () => {
+      const slotsBox = slotsElement.getBoundingClientRect();
+      const viewBox = viewElement.getBoundingClientRect();
+      bridge.slotsArea = { x: slotsBox.left - viewBox.left, y: slotsBox.top - viewBox.top, width: slotsBox.width, height: slotsBox.height };
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewElement);
+    return () => {
+      observer.disconnect();
+      bridge.slotsArea = null;
+    };
+  }, [bridge, layout, walking]);
+
   if (!view) return null;
 
   // On a phone the first tap in the game asks for full screen (P-53), once: if the player leaves
@@ -252,6 +300,12 @@ export default function WorldScreen() {
   const fullscreenButton = layout !== 'desktop' && fullscreenSupported() && !fullscreen ? <FullscreenButton /> : null;
   const bagButton = (
     <ActionButton label="Bag" icon="bag" keyHint="I" variant={actionVariant} expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)} />
+  );
+  const quickSlots = (
+    <QuickSlots
+      ref={slotsRef} slots={view.hud.quickSlots} busy={busy} keys={layout === 'desktop'} dodge={slotsCovered && layout !== 'portrait'}
+      onUse={spendQuickSlot}
+    />
   );
   const cutsceneLine = cutscenePlayer.line
     ? (placement: 'overlay' | 'deck') => (
@@ -329,13 +383,14 @@ export default function WorldScreen() {
           <div className="world-actions">
             {fullscreenButton}
             {bagButton}
-            <GameMenu variant={actionVariant} objective={view.objective} />
+            <GameMenu variant={actionVariant} objective={view.objective} onOpenChange={setMenuOpen} />
           </div>
         )}
         {overlay === 'hint' && hint.shown && <HintBubble {...hint.shown} device={device} onSkip={hint.skip} />}
         <CurrencyToast amount={view.hud.gold} label="gold" />
         {layout !== 'portrait' && dialogue?.('overlay')}
-        {layout === 'landscape' && walking && <TouchOverlay bridge={bridge} />}
+        {layout === 'landscape' && walking && <TouchOverlay bridge={bridge}>{quickSlots}</TouchOverlay>}
+        {layout === 'desktop' && walking && quickSlots}
       </div>
       {layout === 'portrait' && (
         <div className="control-deck">
@@ -343,11 +398,12 @@ export default function WorldScreen() {
           {battleBox?.('deck') ?? dialogue?.('deck') ?? (cutscene ? cutsceneLine?.('deck') : (
             <>
               <Dpad bridge={bridge} />
-              <div className="deck-buttons">
+              {quickSlots}
+              <div className="deck-side">
+                <InteractButton bridge={bridge} />
                 {bagButton}
-                <GameMenu placement="up" variant={actionVariant} objective={view.objective} />
+                <GameMenu placement="up" variant={actionVariant} objective={view.objective} onOpenChange={setMenuOpen} />
               </div>
-              <InteractButton bridge={bridge} />
             </>
           ))}
         </div>
@@ -364,6 +420,15 @@ export default function WorldScreen() {
           onLeave={() => run((key) => api.lanternLeave(key))}
         />
       )}
+      {view.mode === 'SMITH' && view.smith && (
+        <SmithBox
+          smith={view.smith}
+          busy={busy}
+          layout={layout}
+          onTemper={(id) => run((key) => api.smithTemper(id, key))}
+          onLeave={() => run((key) => api.smithLeave(key))}
+        />
+      )}
       {panelOpen && (
         <SidePanels
           view={view}
@@ -371,6 +436,7 @@ export default function WorldScreen() {
           onClose={() => setPanelOpen(false)}
           onEquip={(id) => run((key) => api.equip(id, key))}
           onUse={(id) => run((key) => api.useItem(id, key))}
+          onQuickSlots={(slots) => run((key) => api.setQuickSlots(slots, key))}
         />
       )}
     </div>
@@ -383,15 +449,19 @@ interface SidePanelsProps {
   onClose: () => void;
   onEquip: (itemId: string) => void;
   onUse: (itemId: string) => void;
+  onQuickSlots: (slots: (string | null)[]) => void;
 }
 
 // The Bag: the full character sheet (HP, FP, Shards, gold, weapon) above the
 // inventory, quests, reputation and journal. On the Inventory tab the keyboard
-// and gamepad move a highlight and open Compare (P-65); left and right change tabs.
-function SidePanels({ view, busy, onClose, onEquip, onUse }: SidePanelsProps) {
+// and gamepad move a highlight, open Compare (P-65) and choose a quick slot (P-74);
+// left and right change tabs.
+function SidePanels({ view, busy, onClose, onEquip, onUse, onQuickSlots }: SidePanelsProps) {
   const [tab, setTab] = useState<Tab>(TABS[0]);
   const [bag, setBag] = useState<BagState>(BAG_START);
   const rows = bagRows(view.inventory);
+  const quickSlots = view.hud.quickSlots.map((slot) => slot.itemId ?? null);
+  const bind = (itemId: string, slot: number) => onQuickSlots(bound(quickSlots, slot, itemId));
 
   const handle = (intent: Intent) => {
     if (tab !== 'Inventory') {
@@ -406,6 +476,7 @@ function SidePanels({ view, busy, onClose, onEquip, onUse }: SidePanelsProps) {
     const action = step.action;
     if (action?.kind === 'equip' && !busy) onEquip(action.itemId);
     if (action?.kind === 'use' && !busy) onUse(action.itemId);
+    if (action?.kind === 'bind' && !busy) bind(action.itemId, action.slot);
     if (action?.kind === 'close') onClose();
     if (action?.kind === 'tab') setTab(TABS[(TABS.indexOf(tab) + action.delta + TABS.length) % TABS.length]!);
   };
@@ -434,7 +505,7 @@ function SidePanels({ view, busy, onClose, onEquip, onUse }: SidePanelsProps) {
     if (comparing) document.querySelector('.side-panels .weapon-compare')?.scrollIntoView({ block: 'start' });
   }, [comparing]);
   useEffect(() => {
-    if (bag.page === 'list') document.querySelector('.side-panels .bag-highlighted')?.scrollIntoView({ block: 'nearest' });
+    if (bag.page !== 'compare') document.querySelector('.side-panels .bag-highlighted')?.scrollIntoView({ block: 'nearest' });
   }, [bag]);
 
   return (
@@ -468,6 +539,7 @@ function SidePanels({ view, busy, onClose, onEquip, onUse }: SidePanelsProps) {
             <InventoryPanel
               inventory={view.inventory}
               equipped={view.hud?.weapon ?? null}
+              quickSlots={quickSlots}
               state={bag}
               busy={busy}
               onCompare={(itemId) => setBag({ page: 'compare', highlight: 0, itemId })}
@@ -476,6 +548,7 @@ function SidePanels({ view, busy, onClose, onEquip, onUse }: SidePanelsProps) {
                 setBag({ page: 'list', highlight: Math.max(0, rows.findIndex((r) => r.id === itemId)) });
               }}
               onUse={onUse}
+              onBind={bind}
               onBack={() => setBag({ page: 'list', highlight: Math.max(0, rows.findIndex((r) => bag.page === 'compare' && r.id === bag.itemId)) })}
             />
           )}

@@ -203,10 +203,10 @@ for (const rate of [4, 8]) {
     await toTheRuinsAtDawn(page, 'keyboard', `slowb${rate}-${Date.now() % 1e9}`);
     await walkTo(page, 'keyboard', 'ruins_chest');
     await interact(page, 'keyboard');
-    await expect.poll(() => chests(page)).toEqual({ ruins_chest: 'open' });
+    await expect.poll(() => chests(page)).toEqual({ crater_cache: 'closed', ruins_chest: 'open' });
     await throttle(page, rate);
     await openBag(page, 'keyboard');
-    const rows = page.locator('.item-list > li');
+    const rows = page.locator('.item-list > li, .item-list .slot-picker');   // the highlight's stops: the items and their quick-slot lines (P-74)
     for (let i = 0; i < 3; i++) await page.keyboard.press('s');
     await expect(rows.nth(3)).toHaveClass(/bag-highlighted/);
     for (let i = 0; i < 3; i++) await page.keyboard.press('w');

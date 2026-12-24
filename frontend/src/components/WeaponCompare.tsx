@@ -29,7 +29,7 @@ export default function WeaponCompare({ current, candidate, highlight, busy, onE
       <table className="compare-table">
         <tbody>
           {compareRows(current, candidate).map((row) => (
-            <tr key={row.label} className={`compare-${row.change}`}>
+            <tr key={row.label} data-row={row.label} className={`compare-${row.change}`}>
               <th scope="row">{row.label}</th>
               <td>{row.before}</td>
               <td aria-hidden="true">→</td>

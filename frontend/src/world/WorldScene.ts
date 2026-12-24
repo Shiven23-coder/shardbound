@@ -9,7 +9,7 @@
 import Phaser from 'phaser';
 import { audio, audioTiming } from '../audio/audio';
 import type { CreepView, Facing, LastPosition, NpcView, WorldView } from '../api/types';
-import type { Direction, WorldBridge } from './bridge';
+import type { Direction, ScreenRect, WorldBridge } from './bridge';
 import type { InputDevice } from '../input/inputMode';
 import { KeyboardInput } from './keyboardInput';
 import { nextTile, Stepper, type StepWorld, type Tile } from './stepper';
@@ -40,8 +40,8 @@ const DEPTH = {
 const DRAWN_LAYERS = ['ground', 'detail', 'shadows', 'decor', 'obstacles', 'above'] as const;
 /** Object types the player can use: talk to, read, look at (P-45 obstacles included). */
 const USABLE = new Set(['npc', 'interact', 'obstacle', 'lantern', 'chest']);
-/** Frames of Shardbound's props sheet (tools/art/props.mjs): a Lantern's top, lit and cold; the Lost Shards. */
-const PROPS_FRAME = { lanternLit: 0, lanternCold: 4, lostShards: 5 } as const;
+/** Frames of Shardbound's props sheet (tools/art/props.mjs): a Lantern's top, lit and cold; the Lost Shards; a cache. */
+const PROPS_FRAME = { lanternLit: 0, lanternCold: 4, lostShards: 5, cache: 8 } as const;
 /** A kindled Lantern's green core glow (P-61), in tiles; it does not fade with daylight. */
 const LANTERN_CORE = { radius: 0.9, colour: '#8fe3b0', alpha: 0.6 } as const;
 /** A boss drawn on the map and in cutscenes (P-67): its 82 px frames at about three tiles tall. */
@@ -157,7 +157,9 @@ export class WorldScene extends Phaser.Scene {
   private reachReported: 'npc' | 'lantern' | 'object' | null = null;
   private reachTile = '';
   private hasMoved = false;
+  /** What React was last told, kept from area to area: a restart sends the change if the player no longer is under them. */
   private hudCovered = false;
+  private slotsCovered = false;
   /** E, Space, Enter or the gamepad's A went down: used once the step under way ends. */
   private interactQueued = false;
   /** Game time of the next footstep sound. */
@@ -185,7 +187,6 @@ export class WorldScene extends Phaser.Scene {
     this.marker = null;
     this.markerKey = '';
     this.hasMoved = false;
-    this.hudCovered = false;
     this.interactQueued = false;
     this.padDirection = null;
     this.npcs = new Map();
@@ -326,7 +327,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawPlayer();
     this.publishPosition();
     this.publishCast();
-    this.checkHudCover();
+    this.checkCover();
     this.updateMarker();
     if (!this.canWalk() || this.stepper.walking) return;
     if (this.checkStandingOn(this.stepper.tile) || this.checkAggro(this.stepper.tile)) return;
@@ -511,12 +512,12 @@ export class WorldScene extends Phaser.Scene {
     return pressed;
   }
 
-  /** A tile the player cannot step onto: outside the map, the collision layer, an active obstacle, a chest or an NPC. */
+  /** A tile the player cannot step onto: outside the map, the collision layer, an active obstacle, a chest (not a cache) or an NPC. */
   private blocked(tile: Tile): boolean {
     if (tile.x < 0 || tile.y < 0 || tile.x * TILE >= this.mapWidth || tile.y * TILE >= this.mapHeight) return true;
     if (this.collisionLayer?.hasTileAt(tile.x, tile.y)) return true;
     if (this.npcTiles.has(tileKey(tile))) return true;
-    if (this.view.chests.some((c) => tileKey(tileAt(c.x, c.y)) === tileKey(tile))) return true;
+    if (this.view.chests.some((c) => !c.cache && tileKey(tileAt(c.x, c.y)) === tileKey(tile))) return true;
     if (this.view.bosses.some((b) => tileKey(tileAt(b.x, b.y)) === tileKey(tile))) return true;
     return this.objects.some((o) => o.type === 'obstacle' && this.isActive(o) && covers(o, tile));
   }
@@ -601,18 +602,28 @@ export class WorldScene extends Phaser.Scene {
 
   /**
    * Tells React when the player (with a tile of room around them) is under the
-   * HUD, so it can get out of the way (P-39). Checked every frame, sent on a change.
+   * HUD or the quick slots, so they can get out of the way (P-39, P-74). Checked every frame, sent on a change.
    */
-  private checkHudCover(): void {
-    const area = this.bridge.hudArea;
+  private checkCover(): void {
+    const hud = this.playerUnder(this.bridge.hudArea);
+    if (hud !== this.hudCovered) {
+      this.hudCovered = hud;
+      this.bridge.toReact.emit('hudCovered', hud);
+    }
+    const slots = this.playerUnder(this.bridge.slotsArea);
+    if (slots !== this.slotsCovered) {
+      this.slotsCovered = slots;
+      this.bridge.toReact.emit('slotsCovered', slots);
+    }
+  }
+
+  private playerUnder(area: ScreenRect | null): boolean {
+    if (area === null) return false;
     const camera = this.cameras.main;
     const margin = TILE * camera.zoom;
     const { x: sx, y: sy } = this.screenPosition();
-    const covered = area !== null && sx + margin > area.x && sx - margin < area.x + area.width
+    return sx + margin > area.x && sx - margin < area.x + area.width
       && sy + margin > area.y && sy - 2 * margin < area.y + area.height;
-    if (covered === this.hudCovered) return;
-    this.hudCovered = covered;
-    this.bridge.toReact.emit('hudCovered', covered);
   }
 
   // ---------------------------------------------------------------------
@@ -793,7 +804,8 @@ export class WorldScene extends Phaser.Scene {
 
   /**
    * The chests present now (P-65), closed or open. Those in `opened` were opened just now and play their
-   * opening: the lid pops and sparks fly (only the open frame under reduced motion). Their state is
+   * opening: the lid pops and sparks fly (only the open frame under reduced motion). A cache (P-75) is a
+   * spill on the ground: it can be walked over, and is gone once taken. Their state is
    * published on the canvas (data-chests, "id:open" or "id:closed", comma-separated) for automation
    * such as the e2e tests.
    */
@@ -805,10 +817,11 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     for (const chest of this.view.chests) {
-      const frame = chest.open ? CHEST_FRAME.open : CHEST_FRAME.closed;
+      const frame = chest.cache ? this.tileFrame('props', PROPS_FRAME.cache) : chest.open ? CHEST_FRAME.open : CHEST_FRAME.closed;
       let sprite = this.chests.get(chest.id);
       if (!sprite) {
-        sprite = this.add.sprite(chest.x, chest.y, CHEST_KEY, frame).setDepth(DEPTH.actors + (chest.y + TILE / 2) / 10000);
+        sprite = this.add.sprite(chest.x, chest.y, chest.cache ? tilesetKey('props') : CHEST_KEY, frame)
+          .setDepth(chest.cache ? DEPTH.decor : DEPTH.actors + (chest.y + TILE / 2) / 10000);
         this.chests.set(chest.id, sprite);
       }
       if (opened.includes(chest.id)) {

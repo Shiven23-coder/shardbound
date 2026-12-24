@@ -19,11 +19,11 @@ test.afterAll(async () => {
 test('the ruins chest: opened once, compared and equipped', async ({ page }, testInfo) => {
   const controls: Controls = testInfo.project.use.hasTouch ? 'touch' : 'keyboard';
   await toTheRuinsAtDawn(page, controls, `e2e-chest-${testInfo.project.name.slice(0, 7)}-${Date.now() % 1e9}`);
-  await expect.poll(() => chests(page)).toEqual({ ruins_chest: 'closed' });
+  await expect.poll(() => chests(page)).toEqual({ crater_cache: 'closed', ruins_chest: 'closed' });
 
   await walkTo(page, controls, 'ruins_chest');
   await interact(page, controls);
-  await expect.poll(() => chests(page)).toEqual({ ruins_chest: 'open' });
+  await expect.poll(() => chests(page)).toEqual({ crater_cache: 'closed', ruins_chest: 'open' });
   const loot = page.locator('.toast[data-kind="LOOT"]');
   await expect(loot.locator('.toast-subject')).toHaveText("Woodcutter's Hatchet");
   await expect(loot).toHaveAttribute('data-tier', 'E');
