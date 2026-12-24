@@ -1,9 +1,11 @@
 import { forwardRef } from 'react';
 import type { QuickSlotView } from '../api/types';
+import { refusalLabel } from '../bag/itemRefusal';
 
 // The four quick slots in the world (P-74): tap or click one, or press 1–4 on a
 // keyboard, to use its item. The server says what each holds and whether it can
-// be used now; a slot whose item has run out keeps it, dimmed, until there is more.
+// be used now, and why not (full HP or FP); a slot whose item has run out keeps it,
+// dimmed, until there is more.
 interface QuickSlotsProps {
   slots: QuickSlotView[];
   busy: boolean;
@@ -20,19 +22,21 @@ const QuickSlots = forwardRef<HTMLOListElement, QuickSlotsProps>(function QuickS
       {slots.map((slot) => {
         const { itemId } = slot;
         const number = slot.slot + 1;
+        const refusal = slot.refusal ? refusalLabel(slot.refusal) : null;
         const count = slot.maxQty == null ? String(slot.qty) : `${slot.qty}/${slot.maxQty}`;
         return (
           <li key={slot.slot}>
             <button
               type="button"
               className={`quick-slot${itemId ? '' : ' quick-slot-empty'}${itemId && !slot.usable ? ' quick-slot-spent' : ''}`}
-              aria-label={itemId ? `Quick slot ${number}: ${slot.name}, ${count}` : `Quick slot ${number}: empty`}
+              aria-label={itemId ? `Quick slot ${number}: ${slot.name}, ${count}${refusal ? `, ${refusal}` : ''}` : `Quick slot ${number}: empty`}
               title={slot.name}
               disabled={!slot.usable || busy}
               onClick={() => itemId && onUse(itemId)}
             >
               {itemId && <ItemIcon type={slot.type} />}
               {itemId && <span className="quick-slot-count">{count}</span>}
+              {refusal && <span className="quick-slot-refusal">{refusal}</span>}
               {keys && <kbd className="quick-slot-key">{number}</kbd>}
             </button>
           </li>

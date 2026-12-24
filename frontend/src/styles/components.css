@@ -548,10 +548,20 @@
   font-weight: 700;
 }
 
+/* The cards and the numbers scroll; Equip and Back stay at the bottom, always in view. */
 .weapon-compare {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+  height: 100%;
+}
+
+.compare-scroll {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .compare-cards {
@@ -609,34 +619,44 @@
 
 .compare-actions {
   display: flex;
+  flex: none;
   gap: 0.5rem;
+  margin-top: auto;
 }
 
-/* Side by side the cards are narrow: +N sits with the tier, and the name takes the next line. */
-.layout-desktop .weapon-compare .weapon-name,
-.layout-landscape .weapon-compare .weapon-name {
+/* Side by side on a desktop the cards are narrow: +N sits with the tier, and the name takes the next line. */
+.layout-desktop .weapon-compare .weapon-name {
   order: 1;
 }
 
-/* Sideways the panel is short: Compare tightens so both names, the rows and the buttons fit. */
-.layout-landscape .weapon-compare tr[data-row='Temper'],               /* the cards show +N */
-.layout-landscape .compare-caption,
-.layout-landscape .weapon-compare .weapon-stats {
-  display: none;                          /* the table below has the numbers */
-}
-
-/* Sideways, Compare has the panel to itself (Back returns to the sheet and tabs), clear of the close button. */
-.layout-landscape .side-panels-comparing .hud,
-.layout-landscape .side-panels-comparing .tabs {
+/* Compare has the panel to itself: Back returns to the sheet and the tabs. */
+.side-panels-comparing .hud,
+.side-panels-comparing .tabs {
   display: none;
 }
 
-.layout-landscape .side-panels-comparing .compare-cards {
-  padding-right: 3rem;
+/* Sideways the panel is short: Compare widens, with the cards beside the numbers. */
+.layout-landscape .side-panels-comparing {
+  width: min(36rem, calc(100vw - 1rem));
+}
+
+.layout-landscape .compare-scroll {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.layout-landscape .compare-cards {
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+}
+
+.layout-landscape .weapon-compare .weapon-stats {
+  display: none;                          /* the table has the numbers */
 }
 
 .layout-landscape .weapon-compare .weapon-name {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .layout-landscape .weapon-compare .weapon-card-inner {
@@ -649,7 +669,7 @@
 
 .layout-landscape .compare-table th,
 .layout-landscape .compare-table td {
-  padding: 0.12rem 0.4rem;
+  padding: 0.16rem 0.4rem;
 }
 
 .layout-landscape .weapon-compare {
@@ -1509,18 +1529,43 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
   overflow: hidden;
 }
 
-/* The Bag scrolls under its close button, which stays in the top-right corner (P-65). */
+/* The Bag's title and close button, the character sheet and the tabs stay put; only the list below scrolls. */
+.side-panels.panel { padding-top: 0.35rem; }
+
+.side-panels-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -0.65rem;                 /* the ✕ sits in the corner, its target clear of the list */
+}
+
+.side-panels-title {
+  margin: 0;
+  font-family: var(--font-story);
+  font-size: 1.2rem;
+}
+
 .side-panels-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.side-panels .tab-panel {
   flex: 1;
   min-height: 0;
+  margin-inline: -3px;                    /* room for a highlight's ring, which the scroll edge would cut */
+  padding: 3px;
   overflow-y: auto;
 }
 
+.side-panels .item-list > li { scroll-margin: 3px; }
+.side-panels .item-list > li:first-child { scroll-margin-top: 4rem; }     /* "Slots" shows again with the first item */
+.side-panels .panel-meta { margin-top: 0; }
+
 .side-panels-close {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.35rem;
-  z-index: 1;
   width: 48px;
   height: 48px;
   border: none;
@@ -1542,10 +1587,11 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
 }
 
 .side-panels .hud {
+  flex: none;
   grid-template-columns: 1fr;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  padding-right: 3.25rem;                 /* clear of the close button */
+  margin-bottom: 0.5rem;
+  padding: 0.6rem 0.75rem;
 }
 
 .side-panels .hud-weapon {
@@ -1554,9 +1600,35 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
 
 /* The four tabs on one row: they share the width instead of wrapping. */
 .side-panels .tabs {
+  flex: none;
   flex-wrap: nowrap;
   gap: 0;
+  margin-bottom: 0.4rem;
 }
+
+/* Sideways there is no height for the sheet: its numbers sit in the title's row (HP and FP are on the HUD,
+   the weapon is the first card marked Equipped), so the list keeps the room. */
+.layout-landscape .side-panels { position: absolute; padding: 0.25rem 0.75rem 0.5rem; }
+
+.layout-landscape .side-panels .hud {
+  position: absolute;
+  top: 0.25rem;
+  right: 3.5rem;
+  left: 4rem;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  align-content: center;
+  font-size: 0.8rem;
+}
+
+.layout-landscape .side-panels .hud-bars,
+.layout-landscape .side-panels .hud-weapon { display: none; }
+.layout-landscape .side-panels .hud-stats { gap: 0 0.6rem; }
 
 .side-panels .tab {
   flex: 1 1 auto;
@@ -1859,7 +1931,8 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
 .control-deck .quick-slots {
   display: grid;
   grid-template-columns: repeat(2, auto);
-  justify-content: center;
+  justify-content: end;
+  padding-left: calc(18px - 0.4rem);      /* with the deck's gap: over 16 px clear of the D-pad's right arrow */
 }
 
 @media (max-width: 380px) {
@@ -1927,6 +2000,21 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
 .quick-slot-spent .quick-icon { opacity: 0.3; filter: grayscale(1); }
 .quick-slot-spent .quick-slot-count { color: var(--text-dim); }
 
+/* Why it would do nothing now, above the dimmed icon: which item it is stays clear. */
+.quick-slot:has(.quick-slot-refusal) { padding: 9px 0 0; }
+.quick-slot:has(.quick-slot-refusal) .quick-icon { width: 22px; height: 22px; opacity: 0.6; filter: none; }
+
+.quick-slot-refusal {
+  position: absolute;
+  inset: 0 0 auto;
+  color: var(--text-dim);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .quick-slot-count {
   position: absolute;
   right: 4px;
@@ -1939,7 +2027,7 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
 
 .quick-slot-key {
   position: absolute;
-  top: 1px;
+  bottom: 1px;
   left: 4px;
   color: var(--text-dim);
   font: inherit;
@@ -2829,11 +2917,18 @@ body:has(.in-battle) .toast:not([data-kind='ERROR']) {
   to { opacity: 1; }
 }
 
-.lantern-desktop { animation-name: lantern-in-centred; }
+.lantern-desktop,
+.lantern-landscape.smith-box { animation-name: lantern-in-centred; }
 
 @keyframes lantern-in-centred {
   from { opacity: 0; transform: translate(-50%, -48%); }
   to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+.lantern-notice {
+  margin: 0;
+  color: #8fe3b0;
+  font-weight: 700;
 }
 
 .lantern-tip {
@@ -2861,6 +2956,18 @@ body:has(.lantern-box) .toast:not([data-kind='ERROR']) {
 
 /* ---------- The smith panel (P-73): on the Lantern menu's frame ---------- */
 .lantern-portrait.smith-box { max-height: 92dvh; }
+
+/* Sideways it is as tall as what it shows, centred, and scrolls when that is more than the screen. */
+.lantern-landscape.smith-box {
+  inset: 50% auto auto 50%;
+  width: min(46rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1rem);
+  gap: 0.5rem;
+  transform: translate(-50%, -50%);
+}
+
+.lantern-landscape.smith-box:has(.smith-confirm),
+.lantern-desktop.smith-box:has(.smith-confirm) { width: min(30rem, calc(100vw - 1.5rem)); }
 
 .smith-notice {
   margin: 0;

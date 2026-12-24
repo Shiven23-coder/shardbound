@@ -176,6 +176,7 @@ test('the smith panel, +N on the cards, the quick slots, and the battle BAG page
   await inArea(page, 'Cottage Lane');
   await readyForTheSmith(page);
   await openBag(page, controls);
+  await shot('bag-top');
   await page.getByText('Cinder Grit').scrollIntoViewIfNeeded();
   await shot('bag-materials');
   await press(page.getByRole('complementary', { name: 'Character' }).getByRole('button', { name: 'Close' }));

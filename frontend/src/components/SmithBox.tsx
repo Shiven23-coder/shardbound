@@ -28,9 +28,9 @@ export default function SmithBox({ smith, busy, layout, onTemper, onLeave }: Smi
   const chosen = state.page === 'confirm' ? entry(state.itemId) : undefined;
   const raised = asked ? entry(asked.itemId)?.weapon : undefined;
 
-  const handle = (intent: Intent) => {
+  const handle = (intent: Intent, tapped = false) => {
     if (busy && (intent.kind === 'primary' || intent.kind === 'pick' || intent.kind === 'back')) return;
-    const step = smithStep(state, intent, rows);
+    const step = smithStep(state, intent, rows, performance.now(), tapped);
     setState(step.state);
     if (step.action?.kind === 'leave') onLeave();
     if (step.action?.kind === 'temper') {
@@ -76,8 +76,8 @@ export default function SmithBox({ smith, busy, layout, onTemper, onLeave }: Smi
       {chosen?.cost ? (
         <Confirm
           entry={chosen} busy={busy} highlight={state.highlight}
-          onConfirm={() => handle({ kind: 'pick', index: 0 })}
-          onCancel={() => handle({ kind: 'pick', index: 1 })}
+          onConfirm={() => handle({ kind: 'pick', index: 0 }, true)}
+          onCancel={() => handle({ kind: 'pick', index: 1 }, true)}
         />
       ) : (
         <>
@@ -88,7 +88,7 @@ export default function SmithBox({ smith, busy, layout, onTemper, onLeave }: Smi
                   <NextStep entry={w} shards={smith.shards} />
                   {w.refusal ? <p className="smith-refusal">{refusalText(w)}</p> : (
                     <button type="button" className="btn btn-primary" disabled={busy}
-                      aria-label={`Temper the ${w.weapon.name}`} onClick={() => handle({ kind: 'pick', index })}>
+                      aria-label={`Temper the ${w.weapon.name}`} onClick={() => handle({ kind: 'pick', index }, true)}>
                       Temper
                     </button>
                   )}
@@ -166,6 +166,8 @@ function refusalText({ refusal, cost }: SmithWeaponView): string {
       return 'Fully tempered.';
     case 'NOT_ENOUGH_SHARDS':
       return 'Not enough Shards.';
+    case 'NOT_ENOUGH_SHARDS_OR_MATERIAL':
+      return `Not enough Shards or ${cost?.materialName ?? 'material'}.`;
     case 'NOT_ENOUGH_MATERIAL':
       return `Not enough ${cost?.materialName ?? 'material'}.`;
     default:

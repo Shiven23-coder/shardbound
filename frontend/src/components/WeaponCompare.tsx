@@ -3,7 +3,8 @@ import { compareRows } from '../bag/bagMenu';
 import type { WeaponView } from '../api/types';
 
 // Compare (P-65): the equipped weapon beside the one chosen, with the server's
-// numbers before → after, then Equip or Back. Nothing here waits on the network.
+// numbers before → after, which scroll on a short screen, above Equip and Back,
+// which stay at the bottom. Nothing here waits on the network.
 interface WeaponCompareProps {
   current: WeaponView | null;
   candidate: WeaponView;
@@ -16,28 +17,30 @@ interface WeaponCompareProps {
 export default function WeaponCompare({ current, candidate, highlight, busy, onEquip, onBack }: WeaponCompareProps) {
   return (
     <section className="weapon-compare" aria-label={`Compare ${candidate.name}`}>
-      <div className="compare-cards">
-        <div className="compare-side">
-          <p className="compare-caption">Equipped</p>
-          <WeaponCard weapon={current} />
+      <div className="compare-scroll">
+        <div className="compare-cards">
+          <div className="compare-side">
+            <p className="compare-caption">Equipped</p>
+            <WeaponCard weapon={current} />
+          </div>
+          <div className="compare-side">
+            <p className="compare-caption">Chosen</p>
+            <WeaponCard weapon={candidate} />
+          </div>
         </div>
-        <div className="compare-side">
-          <p className="compare-caption">Chosen</p>
-          <WeaponCard weapon={candidate} />
-        </div>
+        <table className="compare-table">
+          <tbody>
+            {compareRows(current, candidate).map((row) => (
+              <tr key={row.label} className={`compare-${row.change}`}>
+                <th scope="row">{row.label}</th>
+                <td>{row.before}</td>
+                <td aria-hidden="true">→</td>
+                <td className="compare-after">{row.after}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <table className="compare-table">
-        <tbody>
-          {compareRows(current, candidate).map((row) => (
-            <tr key={row.label} data-row={row.label} className={`compare-${row.change}`}>
-              <th scope="row">{row.label}</th>
-              <td>{row.before}</td>
-              <td aria-hidden="true">→</td>
-              <td className="compare-after">{row.after}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
       <div className="compare-actions">
         <button type="button" className={`btn${highlight === 0 ? ' bag-highlighted' : ''}`} disabled={busy} onClick={onEquip}>
           Equip

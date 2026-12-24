@@ -24,13 +24,15 @@ interface LanternBoxProps {
   layout: 'portrait' | 'landscape' | 'desktop';
   /** A one-time tip shown above the menu (the first Lantern, P-61), or null. */
   tip: string | null;
+  /** What this rest did besides healing: a Glimmer Seed took root (P-75), or null. */
+  notice: string | null;
   onTipDismiss: () => void;
   onLevelUp: (raises: ReturnType<typeof raisesOf>) => void;
   onLoadout: (slots: (string | null)[]) => void;
   onLeave: () => void;
 }
 
-export default function LanternBox({ lantern, busy, layout, tip, onTipDismiss, onLevelUp, onLoadout, onLeave }: LanternBoxProps) {
+export default function LanternBox({ lantern, busy, layout, tip, notice, onTipDismiss, onLevelUp, onLoadout, onLeave }: LanternBoxProps) {
   const [page, setPage] = useState<LanternPage>('root');
   const [rootHighlight, setRootHighlight] = useState(0);
   const [level, setLevel] = useState<LevelUpState>(START);
@@ -99,6 +101,7 @@ export default function LanternBox({ lantern, busy, layout, tip, onTipDismiss, o
           <span className="lantern-shards">◆ {lantern.shards} Shards</span>
         </p>
       </header>
+      {notice && <p className="lantern-notice" role="status">{notice}</p>}
       {tip && (
         <p className="lantern-tip" role="status">
           <span>{tip}</span>

@@ -4,6 +4,7 @@
 // blow is pending, the server's brace cue (P-67) marks ATTACK and Guard with
 // the warning's amber and gives Guard its subtitle.
 import type { BattleRequest, BraceView, MenuView } from '../api/types';
+import { refusalLabel } from '../bag/itemRefusal';
 import type { Intent } from '../dialogue/dialogueInput';
 
 export type MenuPage = 'root' | 'attack' | 'skills' | 'bag';
@@ -64,9 +65,10 @@ export function menuItems(page: MenuPage, menu: MenuView, brace?: BraceView | nu
     case 'bag':
       return [
         ...menu.bag.map((item): MenuItem => ({
-          // A flask (P-63) shows its charges, "2/3", and cannot be drunk empty.
+          // A flask (P-63) shows its charges, "2/3", and cannot be drunk empty; nothing is used that would do nothing (P-74).
           id: `item-${item.id}`, label: item.maxQty ? `${item.name} ${item.qty}/${item.maxQty}` : `${item.name} ×${item.qty}`,
-          detail: itemDetail(item.heal, item.fp), disabled: item.qty === 0, action: { kind: 'ITEM', slot: 0, itemId: item.id },
+          detail: item.refusal ? refusalLabel(item.refusal) : itemDetail(item.heal, item.fp),
+          disabled: item.qty === 0 || Boolean(item.refusal), action: { kind: 'ITEM', slot: 0, itemId: item.id },
         })),
         BACK,
       ];

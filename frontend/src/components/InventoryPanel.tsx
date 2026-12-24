@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import WeaponCard from './WeaponCard';
 import WeaponCompare from './WeaponCompare';
 import type { BagRow, BagState } from '../bag/bagMenu';
+import { refusalLabel } from '../bag/itemRefusal';
 import { QUICK_SLOTS } from '../quick/quickSlots';
 import type { InventoryView, ItemView, WeaponView } from '../api/types';
 
@@ -129,6 +130,9 @@ function ItemRow({ item, onUse, busy, children }: ItemRowProps) {
         <button type="button" className="btn btn-small" disabled={busy} onClick={() => onUse(item.id)}>
           Use
         </button>
+      )}
+      {item.refusal && (
+        <button type="button" className="btn btn-small" disabled>{refusalLabel(item.refusal)}</button>
       )}
       {children}
     </div>

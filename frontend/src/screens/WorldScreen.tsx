@@ -83,6 +83,13 @@ export default function WorldScreen() {
     if (playerId !== undefined) markHintSeen(playerId, 'levelup');
     setLevelTip(false);
   };
+  // A Glimmer Seed planted by this rest (P-75): the Lantern menu says so, as its toast is hidden behind the menu.
+  const [seedNotice, setSeedNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const planted = view?.toasts?.find((toast) => toast.kind === 'SEED');
+    if (planted) setSeedNotice(planted.text);
+    else if (!atLantern) setSeedNotice(null);
+  }, [view, atLantern]);
   // Lantern, smith and Lost Shards sounds (P-61, P-62, P-73): a rest, a bought level, a weapon tempered, Shards picked up.
   const heard = useRef({ atLantern: false, level: 0, tempered: -1, lost: false });
   useEffect(() => {
@@ -111,12 +118,13 @@ export default function WorldScreen() {
   const hint = useHint(bridge, state.player?.playerId, walking);
   // One overlay at a time (P-49): the area title, then any opening dialogue, then the objective, then a hint;
   // none over a battle or a cutscene, and an objective that changed meanwhile waits for them to end (P-68).
-  const titleShowing = useAreaTitle(view?.world.areaName ?? '');
+  const panelUp = panelOpen || menuOpen || atLantern || view?.mode === 'SMITH';
+  const titleShowing = useAreaTitle(view?.world.areaName ?? '', panelUp);
   const dialogueOpen = view?.mode === 'DIALOGUE' && Boolean(view.dialogue);
   const staging = view?.mode === 'CUTSCENE';
-  const objective = useObjectiveBanner(view?.objective, !titleShowing && !dialogueOpen && !staging && battle === null);
+  const objective = useObjectiveBanner(view?.objective, !titleShowing && !dialogueOpen && !staging && !panelUp && battle === null);
   const overlay = overlayNow({
-    battle: battle !== null, cutscene: staging, title: titleShowing, dialogue: dialogueOpen, objective: objective.waiting,
+    battle: battle !== null, cutscene: staging, panel: panelUp, title: titleShowing, dialogue: dialogueOpen, objective: objective.waiting,
     hint: hint.shown !== null,
   });
 
@@ -414,6 +422,7 @@ export default function WorldScreen() {
           busy={busy}
           layout={layout}
           tip={levelTip ? hintText('levelup', device) : null}
+          notice={seedNotice}
           onTipDismiss={dismissLevelTip}
           onLevelUp={(raises) => run((key) => api.lanternLevelUp(raises, key))}
           onLoadout={(slots) => run((key) => api.lanternLoadout(slots, key))}
@@ -452,8 +461,9 @@ interface SidePanelsProps {
   onQuickSlots: (slots: (string | null)[]) => void;
 }
 
-// The Bag: the full character sheet (HP, FP, Shards, gold, weapon) above the
-// inventory, quests, reputation and journal. On the Inventory tab the keyboard
+// The Bag: its title and close button, the full character sheet (HP, FP, Shards,
+// gold, weapon) and the tabs stay put; the inventory, quests, reputation or
+// journal scrolls below them. On the Inventory tab the keyboard
 // and gamepad move a highlight, open Compare (P-65) and choose a quick slot (P-74);
 // left and right change tabs.
 function SidePanels({ view, busy, onClose, onEquip, onUse, onQuickSlots }: SidePanelsProps) {
@@ -498,21 +508,20 @@ function SidePanels({ view, busy, onClose, onEquip, onUse, onQuickSlots }: SideP
   }, []);
   useGamepadIntents(useCallback((intent: Intent, held: boolean) => { if (!held) latest.current(intent); }, []));
 
-  // The highlighted row stays in view as it moves through a long Bag; Compare opens at its top,
-  // so both cards' names show even on a short landscape screen.
-  const comparing = bag.page === 'compare';
-  useEffect(() => {
-    if (comparing) document.querySelector('.side-panels .weapon-compare')?.scrollIntoView({ block: 'start' });
-  }, [comparing]);
+  // The highlighted row stays in view as it moves through a long Bag. Compare has the panel to itself.
+  const comparing = tab === 'Inventory' && bag.page === 'compare';
   useEffect(() => {
     if (bag.page !== 'compare') document.querySelector('.side-panels .bag-highlighted')?.scrollIntoView({ block: 'nearest' });
   }, [bag]);
 
   return (
     <aside className={comparing ? 'side-panels side-panels-comparing panel' : 'side-panels panel'} aria-label="Character">
-      <button type="button" className="side-panels-close" aria-label="Close" onClick={onClose}>
-        ✕
-      </button>
+      <header className="side-panels-head">
+        <h2 className="side-panels-title">{comparing ? 'Compare' : 'Bag'}</h2>
+        <button type="button" className="side-panels-close" aria-label="Close" onClick={onClose}>
+          ✕
+        </button>
+      </header>
       <div className="side-panels-body">
         <Hud hud={view.hud} demoMode={view.demoMode} />
         <div className="tabs" role="tablist" aria-label="Character panels">
