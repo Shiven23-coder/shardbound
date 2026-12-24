@@ -14,7 +14,10 @@ import com.shardbound.battle.Status;
 import com.shardbound.battle.StatusRule;
 import com.shardbound.exception.ContentValidationException;
 import com.shardbound.progression.Curve;
+import com.shardbound.progression.FlaskRules;
+import com.shardbound.progression.GearRules;
 import com.shardbound.progression.ProgressionRules;
+import com.shardbound.progression.SmithRules;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -32,7 +35,7 @@ import java.util.TreeMap;
 /**
  * Reads the battle content (elements.json, statuses.json, skills.json,
  * creeps.json and balance.json {@code battle}) and the progression rules
- * (balance.json {@code progression}). The schemas have checked the shapes;
+ * (balance.json {@code progression}, {@code smith} and {@code flask}). The schemas have checked the shapes;
  * this checks references (a creep's moves name skills) and builds the
  * immutable objects.
  */
@@ -203,6 +206,19 @@ public class BattleContentReader {
                 p.get("crit").get("maxBonusPct").asInt(), p.get("spellPower").get("base").asDouble(),
                 p.get("spellPower").get("range").asDouble(), grades, p.get("upgrade").get("base").asDouble(),
                 p.get("upgrade").get("scaling").asDouble(), levels(p.get("levels")));
+    }
+
+    public GearRules readGear() {
+        JsonNode balance = parse(ContentFiles.BALANCE);
+        JsonNode smith = balance.get("smith");
+        List<SmithRules.Step> steps = new ArrayList<>();
+        for (JsonNode step : smith.get("steps")) {
+            steps.add(new SmithRules.Step(step.get("material").asString(), step.get("qty").asInt()));
+        }
+        return new GearRules(new SmithRules(smith.get("shards").get("base").asDouble(),
+                smith.get("shards").get("exponent").asDouble(), smith.get("firstStepShards").asInt(), steps),
+                new FlaskRules(balance.get("flask").get("seedItem").asString(),
+                        balance.get("flask").get("maxCharges").asInt()));
     }
 
     private static ProgressionRules.LevelRules levels(JsonNode l) {

@@ -45,6 +45,10 @@ public class GameState {
     public static final int AFFINITY_MAX = 100;
     /** Skill slots in the battle menu (V2_SPEC §4.6). */
     public static final int LOADOUT_SLOTS = 4;
+    /** Quick slots for flasks and consumables (P-74). */
+    public static final int QUICK_SLOTS = 4;
+    /** Engine flag: the Glimmer Seeds planted, each one more charge in a flask (P-75, D15). */
+    static final String SEEDS_PLANTED = "_glimmer_seeds";
 
     private final String sessionId;
     private final int playerId;
@@ -63,6 +67,7 @@ public class GameState {
     private @Nullable BattleState finishedBattle; // a battle that just ended, shown once in the next view
     private final List<String> knownSkills = new ArrayList<>();
     private final String[] loadout = new String[LOADOUT_SLOTS];
+    private final @Nullable String[] quickSlots = new String[QUICK_SLOTS];
     private final CreepRoster creeps = new CreepRoster();
     private final Map<String, Integer> flaskCharges = new HashMap<>();  // flask item id → charges left (P-63)
     private @Nullable String lastLantern;         // the Lantern the player last rested at (P-61)
@@ -149,9 +154,14 @@ public class GameState {
     public void refillFlasks() {
         for (ItemStack<Item> stack : inventory.stacksView()) {
             if (stack.item() instanceof Flask flask) {
-                flaskCharges.put(flask.id(), flask.charges());
+                flaskCharges.put(flask.id(), maxCharges(flask));
             }
         }
+    }
+
+    /** A full flask holds its own charges and one more per Glimmer Seed planted (P-75). */
+    public int maxCharges(Flask flask) {
+        return flask.charges() + flag(SEEDS_PLANTED);
     }
 
     /** Charges per flask, for snapshots. */
@@ -253,6 +263,18 @@ public class GameState {
         Arrays.fill(loadout, null);
         for (int i = 0; i < Math.min(slots.size(), loadout.length); i++) {
             loadout[i] = slots.get(i);
+        }
+    }
+
+    /** The item id in each quick slot, null where empty (P-74). */
+    public List<@Nullable String> quickSlots() {
+        return Collections.unmodifiableList(Arrays.asList(quickSlots.clone()));
+    }
+
+    /** Puts an item in each quick slot; the caller has checked them. */
+    void setQuickSlots(List<@Nullable String> items) {
+        for (int i = 0; i < quickSlots.length; i++) {
+            quickSlots[i] = i < items.size() ? items.get(i) : null;
         }
     }
 

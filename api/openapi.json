@@ -604,6 +604,76 @@
         ]
       }
     },
+    "/api/inventory/quick-slots": {
+      "post": {
+        "operationId": "setQuickSlots",
+        "parameters": [
+          {
+            "description": "A new UUID per action (P-56)",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickSlotsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Bind the four quick slots outside battle (P-74)",
+        "tags": [
+          "game"
+        ]
+      }
+    },
     "/api/inventory/use": {
       "post": {
         "operationId": "useItem",
@@ -2308,6 +2378,12 @@
             "type": "integer",
             "format": "int32"
           },
+          "quickSlots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuickSlotView"
+            }
+          },
           "shards": {
             "type": "integer",
             "format": "int32"
@@ -2325,6 +2401,7 @@
           "level",
           "maxFp",
           "maxHp",
+          "quickSlots",
           "shards"
         ]
       },
@@ -3014,6 +3091,58 @@
           "title"
         ]
       },
+      "QuickSlotView": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "maxQty": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slot": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "type": "string"
+          },
+          "usable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "qty",
+          "slot",
+          "usable"
+        ]
+      },
+      "QuickSlotsRequest": {
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 0
+            },
+            "maxItems": 4,
+            "minItems": 4
+          }
+        },
+        "required": [
+          "slots"
+        ]
+      },
       "RecoverRequest": {
         "type": "object",
         "properties": {
@@ -3444,6 +3573,10 @@
           },
           "tier": {
             "type": "string"
+          },
+          "upgrade": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "required": [
@@ -3453,7 +3586,8 @@
           "description",
           "id",
           "name",
-          "tier"
+          "tier",
+          "upgrade"
         ]
       },
       "WorldView": {

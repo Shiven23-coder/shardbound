@@ -199,7 +199,7 @@ class EldmereProgressionTest {
         s.stats().restoreAll();
         s.refillFlasks();
         s.inventory().weaponsByTier().stream()
-                .max(Comparator.comparingDouble(w -> s.stats().derived().attackRating(w)))
+                .max(Comparator.comparingDouble(w -> s.stats().derived().attackRating(w, s.inventory().upgrade(w.id()))))
                 .ifPresent(best -> s.inventory().equip(best.id()));
     }
 

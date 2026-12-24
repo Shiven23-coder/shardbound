@@ -61,7 +61,7 @@ public final class BattleEngine {
     }
 
     private BattleState buildBoss(GameState s, BossTemplate boss) {
-        PlayerFighter player = new PlayerFighter(s.stats(), s.inventory().equippedWeapon());
+        PlayerFighter player = new PlayerFighter(s.stats(), s.inventory().equippedWeapon(), s.inventory().equippedUpgrade());
         return new BattleState(player, new CreepFighter(boss, content.rules()), null, null, false);
     }
 
@@ -90,7 +90,7 @@ public final class BattleEngine {
 
     private BattleState build(GameState s, CreepTemplate template, int level, @Nullable String creepRef,
                               @Nullable String encounterId, boolean canFlee) {
-        PlayerFighter player = new PlayerFighter(s.stats(), s.inventory().equippedWeapon());
+        PlayerFighter player = new PlayerFighter(s.stats(), s.inventory().equippedWeapon(), s.inventory().equippedUpgrade());
         CreepFighter enemy = new CreepFighter(template, level, content.rules());
         return new BattleState(player, enemy, creepRef, encounterId, canFlee);
     }
@@ -434,7 +434,7 @@ public final class BattleEngine {
         for (String itemId : drops) {
             Item item = items.get(itemId);
             Rewards.grantItem(s, bus, item, 1);
-            battle.say("The " + enemy.name() + " dropped a " + item.name() + ".");
+            battle.say("The " + enemy.name() + " dropped " + item.inSentence() + ".");
         }
         s.stats().restoreFp(s.stats().maxFp() * content.rules().victoryFpPct() / 100);
         battle.end(BattleOutcome.WON, new BattleState.Rewards(shards, drops));

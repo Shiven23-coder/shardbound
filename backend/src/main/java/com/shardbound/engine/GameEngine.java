@@ -197,6 +197,7 @@ public class GameEngine {
         s.moveTo(position, clock.millis());
         kit.skills().forEach(s::learnSkill);
         s.refillFlasks();
+        s.setQuickSlots(kit.bag().keySet().stream().filter(id -> inventory.get(id) instanceof Flask).limit(1).toList());
         s.creeps().respawn(world, s.rng());
         content.questManager().initialStates(s);
         start.flags().forEach(s::setFlag);
@@ -685,10 +686,11 @@ public class GameEngine {
             requireMode(s, Mode.LANTERN, "Rest at a Lantern to level up.");
             LevelUp.Plan plan = plan(s, raises);
             Weapon weapon = s.inventory().equippedWeapon();
+            int upgrade = s.inventory().equippedUpgrade();
             return new LevelPreviewView(plan.before().level(), plan.after().level(), plan.cost(),
                     s.stats().shards() - plan.cost(), plan.affordable(),
-                    ViewBuilder.statsOf(new PlayerStats(plan.before(), content.progression()), weapon),
-                    ViewBuilder.statsOf(new PlayerStats(plan.after(), content.progression()), weapon));
+                    ViewBuilder.statsOf(new PlayerStats(plan.before(), content.progression()), weapon, upgrade),
+                    ViewBuilder.statsOf(new PlayerStats(plan.after(), content.progression()), weapon, upgrade));
         }
     }
 
@@ -794,6 +796,32 @@ public class GameEngine {
                 case Consumable consumable -> Rewards.useConsumable(s, s.bus(), consumable);
                 default -> throw new IllegalStateException("Unusable item " + itemId);
             }
+            return persistAndView(s);
+        }
+    }
+
+    /**
+     * Binds the quick slots (P-74): each holds a flask or a consumable the player carries, once, or is empty.
+     * An item already bound may stay after its stack ran out.
+     */
+    public SessionView setQuickSlots(GameState s, List<@Nullable String> slots) {
+        synchronized (s) {
+            requireOutsideBattle(s, "You can only change quick slots outside battle.");
+            if (slots.size() != GameState.QUICK_SLOTS) {
+                throw new ActionNotAllowedException("There are " + GameState.QUICK_SLOTS + " quick slots.");
+            }
+            Set<String> placed = new HashSet<>();
+            for (String itemId : slots) {
+                if (itemId == null) {
+                    continue;
+                }
+                Item item = s.inventory().get(itemId);
+                boolean fits = item instanceof Flask || item instanceof Consumable || s.quickSlots().contains(itemId);
+                if (!fits || !placed.add(itemId)) {
+                    throw new ActionNotAllowedException("Each quick slot takes a flask or a consumable you carry, once.");
+                }
+            }
+            s.setQuickSlots(slots);
             return persistAndView(s);
         }
     }
@@ -951,7 +979,7 @@ public class GameEngine {
         return content.items().values().stream()
                 .filter(Weapon.class::isInstance).map(Weapon.class::cast)
                 .sorted(Inventory.BY_TIER_THEN_ATTACK)
-                .map(weapon -> ViewBuilder.weaponView(fresh, weapon))
+                .map(weapon -> ViewBuilder.weaponView(fresh, weapon, 0))
                 .toList();
     }
 

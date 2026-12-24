@@ -5,6 +5,7 @@ import com.shardbound.model.Tier;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -92,6 +93,25 @@ class InventoryTest {
         List<String> ids = inv.weaponsByTier().stream().map(Item::id).toList();
         assertEquals(List.of("sss", "c9", "c8", "f3"), ids);
         assertEquals(4, inv.weaponCount());
+    }
+
+    @Test
+    void anUpgradeBelongsToTheWeaponNotTheHand() {
+        Inventory inv = new Inventory();
+        inv.add(weapon("a", Tier.F, 3), 1);
+        inv.add(weapon("b", Tier.E, 5), 1);
+        inv.equip("a");
+        inv.setUpgrade("a", 2);
+        assertEquals(2, inv.equippedUpgrade());
+        inv.equip("b");
+        assertEquals(0, inv.equippedUpgrade());
+        assertEquals(2, inv.upgrade("a"));
+        assertEquals(Map.of("a", 2), inv.copy().upgradesView());
+
+        inv.remove("a", 1);
+        assertEquals(0, inv.upgrade("a"), "a sold weapon takes its upgrade with it");
+        assertThrows(IllegalArgumentException.class, () -> inv.setUpgrade("a", 1), "not carried");
+        assertThrows(IllegalArgumentException.class, () -> inv.setUpgrade("b", -1));
     }
 
     @Test

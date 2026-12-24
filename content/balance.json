@@ -33,6 +33,23 @@
     "upgrade": { "base": 0.08, "scaling": 0.03 },
     "levels": { "costBase": 100, "costExponent": 1.5, "maxLevel": 99, "attributeMax": 99 }
   },
+  "smith": {
+    "shards": { "base": 100, "exponent": 2 },
+    "firstStepShards": 0,
+    "steps": [
+      { "material": "cinder_grit", "qty": 2 },
+      { "material": "cinder_grit", "qty": 4 },
+      { "material": "cinder_grit", "qty": 6 },
+      { "material": "emberglass", "qty": 2 },
+      { "material": "emberglass", "qty": 3 },
+      { "material": "emberglass", "qty": 4 },
+      { "material": "duskiron", "qty": 2 },
+      { "material": "duskiron", "qty": 3 },
+      { "material": "duskiron", "qty": 4 },
+      { "material": "lantern_core", "qty": 1 }
+    ]
+  },
+  "flask": { "seedItem": "glimmer_seed", "maxCharges": 8 },
   "budgets": {
     "initialJsGzipKb": 200,
     "phaserChunkGzipKb": 450,
