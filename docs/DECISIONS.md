@@ -1799,8 +1799,8 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 
 **Decision.**
 - **The smith.** Brann (Eldmere Square) tempers weapons one step at a time, +0 to +10. His dialogue effect `OPEN_SMITH` puts the run in `SMITH` mode, a server-owned menu like the Lantern's. The Royal Armourer (Valdren) reuses it through the same effect.
-- **Requests:** keyed `POST /api/smith/temper {itemId}` and `POST /api/smith/leave`. Tempering takes the Shards and the material and raises the weapon in one run write: all of it or nothing. A refusal is `409 SMITH_REFUSED` with a `reason`: `NOT_IN_SMITH`, `NOT_OWNED`, `MAX_LEVEL`, `NOT_ENOUGH_SHARDS` or `NOT_ENOUGH_MATERIAL`.
-- **Tempering asks first.** "Temper to +N for X Shards and Y Grit?" with Confirm and Cancel; only Confirm sends the request.
+- **Requests:** keyed `POST /api/smith/temper {itemId}` and `POST /api/smith/leave`. Tempering takes the Shards and the material and raises the weapon in one run write: all of it or nothing. A refusal is `409 SMITH_REFUSED` with a `reason`: `NOT_IN_SMITH`, `NOT_OWNED`, `MAX_LEVEL`, `NOT_ENOUGH_SHARDS`, `NOT_ENOUGH_MATERIAL` or `NOT_ENOUGH_SHARDS_OR_MATERIAL`; when both are short, the message names both.
+- **Tempering asks first.** "Temper to +N for X Shards and Y Grit?" with Confirm and Cancel; only Confirm sends the request. Confirm takes a key or a button only after 300 ms without a press, so mashing E through Brann's dialogue never tempers; a tap on the button itself does not wait.
 - **Cost** (`balance.json` `smith`): `round(100 · (u+1)²)` Shards, and a material per step.
 
   | Step | Shards | Material |
@@ -1811,7 +1811,7 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
   | +9→+10 | 10,000 | Lantern Core × 1 (side content only) |
 
 - **No smith caps; the materials gate.** Any smith can reach +10 with the right material, so nobody walks back to Valdren. What a region hands out decides the highest level there: Eldmere only has Cinder Grit, so +3.
-- **Brann's lesson.** The first time the player talks to Brann carrying enough Grit for a +0 weapon in hand, he offers to temper it to +1 for the Grit alone: `smith.firstStepShards` (0). It is offered once per run; taking or declining it sets its flag. The Square chest holds three Grit, so +1 at the Herald is the expected state on the main path.
+- **Brann's lesson.** The first time the player talks to Brann carrying enough Grit for a +0 weapon in hand, he offers to temper it to +1 for the Grit alone: `smith.firstStepShards` (0). It is used once per run. Declined, he offers it again at every talk ("Changed your mind about that lesson?") until it is taken, and his other business stays open meanwhile; it waits while the weapon in hand is already tempered (`STAT weapon_upgrade`), so it never pays for a later step. The Square chest holds three Grit, so +1 at the Herald is the expected state on the main path.
 - **What +N does:** the attack rating's existing upgrade terms, 8 % of the base part and 3 % of the scaling part per level. The level belongs to the weapon, not the hand holding it, and is saved with the run.
 - **How +N shows:** after the weapon's name, in the text colour, never a tier colour; nothing at +0. Tiers stay fixed. Every number comes from the server.
 - **Materials** are a new item type, `MATERIAL`: they stack and cannot be used. Eldmere's Cinder Grit:
@@ -1842,6 +1842,8 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 - **In the world** a strip shows the slots in all three layouts; a tap, a click or keys 1–4 use one, through the existing keyed `/api/inventory/use`.
 - **Keys 1–4 fire slots only in free roam:** `WORLD` mode with no dialogue, menu or overlay open. Everywhere else they keep their meaning.
 - **In battle there is no strip**, in any layout. The BAG page lists the quick-slotted items first, in slot order. Using one is the ordinary item action: it takes the turn and follows speed order; only Guard goes first (P-69).
+- **Nothing is wasted.** An item that would do nothing, a heal at full HP or FP at full FP, is refused with `409 ITEM_REFUSED` and a `reason` (`FULL_HP`, `FULL_FP`), in the world and in battle; it spends nothing and, in battle, takes no turn. The views carry the same `refusal`, so the Bag, the quick slots and the BAG page show the item disabled with "Full HP" or "Full FP", and the BAG page opens on the first item that helps, else on Back.
+- **One overlay at a time:** opening the Bag, the menu, a Lantern or a smith dismisses the area title card, and the objective and hints wait until the panel closes (extends P-49).
 
 **Why.** In the world a quick slot saves four steps; in battle it would save one tap and cost the arena space the fight is read from. Putting the slotted items first gives the same result with nothing new to learn.
 
@@ -1863,7 +1865,7 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 - **A cache** is a chest object with `look: "cache"`: the same server path, flag and toast, drawn as a glint on the ground that is gone once taken, and never in the way.
 - **The stream chest's tells**, all optional: its glint shows across the water from the ford; stepping stones cross the stream; from dawn the ford's sign adds "The miller's children crossed upstream, by the stones, before the flood."
 - The pocket is closed off from the south road, so the stones never bypass the flooded ford (P-45). The reserved spot was on the near bank; the chest moved across the water so the stones lead somewhere.
-- **The Glimmer Seed** raises the Lantern Draught's charges by one, from 3 up to 8 (`balance.json` `flask.maxCharges`). It is planted by itself at the next rest, so it can never be forgotten in the bag; the engine flag `_glimmer_seeds` counts them. Seeds stack, so a second one found before a rest is kept, and the chest needs no fallback.
+- **The Glimmer Seed** raises the Lantern Draught's charges by one, from 3 up to 8 (`balance.json` `flask.maxCharges`). It is planted by itself at the next rest, so it can never be forgotten in the bag; the Lantern menu says so ("The Glimmer Seed takes root — Lantern Draught now holds 4.") and the new maximum shows at once; the engine flag `_glimmer_seeds` counts them. Seeds stack, so a second one found before a rest is kept, and the chest needs no fallback.
 
 **Why.** A fourth draught changes how a fight is played, which a few more Shards do not; it is the reward for reading the map.
 

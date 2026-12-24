@@ -23,10 +23,15 @@ public final class Tempering {
 
     /** What the player lacks of this cost, or null when they can pay it. */
     public static @Nullable SmithRefusal unpaid(GameState state, SmithRules.Cost cost) {
-        if (state.stats().shards() < cost.shards()) {
+        boolean shardsShort = state.stats().shards() < cost.shards();
+        boolean materialShort = state.inventory().count(cost.materialId()) < cost.materialQty();
+        if (shardsShort && materialShort) {
+            return SmithRefusal.NOT_ENOUGH_SHARDS_OR_MATERIAL;
+        }
+        if (shardsShort) {
             return SmithRefusal.NOT_ENOUGH_SHARDS;
         }
-        return state.inventory().count(cost.materialId()) < cost.materialQty() ? SmithRefusal.NOT_ENOUGH_MATERIAL : null;
+        return materialShort ? SmithRefusal.NOT_ENOUGH_MATERIAL : null;
     }
 
     /** Pays the cost and raises the weapon one step. The caller has checked {@link #unpaid}. */

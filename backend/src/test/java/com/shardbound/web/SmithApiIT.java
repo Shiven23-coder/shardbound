@@ -80,8 +80,7 @@ class SmithApiIT extends IntegrationTest {
 
     /** Turns the lesson down, then opens the panel: 500 Shards, 6 Grit, everything at +0. */
     private JsonNode openPanel() {
-        choose(speakToBrann(), "Turn him down");
-        JsonNode panel = choose(speakToBrann(), "Temper a weapon");
+        JsonNode panel = choose(choose(speakToBrann(), "Not now"), "Temper a weapon");
         assertEquals("SMITH", panel.get("mode").asString());
         return panel;
     }
@@ -148,7 +147,9 @@ class SmithApiIT extends IntegrationTest {
         assertRefused("NOT_OWNED", api.post("/api/smith/temper", session, Map.of("itemId", "iron_longsword")));
         post("/api/smith/temper", Map.of("itemId", HATCHET));
         post("/api/smith/temper", Map.of("itemId", HATCHET));                 // 100 + 400 Shards, 2 + 4 Grit: spent
-        assertRefused("NOT_ENOUGH_SHARDS", api.post("/api/smith/temper", session, Map.of("itemId", HATCHET)));
+        Response both = api.post("/api/smith/temper", session, Map.of("itemId", HATCHET));
+        assertRefused("NOT_ENOUGH_SHARDS_OR_MATERIAL", both);
+        assertEquals("Not enough Shards or Cinder Grit.", both.body().get("detail").asString());
         sessions.require(session).stats().addShards(900);
         assertRefused("NOT_ENOUGH_MATERIAL", api.post("/api/smith/temper", session, Map.of("itemId", HATCHET)));
     }

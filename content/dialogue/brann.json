@@ -20,10 +20,20 @@
       ]
     },
     {
+      "node": "brann_lesson_again",
+      "conditions": [
+        { "type": "FLAG", "key": "brann_lesson_declined", "op": ">=", "value": 1 },
+        { "type": "ITEM", "key": "cinder_grit", "op": ">=", "value": 2 },
+        { "type": "FLAG", "key": "brann_lesson", "op": "=", "value": 0 },
+        { "type": "STAT", "key": "weapon_upgrade", "op": "=", "value": 0 }
+      ]
+    },
+    {
       "node": "brann_lesson",
       "conditions": [
         { "type": "ITEM", "key": "cinder_grit", "op": ">=", "value": 2 },
-        { "type": "FLAG", "key": "brann_lesson", "op": "=", "value": 0 }
+        { "type": "FLAG", "key": "brann_lesson", "op": "=", "value": 0 },
+        { "type": "STAT", "key": "weapon_upgrade", "op": "=", "value": 0 }
       ]
     }
   ],
@@ -62,11 +72,31 @@
           ]
         },
         {
-          "label": "Turn him down for good",
-          "end": true,
+          "label": "Not now",
+          "to": "brann",
           "effects": [
+            { "type": "SET_FLAG", "key": "brann_lesson_declined", "value": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brann_lesson_again",
+      "title": "Brann the Smith",
+      "speaker": "brann",
+      "text": "Brann nods at the pouch on your belt. \"Changed your mind about that lesson?\"",
+      "choices": [
+        {
+          "label": "Hand him your weapon",
+          "to": "brann_lesson_done",
+          "effects": [
+            { "type": "TEMPER_LESSON" },
             { "type": "SET_FLAG", "key": "brann_lesson", "value": 1 }
           ]
+        },
+        {
+          "label": "Not now",
+          "to": "brann"
         }
       ]
     },
@@ -94,7 +124,8 @@
           "hiddenWhenLocked": true,
           "conditions": [
             { "type": "ITEM", "key": "cinder_grit", "op": ">=", "value": 2 },
-            { "type": "FLAG", "key": "brann_lesson", "op": "=", "value": 0 }
+            { "type": "FLAG", "key": "brann_lesson", "op": "=", "value": 0 },
+            { "type": "STAT", "key": "weapon_upgrade", "op": "=", "value": 0 }
           ],
           "effects": [
             { "type": "LEARN_SKILL", "key": "ember" },
@@ -107,7 +138,8 @@
           "hiddenWhenLocked": true,
           "conditions": [
             { "type": "ITEM", "key": "cinder_grit", "op": "<", "value": 2, "grp": 1 },
-            { "type": "FLAG", "key": "brann_lesson", "op": ">=", "value": 1, "grp": 2 }
+            { "type": "FLAG", "key": "brann_lesson", "op": ">=", "value": 1, "grp": 2 },
+            { "type": "STAT", "key": "weapon_upgrade", "op": "!=", "value": 0, "grp": 3 }
           ],
           "effects": [
             { "type": "LEARN_SKILL", "key": "ember" },

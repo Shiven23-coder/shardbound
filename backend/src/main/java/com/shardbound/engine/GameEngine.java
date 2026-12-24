@@ -42,6 +42,9 @@ import com.shardbound.event.GameEvent;
 import com.shardbound.exception.ActionNotAllowedException;
 import com.shardbound.exception.EncounterRefusal;
 import com.shardbound.exception.EncounterRefusedException;
+import com.shardbound.exception.ItemRefusal;
+import com.shardbound.exception.ItemRefusedException;
+import com.shardbound.rules.ItemUse;
 import com.shardbound.exception.InvalidChoiceException;
 import com.shardbound.exception.LockedChoiceException;
 import com.shardbound.exception.SaveNotFoundException;
@@ -707,7 +710,7 @@ public class GameEngine {
         }
         s.inventory().remove(rules.seedItem(), planted);
         s.setFlag(GameState.SEEDS_PLANTED, s.flag(GameState.SEEDS_PLANTED) + planted);
-        s.addToast(new Toast("ITEM", "The " + item(rules.seedItem()).name() + " takes root. Your " + flask.name()
+        s.addToast(new Toast("SEED", "The " + item(rules.seedItem()).name() + " takes root — " + flask.name()
                 + " now holds " + s.maxCharges(flask) + "."));
     }
 
@@ -821,13 +824,18 @@ public class GameEngine {
                 throw new SmithRefusedException(refusal, switch (refusal) {
                     case MAX_LEVEL -> "The " + weapon.name() + " cannot be tempered further.";
                     case NOT_ENOUGH_SHARDS -> "Not enough Shards.";
-                    default -> "Not enough "
-                            + item(smith.cost(s.inventory().upgrade(itemId)).materialId()).name() + ".";
+                    case NOT_ENOUGH_SHARDS_OR_MATERIAL -> "Not enough Shards or " + materialName(s, weapon) + ".";
+                    default -> "Not enough " + materialName(s, weapon) + ".";
                 });
             }
             Tempering.apply(s, s.bus(), weapon, smith.cost(s.inventory().upgrade(itemId)));
             return persistAndView(s);
         }
+    }
+
+    /** The material the weapon's next step takes. */
+    private String materialName(GameState s, Weapon weapon) {
+        return item(content.gear().smith().cost(s.inventory().upgrade(weapon.id())).materialId()).name();
     }
 
     /** Leaves the smith panel for the world. */
@@ -894,10 +902,17 @@ public class GameEngine {
         }
     }
 
-    /** A consumable in the bag, or a flask with a charge left (409 otherwise, D27). */
+    /** A consumable in the bag, or a flask with a charge left, that would do something now (409 otherwise, D27, P-74). */
     private Item requireUsable(GameState s, @Nullable String itemId) {
         Item item = itemId == null ? null : s.inventory().get(itemId);
         if (item instanceof Flask flask && s.flaskCharges(flask.id()) > 0 || item instanceof Consumable) {
+            ItemRefusal refusal = ItemUse.refusal(s, item);
+            if (refusal != null) {
+                throw new ItemRefusedException(refusal, switch (refusal) {
+                    case FULL_HP -> "You're already at full health.";
+                    case FULL_FP -> "You're already at full FP.";
+                });
+            }
             return item;
         }
         throw new ActionNotAllowedException(item instanceof Flask flask

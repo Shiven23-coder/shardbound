@@ -1,5 +1,6 @@
 package com.shardbound.view;
 
+import com.shardbound.exception.ItemRefusal;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -18,9 +19,10 @@ public record HudView(int hp, int maxHp, int fp, int maxFp, int gold, int shards
 
     /**
      * A quick slot (P-74): {@code itemId}, {@code name} and {@code type} are null when it is empty. {@code qty}
-     * is what is left (a flask's charges, 0 for a stack that ran out), {@code maxQty} a flask's full charges, and
-     * {@code usable} whether using it now would work.
+     * is what is left (a flask's charges, 0 for a stack that ran out), {@code maxQty} a flask's full charges,
+     * {@code usable} whether using it now would work and {@code refusal} why what is left would do nothing, or null.
      */
     public record QuickSlotView(int slot, @Nullable String itemId, @Nullable String name, @Nullable String type,
-                                int qty, @Nullable Integer maxQty, boolean usable) { }
+                                int qty, @Nullable Integer maxQty, boolean usable,
+                                @Nullable ItemRefusal refusal) { }
 }

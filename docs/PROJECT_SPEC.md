@@ -697,7 +697,7 @@ public final class ConditionGroup {
 | AFFINITY | Compare NPC affinity; missing counts as 0 |
 | ITEM | Compare quantity owned |
 | QUEST | op `=` or `!=`. JSON writes the status **name** (`"value": "COMPLETED"`); `ContentImporter` converts it to the `QuestStatus` ordinal stored in the INT `value` column (D13). `QuestStatusOrderTest` asserts that Java's `QuestStatus.values()` order equals the `quest_status` enum order in `01_schema.sql` |
-| STAT | key in `level`, `gold`, `hp` |
+| STAT | key in `level`, `gold`, `hp`, `weapon_upgrade` (the +N in hand, P-73) |
 
 **Effect semantics**
 

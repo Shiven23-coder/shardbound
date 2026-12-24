@@ -254,7 +254,7 @@ AR = base · tierMult · (1 + 0.08u)  +  Σ_{a ∈ Str,Dex,Arc} base · grade(a)
 | +9→+10 | 10 000 | Lantern Core × 1 (side content only) |
 
 - Smiths have no cap; the materials a region hands out are the gate (Eldmere: Cinder Grit, so +3 at most).
-- **Brann's lesson:** the first time the player brings enough Grit for a +0 weapon, he offers its first step for the Grit alone, once per run.
+- **Brann's lesson:** the first time the player brings enough Grit for a +0 weapon, he offers its first step for the Grit alone, once per run; declined, he offers it again at every talk until it is taken.
 - The level belongs to the weapon and shows as "+N" after its name, in the text colour; tiers never change.
 
 **Skills.** There are 4 equippable slots (loadout changed at a Lantern). Each skill has `element, power, fpCost, statusChance, status, scaling (WEAPON | MIND | ARCANE), target (ONE | ALL), telegraph=false`.
@@ -262,7 +262,7 @@ AR = base · tierMult · (1 + 0.08u)  +  Σ_{a ∈ Str,Dex,Arc} base · grade(a)
 - Skills are learned from quests, chests and levels (`skills.json` `unlock`).
 - FP persists between battles; it refills at Lanterns and from Azure Tonics.
 
-**BAG.** Holds Lantern Draughts (3 charges, +1 per Glimmer Seed up to 8; heal 45 % max HP; refilled at Lanterns), consumables and status cures. A Glimmer Seed is planted by itself at the next rest (P-75). Quick slots 1–4 hold a flask or a consumable each (P-74): a strip in the world, used with a tap or keys 1–4 in free roam; in battle the BAG page lists them first, with no strip.
+**BAG.** Holds Lantern Draughts (3 charges, +1 per Glimmer Seed up to 8; heal 45 % max HP; refilled at Lanterns), consumables and status cures. A Glimmer Seed is planted by itself at the next rest (P-75). Quick slots 1–4 hold a flask or a consumable each (P-74): a strip in the world, used with a tap or keys 1–4 in free roam; in battle the BAG page lists them first, with no strip. An item that would do nothing (a heal at full HP, FP at full FP) is refused and spends nothing, not even the turn.
 
 ### 4.7 Battle
 **V4 (P-54, P-57):** battles are 1 v 1. Creeps pick weighted moves (`creeps.json`) by AI strategy (`AGGRESSIVE`, `DEFENSIVE`, `AFFLICTER`); a creep move's raw damage is `atk × power`, and creeps crit at 5 %. Telegraphed heavy moves arrive with creeps in V4 (not only bosses). Turn order is rebuilt each round from current speed. **Guard goes first (V7, P-69):** whoever guards (player, creep or boss) raises it before anyone acts, and it lasts to the end of that round, so it blunts the hit that comes the same round; a creep decides its action as the round begins so its Guard can go first. Flasks, skills, attacks and Flee keep speed order. Round text auto-advances, a tap or E skips the round, holding E fast-forwards, and a Battle text speed setting (Slow/Normal/Fast/Instant, default Fast) sets the pace. Until V5 (P-55): attributes are fixed at 10, victories give held Shards and refill FP, HP does not regenerate, the starting bag holds 3 healing draughts, and defeat by a creep wakes the player at the region's `respawn` point with Shards kept and creeps reset.
@@ -565,7 +565,7 @@ There is no v1 → v2 conversion: v1 never ran in production, so no v1 saves exi
   - *Phone landscape:* the desktop layout plus translucent touch controls (about 40 % opacity idle, full while pressed).
   - On touch, quick slots sit behind the bag button; the boss bar sits above the battle text, or at the top of the deck in portrait (V7).
 - **Interaction marker (P-46):** the key or button for the device in use (E, gamepad A, a tap icon) floats above the nearest NPC or object in reach.
-- **Arrival (P-49):** the area title card first (about 2 s), then any opening dialogue, then the objective banner, then hints; never two at once.
+- **Arrival (P-49):** the area title card first (about 2 s), then any opening dialogue, then the objective banner, then hints; never two at once. Opening a panel (Bag, menu, Lantern, smith) dismisses the title card, and the objective and hints wait until it closes (P-74).
 - **Layout polish (P-47):** the portrait deck takes about 28–30 % of the height, with pill-shaped Bag and Menu; the area name is a title card when entering an area; desktop shows Bag and Menu as icon buttons with key hints (I, Esc); in landscape Bag and Menu are translucent until pressed.
 - **HUD (P-39):** a compact top-left cluster without a panel: level badge, thin HP bar, thinner energy bar. Phones: at most ~10 % of the height and ~35 % of the width, numbers only while a value changes or after a tap. Desktop: fixed maximum width, numbers always. After a few calm seconds at full HP it fades to ~35 % opacity, and returns on damage, energy use, level-up, low HP or a nearby enemy. Shards show bottom-right, briefly, on change. No HUD element covers the player or the area around them.
 - **Onboarding (P-41):** a Controls screen on the title screen and in the pause menu; contextual hints once per profile (movement at the start, interact at the first object in reach), skippable, with a setting to turn them off; button labels match the device (E, gamepad A, the tap icon).
@@ -678,7 +678,7 @@ The contract is `api/openapi.json`, generated by springdoc from the controllers 
 | 401 | `NOT_AUTHENTICATED` |
 | 403 | `LOCKED_CHOICE`, `ORIGIN_REJECTED`, `CSRF_REJECTED` |
 | 404 | `SAVE_NOT_FOUND`, `RUN_NOT_FOUND` (the only code that makes the client drop its session, P-30), `PLAYER_NOT_FOUND` |
-| 409 | `ACTION_NOT_ALLOWED`, `RUN_CONFLICT`, `SAVE_INCOMPATIBLE`, `WORLD_EVENT_REJECTED`, `ENCOUNTER_REFUSED` (P-71), `SMITH_REFUSED` (P-73) |
+| 409 | `ACTION_NOT_ALLOWED`, `RUN_CONFLICT`, `SAVE_INCOMPATIBLE`, `WORLD_EVENT_REJECTED`, `ENCOUNTER_REFUSED` (P-71), `SMITH_REFUSED` (P-73), `ITEM_REFUSED` (P-74) |
 | 423 | `ACCOUNT_LOCKED` (shown generically) |
 | 429 | `RATE_LIMITED` |
 

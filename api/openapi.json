@@ -1919,6 +1919,13 @@
           "qty": {
             "type": "integer",
             "format": "int32"
+          },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "FULL_HP",
+              "FULL_FP"
+            ]
           }
         },
         "required": [
@@ -2698,6 +2705,13 @@
             "type": "integer",
             "format": "int32"
           },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "FULL_HP",
+              "FULL_FP"
+            ]
+          },
           "type": {
             "type": "string"
           },
@@ -3242,6 +3256,13 @@
             "type": "integer",
             "format": "int32"
           },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "FULL_HP",
+              "FULL_FP"
+            ]
+          },
           "slot": {
             "type": "integer",
             "format": "int32"
@@ -3559,7 +3580,8 @@
               "NOT_OWNED",
               "MAX_LEVEL",
               "NOT_ENOUGH_SHARDS",
-              "NOT_ENOUGH_MATERIAL"
+              "NOT_ENOUGH_MATERIAL",
+              "NOT_ENOUGH_SHARDS_OR_MATERIAL"
             ]
           },
           "weapon": {

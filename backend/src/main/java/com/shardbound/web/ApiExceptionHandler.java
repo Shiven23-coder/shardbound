@@ -7,6 +7,7 @@ import com.shardbound.exception.IdempotencyKeyRequiredException;
 import com.shardbound.exception.IdempotencyKeyReusedException;
 import com.shardbound.exception.InvalidChoiceException;
 import com.shardbound.exception.InventoryFullException;
+import com.shardbound.exception.ItemRefusedException;
 import com.shardbound.exception.LockedChoiceException;
 import com.shardbound.exception.PlayerNotFoundException;
 import com.shardbound.exception.RunConflictException;
@@ -81,6 +82,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (e instanceof SmithRefusedException refusal) {
             response.getBody().setProperty("reason", refusal.reason().name());
         }
+        if (e instanceof ItemRefusedException refusal) {
+            response.getBody().setProperty("reason", refusal.reason().name());
+        }
         return response;
     }
 
@@ -130,6 +134,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             case PlayerNotFoundException ignored -> HttpStatus.NOT_FOUND;
             case ActionNotAllowedException ignored -> HttpStatus.CONFLICT;
             case SmithRefusedException ignored -> HttpStatus.CONFLICT;
+            case ItemRefusedException ignored -> HttpStatus.CONFLICT;
             case InventoryFullException ignored -> HttpStatus.CONFLICT;
             case RunConflictException ignored -> HttpStatus.CONFLICT;
             case SaveIncompatibleException ignored -> HttpStatus.CONFLICT;

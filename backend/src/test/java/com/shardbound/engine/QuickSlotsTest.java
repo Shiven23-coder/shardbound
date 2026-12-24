@@ -2,6 +2,7 @@ package com.shardbound.engine;
 
 import com.shardbound.battle.BattleEngine;
 import com.shardbound.exception.ActionNotAllowedException;
+import com.shardbound.exception.ItemRefusal;
 import com.shardbound.item.Item;
 import com.shardbound.support.MutableClock;
 import com.shardbound.view.BattleView;
@@ -60,9 +61,16 @@ class QuickSlotsTest {
         assertEquals("FLASK", first.type());
         assertEquals(3, first.qty());
         assertEquals(3, first.maxQty());
-        assertTrue(first.usable());
+        assertFalse(first.usable(), "nothing to heal yet");
+        assertEquals(ItemRefusal.FULL_HP, first.refusal());
         assertNull(slots.get(1).itemId());
         assertFalse(slots.get(1).usable());
+        assertNull(slots.get(1).refusal());
+
+        state.stats().damage(1);
+        first = engine.view(state).hud().quickSlots().getFirst();
+        assertTrue(first.usable());
+        assertNull(first.refusal());
     }
 
     @Test

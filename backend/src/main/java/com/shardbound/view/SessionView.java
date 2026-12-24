@@ -1,6 +1,7 @@
 package com.shardbound.view;
 
 import com.shardbound.engine.Mode;
+import com.shardbound.exception.ItemRefusal;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -47,10 +48,11 @@ public record SessionView(
     /**
      * An item in the bag. {@code weapon} is set for weapons only (P-65); heal/fp are null for non-consumables.
      * For a flask (P-63) {@code qty} is its charges left and {@code maxQty} its charges when full.
+     * {@code refusal} says why what is left would do nothing now, or is null (P-74).
      */
     public record ItemView(String id, String name, String type, String description, int qty, boolean equipped,
                            @Nullable WeaponView weapon, @Nullable Integer heal, @Nullable Integer fp,
-                           boolean usable, @Nullable Integer maxQty) { }
+                           boolean usable, @Nullable Integer maxQty, @Nullable ItemRefusal refusal) { }
 
     public record QuestView(String id, String title, String description, String status, boolean main) { }
 

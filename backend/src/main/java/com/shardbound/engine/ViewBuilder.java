@@ -1,6 +1,8 @@
 package com.shardbound.engine;
 
+import com.shardbound.exception.ItemRefusal;
 import com.shardbound.exception.SmithRefusal;
+import com.shardbound.rules.ItemUse;
 import com.shardbound.progression.SmithRules;
 import com.shardbound.rules.Tempering;
 import com.shardbound.view.CutsceneView;
@@ -284,13 +286,14 @@ public class ViewBuilder {
         for (int slot = 0; slot < slots.size(); slot++) {
             Item item = slots.get(slot) == null ? null : content.items().get(slots.get(slot));
             if (item == null) {
-                result.add(new HudView.QuickSlotView(slot, null, null, null, 0, null, false));
+                result.add(new HudView.QuickSlotView(slot, null, null, null, 0, null, false, null));
                 continue;
             }
             Integer maxQty = item instanceof Flask flask ? s.maxCharges(flask) : null;
             int qty = item instanceof Flask ? s.flaskCharges(item.id()) : s.inventory().count(item.id());
+            ItemRefusal refusal = qty > 0 ? ItemUse.refusal(s, item) : null;
             result.add(new HudView.QuickSlotView(slot, item.id(), item.name(), item.type().name(), qty, maxQty,
-                    s.mode().allowsBag() && qty > 0));
+                    s.mode().allowsBag() && qty > 0 && refusal == null, refusal));
         }
         return result;
     }
@@ -311,25 +314,26 @@ public class ViewBuilder {
             items.add(new ItemView(weapon.id(), weapon.name(), "WEAPON", weapon.description(), 1,
                     weapon.id().equals(inv.equippedWeaponId()),
                     weaponView(s.stats().derived(), weapon, inv.upgrade(weapon.id())),
-                    null, null, false, null));
+                    null, null, false, null, null));
         }
         for (ItemStack<Item> stack : inv.stacksView()) {
             Item item = stack.item();
             if (item instanceof Weapon) {
                 continue;
             }
+            ItemRefusal refusal = ItemUse.refusal(s, item);
             if (item instanceof Flask flask) {
                 int charges = s.flaskCharges(flask.id());
                 items.add(new ItemView(flask.id(), flask.name(), item.type().name(), flask.description(), charges,
-                        false, null, flask.healFor(s.stats().maxHp()), 0, outsideBattle && charges > 0,
-                        s.maxCharges(flask)));
+                        false, null, flask.healFor(s.stats().maxHp()), 0,
+                        outsideBattle && charges > 0 && refusal == null, s.maxCharges(flask), charges > 0 ? refusal : null));
                 continue;
             }
             Integer heal = item instanceof Consumable c ? c.heal() : null;
             Integer fp = item instanceof Consumable c ? c.fp() : null;
-            boolean usable = outsideBattle && item instanceof Consumable;
+            boolean usable = outsideBattle && item instanceof Consumable && refusal == null;
             items.add(new ItemView(item.id(), item.name(), item.type().name(), item.description(), stack.qty(),
-                    false, null, heal, fp, usable, null));
+                    false, null, heal, fp, usable, null, refusal));
         }
         return new InventoryView(inv.usedSlots(), Inventory.CAPACITY, items);
     }
@@ -407,9 +411,10 @@ public class ViewBuilder {
         for (ItemStack<Item> stack : quickSlottedFirst(s)) {
             if (stack.item() instanceof Flask f) {
                 bag.add(new BattleView.BagItemView(f.id(), f.name(), s.flaskCharges(f.id()),
-                        f.healFor(s.stats().maxHp()), 0, s.maxCharges(f)));
+                        f.healFor(s.stats().maxHp()), 0, s.maxCharges(f), s.flaskCharges(f.id()) > 0 ? ItemUse.refusal(s, f) : null));
             } else if (stack.item() instanceof Consumable c) {
-                bag.add(new BattleView.BagItemView(c.id(), c.name(), stack.qty(), c.heal(), c.fp(), null));
+                bag.add(new BattleView.BagItemView(c.id(), c.name(), stack.qty(), c.heal(), c.fp(), null,
+                        ItemUse.refusal(s, c)));
             }
         }
         List<BattleView.HitView> hits = new ArrayList<>();

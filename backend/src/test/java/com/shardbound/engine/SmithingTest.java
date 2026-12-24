@@ -117,15 +117,55 @@ class SmithingTest {
     }
 
     @Test
-    void turningTheLessonDownIsFinal() {
+    void aLessonTurnedDownIsOfferedAgainEveryTimeUntilItIsTaken() {
         learnEmber();
         give(GRIT, 3);
         player.interact("brann");
-        player.choose("Turn him down");
+        player.choose("Not now");
+        assertEquals("brann", player.view().dialogue().nodeId(), "his other business stays open");
+        player.choose("Leave him");
         assertEquals(0, state().inventory().upgrade(SWORD));
         assertEquals(3, state().inventory().count(GRIT));
+
+        for (int visit = 0; visit < 2; visit++) {
+            player.interact("brann");
+            assertEquals("brann_lesson_again", player.view().dialogue().nodeId());
+            assertTrue(player.view().dialogue().text().contains("Changed your mind about that lesson?"));
+            player.choose("Not now");
+            player.choose("Leave him");
+        }
+        player.interact("brann");
+        player.choose("Hand him your weapon");
+        assertEquals(1, state().inventory().upgrade(SWORD));
+        player.choose("Thank him");
+        give(GRIT, 10);
+        player.interact("brann");
+        assertEquals("brann", player.view().dialogue().nodeId(), "used once, never offered again");
+    }
+
+    /** Free is for the first step only: a weapon paid to +1 meanwhile is not taken to +2 for nothing. */
+    @Test
+    void theLessonWaitsWhileTheWeaponInHandIsAlreadyTempered() {
+        learnEmber();
+        give(GRIT, 3);
+        state().inventory().setUpgrade(SWORD, 1);
         player.interact("brann");
         assertEquals("brann", player.view().dialogue().nodeId());
+        player.choose("Leave him");
+        give("woodcutter_hatchet", 1);
+        engine.equip(state(), "woodcutter_hatchet");
+        player.interact("brann");
+        assertEquals("brann_lesson", player.view().dialogue().nodeId(), "a +0 weapon in hand brings it back");
+    }
+
+    @Test
+    void emberIsLearnedOnceWithATemperedWeaponToo() {
+        give(GRIT, 3);
+        state().inventory().setUpgrade(SWORD, 1);
+        player.interact("brann");
+        assertEquals(List.of("Learn Ember"), choices());
+        player.choose("Learn Ember");
+        assertEquals(Mode.WORLD, state().mode());
     }
 
     @Test
@@ -186,7 +226,12 @@ class SmithingTest {
         openPanel();
         assertEquals(SmithRefusal.NOT_OWNED, refusedTemper("woodcutter_hatchet"));
         assertEquals(SmithRefusal.NOT_OWNED, refusedTemper(GRIT));
+        assertEquals(SmithRefusal.NOT_ENOUGH_SHARDS_OR_MATERIAL, refusedTemper(SWORD));
+        assertEquals("Not enough Shards or Cinder Grit.",
+                assertThrows(SmithRefusedException.class, () -> engine.temper(state(), SWORD)).getMessage());
+        give(GRIT, 1);
         assertEquals(SmithRefusal.NOT_ENOUGH_SHARDS, refusedTemper(SWORD));
+        state().inventory().remove(GRIT, 1);
         state().stats().addShards(100);
         assertEquals(SmithRefusal.NOT_ENOUGH_MATERIAL, refusedTemper(SWORD));
         assertEquals(SmithRefusal.NOT_ENOUGH_MATERIAL, engine.view(state()).smith().weapons().getFirst().refusal());

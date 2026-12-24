@@ -81,6 +81,27 @@ class QuickSlotsApiIT extends IntegrationTest {
     }
 
     @Test
+    void anItemThatWouldDoNothingIsRefusedAndSpendsNeitherItselfNorTheTurn() {
+        assertRefused("FULL_HP", api.post("/api/inventory/use", session, Map.of("itemId", DRAUGHT)));
+        assertRefused("FULL_FP", api.post("/api/inventory/use", session, Map.of("itemId", TONIC)));
+        GameState state = sessions.require(session);
+        TestBattles.begin(state, new BattleEngine(content.battle(), content.items())
+                .start(state, content.battle().creeps().get("mire_slime"), 1, null, null, true));
+        JsonNode before = api.get("/api/game", session).body();
+        assertRefused("FULL_HP", api.post("/api/battle/action", session, Map.of("kind", "ITEM", "slot", 0, "itemId", DRAUGHT)));
+        JsonNode after = api.get("/api/game", session).body();
+        assertEquals(before.get("battle"), after.get("battle"), "no turn passed");
+        assertEquals("FULL_HP", after.get("battle").get("menu").get("bag").get(0).get("refusal").asString());
+        assertEquals(3, after.get("hud").get("quickSlots").get(0).get("qty").asInt(), "no charge drunk");
+    }
+
+    private static void assertRefused(String reason, Response response) {
+        assertEquals(409, response.status());
+        assertEquals("ITEM_REFUSED", response.code());
+        assertEquals(reason, response.body().get("reason").asString());
+    }
+
+    @Test
     void aSlotIsUsedInTheWorldThroughTheInventory() {
         GameState state = sessions.require(session);
         state.stats().damage(40);

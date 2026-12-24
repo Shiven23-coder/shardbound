@@ -140,7 +140,7 @@ public class RuleFactory {
 
     private static String stat(String key) {
         if (!StatCondition.STATS.contains(key)) {
-            throw new ContentValidationException("Unknown stat '" + key + "' (allowed: level, gold, hp)");
+            throw new ContentValidationException("Unknown stat '" + key + "' (allowed: level, gold, hp, weapon_upgrade)");
         }
         return key;
     }

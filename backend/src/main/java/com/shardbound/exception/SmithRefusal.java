@@ -11,5 +11,7 @@ public enum SmithRefusal {
     /** The step costs more Shards than the player holds. */
     NOT_ENOUGH_SHARDS,
     /** The step takes more of its material than the player carries. */
-    NOT_ENOUGH_MATERIAL
+    NOT_ENOUGH_MATERIAL,
+    /** Both are short. */
+    NOT_ENOUGH_SHARDS_OR_MATERIAL
 }
