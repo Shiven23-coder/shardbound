@@ -143,12 +143,13 @@ test('Brann tempers the hatchet, and the quick slots serve in the world and in b
   await winBattle(page);
 
   // In the world the slot gives back the FP the skills took: key 2, or a tap.
-  const tonic = page.getByRole('button', { name: 'Quick slot 2: Azure Tonic, 1' });
+  const tonic = page.getByRole('button', { name: /^Quick slot 2: Azure Tonic, \d+$/ });
   await expect(tonic).toBeEnabled({ timeout: 15_000 });
+  const tonics = Number((await tonic.getAttribute('aria-label'))!.match(/\d+$/)![0]);   // the mole may drop another
   const fp = async () => Number((await page.getByLabel(/^Level \d+, HP/).getAttribute('aria-label'))!.match(/FP (\d+)/)![1]);
   const before = await fp();
   if (controls === 'keyboard') await page.keyboard.press('2');
   else await press(tonic);
-  await expect(page.getByRole('button', { name: /^Quick slot 2: Azure Tonic, 0/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: new RegExp(`^Quick slot 2: Azure Tonic, ${tonics - 1}(,|$)`) })).toBeAttached();
   await expect.poll(fp).toBeGreaterThan(before);
 });
