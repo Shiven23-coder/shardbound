@@ -69,14 +69,17 @@ test('a 30 % slowdown fails every check, on the reference runner and on slower a
   }
 });
 
-test('the smallest increases hide no 30 % slowdown at the baselines of December 2026', () => {
-  const raw = { p95FrameCpuMs: 6.37, battleStartColdMs: 275, battleStartWarmP95Ms: 301 };          // 25 December's, before P-76
-  for (const [field, ms] of Object.entries(raw)) assert.ok(ms * 1.3 > regressionLimit(field, ms, 1, MAX_REGRESSION), field);
+test('the smallest increases hide no 30 % slowdown, at the nightly\'s baselines or a fast desktop\'s', () => {
+  const december = { p95FrameCpuMs: 6.37, battleStartColdMs: 275, battleStartWarmP95Ms: 301 };     // 25 December's, before P-76
+  const desktop = { p95FrameCpuMs: 7.2, battleStartColdMs: 182, battleStartWarmP95Ms: 163 };
+  for (const baseline of [december, desktop]) {
+    for (const [field, ms] of Object.entries(baseline)) assert.ok(ms * 1.3 > regressionLimit(field, ms, 1, MAX_REGRESSION), field);
+  }
 });
 
 test('on a very fast baseline the smallest increase is the limit, not 25 %', () => {
   assert.equal(regressionLimit('p95FrameCpuMs', 4, 1, 0.25), 5.5);
-  assert.equal(regressionLimit('battleStartColdMs', 200, 1, 0.25), 260);
+  assert.equal(regressionLimit('battleStartColdMs', 100, 1, 0.25), 145);
 });
 
 test('the factor is the calibration time over the reference; battle start follows it fully, frame CPU by its root', () => {

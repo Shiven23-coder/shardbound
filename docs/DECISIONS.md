@@ -1818,7 +1818,7 @@ Battle start follows the benchmark almost one to one (r = 0.92–0.94, slope 1.1
 **Decision.**
 - Each performance run first times a **fixed benchmark** in the browser (`e2e/support/perf.ts`), before the backend starts. Its time over 40 ms is the run's **runner factor**, kept in `perf.json` with the calibration time.
 - **Baselines are kept at reference speed:** each night's times are divided by its own factor before the median is taken, and the limit is multiplied by tonight's. Battle start uses the factor itself, frame CPU its **square root**. With the full factor, frame CPU's limit would be too tight on fast runners (false reds up from 9 % to 15 % of nights), and on 25 December's slow one it would be 11.1 ms, which lets a 30 % slowdown (10.6 ms) pass; with the root it is 9.4 ms.
-- **The limit is the larger of 25 % and a smallest increase**, at reference speed: 1.5 ms for frame CPU, 60 ms for cold and warm battle start. 60 ms is above the spread of a run's three cold samples (at most 51 ms) and below 30 % of the fastest run (278 ms, so 83 ms). The 25 % is unchanged, and so are the absolute budgets of §4.13.
+- **The limit is the larger of 25 % and a smallest increase**, at reference speed: 1.5 ms for frame CPU, 45 ms for cold and warm battle start. 45 ms is below 30 % of the lowest baseline measured on any machine (163 ms warm p95 on a desktop, so 49 ms); a first try of 60 ms hid a real 30 % slowdown there. At the nightly's own baselines the 25 % is always the larger. The 25 % is unchanged, and so are the absolute budgets of §4.13.
 - **Cold battle start is the median of three**, each in a browser context of its own with no other game page open. All samples are kept in `perf.json`.
 - **A missing factor never passes a check.** A run without one fails. Nights from before this decision have none and are left out of the baseline; until five nights have one, the median of the 14 unslowed runs above (`tools/ci/perf-first-runs.json`) stands in for each missing night.
 - A red night **keeps its numbers**. A failed test restarts Playwright's worker, whose `beforeAll` used to delete them. The three checks are also reported together, not only the first that fails.
@@ -1827,7 +1827,7 @@ Battle start follows the benchmark almost one to one (r = 0.92–0.94, slope 1.1
 
 **Known limits.**
 - One night is not proof. Replaying the 20 runs, a night with no slowdown is red about 1 time in 8 (before: 3 in 8), mostly on frame CPU, which varies by up to 40 % between runs on one CPU model. A 30 % slowdown is caught on about 3 nights in 4 (before: 1 in 2), because 30 % is close to the 25 % limit.
-- Under a baseline of 5.0 ms the 1.5 ms increase would hide a 30 % frame CPU slowdown; under 200 ms the 60 ms would for battle start. The baselines are 7.4 ms and about 360 ms at reference speed.
+- Under a baseline of 5.0 ms the 1.5 ms increase would hide a 30 % frame CPU slowdown; under 150 ms the 45 ms would for battle start. The baselines are 7.4 ms and about 360 ms at reference speed.
 - As in P-72, a drift of under 25 % across nights passes.
 
 **Tests.** `tools/ci/perf-limits.test.mjs` replays the December nights (times measured, factors estimated from the length of the ordinary tests) and `perf-baseline.test.mjs` covers the baseline.

@@ -10,15 +10,15 @@
 export const REFERENCE_CALIBRATION_MS = 40;
 
 /**
- * The times the nightly compares. `smallestMs` is the smallest increase, at reference speed, that can fail one: above
- * the spread within one run, and under 30 % of the fastest runs measured, so it hides no 30 % slowdown.
+ * The times the nightly compares. `smallestMs` is the smallest increase, at reference speed, that can fail one: under
+ * 30 % of the lowest baseline measured on any machine, so it hides no 30 % slowdown.
  * `followsRunner` is how strongly a time follows the benchmark from runner to runner, as a power of the factor:
  * battle start fully, frame CPU by about its square root (measured over 29 runs, P-76).
  */
 export const LIMITS = {
   p95FrameCpuMs: { smallestMs: 1.5, followsRunner: 0.5 },
-  battleStartColdMs: { smallestMs: 60, followsRunner: 1 },
-  battleStartWarmP95Ms: { smallestMs: 60, followsRunner: 1 },
+  battleStartColdMs: { smallestMs: 45, followsRunner: 1 },
+  battleStartWarmP95Ms: { smallestMs: 45, followsRunner: 1 },
 };
 
 function requirePositive(value, message) {
