@@ -1,74 +1,84 @@
 # Shardbound
 
-A 2D top-down dark-fantasy RPG for phone and desktop browsers. Carry the Heartshard across six regions of Valdren, fight turn-based battles against foes you can see coming, rest at Lanterns, and spend Shards on attributes and weapon upgrades, knowing you drop them all when you die. The server decides every outcome; the browser renders it.
+[![CI](https://github.com/Shiven23-coder/shardbound/actions/workflows/ci.yml/badge.svg)](https://github.com/Shiven23-coder/shardbound/actions/workflows/ci.yml)
+[![Nightly](https://github.com/Shiven23-coder/shardbound/actions/workflows/nightly.yml/badge.svg)](https://github.com/Shiven23-coder/shardbound/actions/workflows/nightly.yml)
+[![Release](https://img.shields.io/github/v/release/Shiven23-coder/shardbound?sort=semver)](CHANGELOG.md)
 
-Spring Boot 4.2 · Java 25 · PostgreSQL 17 · React + TypeScript (Phaser for the world and battles)
+**Designed and built by Shiven.** Built with Claude Code as an AI pair programmer; every change goes through review, tests and the decision log.
 
-## Prerequisites
-- JDK 25 (`JAVA_HOME` set). Maven is downloaded by the wrapper.
-- Node 24 and npm.
-- Docker Desktop, running. It provides PostgreSQL and Mailpit for development and the Testcontainers database for integration tests.
+A dark-fantasy RPG for phone and desktop browsers. You carry the Heartshard across the six regions of Valdren. You see every foe coming, and walking into one starts a turn-based battle. You rest at Lanterns and spend Shards on attributes and weapons. You drop every Shard you hold when you die, and can win them back where you fell. **The server decides every outcome; the browser only renders it.**
 
-## Quick start
-From the repo root:
+![The Ashen Herald: the boss bar warns of a telegraphed blow, and Guard is the answer](docs/media/desktop-herald.png)
+
+| Phone, upright | Phone, sideways |
+|---|---|
+| <img src="docs/media/portrait-battle.png" width="220" alt="A battle on a phone held upright: the arena above, the battle menu in the control deck below"> | <img src="docs/media/landscape-compare.png" width="560" alt="A phone held sideways: Compare in the Bag, the Woodcutter's Hatchet at +2 against the Rusty Shortsword"> |
+
+**Playable today (the latest release):** Eldmere, the first region, from the storm night to its boss, the Ashen Herald. It has 7 creeps, 2 Lanterns, chests with gear, a smith who tempers weapons, a two-phase boss with telegraphs and an intro cutscene, the merchant's secret ending, and the epilogue after the Herald. The other five regions follow ([roadmap](#status)).
+
+## What to look at
+
+| | Where |
+|---|---|
+| **Server-authoritative rules.** The client sends intents and walks tile by tile; the server validates every step, exit, encounter, chest and battle action (speed check, range, mode). The frontend contains no damage maths, encounter rolls or loot. | [§4.11](docs/V2_SPEC.md#411-server-validated-world-events) · [P-51](docs/DECISIONS.md#p-51--tile-step-movement) · [`GameEngine`](backend/src/main/java/com/shardbound/engine/GameEngine.java) |
+| **A framework-free engine.** The engine, combat, quest, rules and save packages import no Spring, `jakarta.*` or `java.sql`. An ArchUnit test enforces it, and persistence goes through ports. | [`ArchitectureTest`](backend/src/test/java/com/shardbound/ArchitectureTest.java) |
+| **Retries are safe.** Every request that changes a run carries an `Idempotency-Key`. A request resent after a dropped connection is applied once, and a key reused with a different body is refused. | [P-56](docs/DECISIONS.md#p-56--idempotency-keys-in-detail) |
+| **Hand-written SQL.** JdbcClient, Flyway migrations and no ORM. Saves are versioned JSONB documents, upgraded step by step on load and pinned by golden fixtures. | [`SaveUpgrader`](backend/src/main/java/com/shardbound/save/SaveUpgrader.java) · [schema](docs/V2_SPEC.md#6-schema-flyway-hand-written-sql-player-data-only) |
+| **Content is data.** Creeps, skills, bosses, dialogue, cutscenes, balance and Tiled maps are JSON, schema-validated and cross-checked at startup (dead flags, unreachable nodes, map objects). | [`content/`](content) |
+| **Balance is tested.** Battles are seeded and reproducible. A 1,000-run bot plays Eldmere and asserts the difficulty bands: level 4 and a +1 weapon at the boss, creep fights of 3–6 turns, and 70–85 % first-try wins against the Herald when guarding (35–50 % when not). | [`EldmereProgressionTest`](backend/src/test/java/com/shardbound/balance/EldmereProgressionTest.java) · [§10](docs/V2_SPEC.md#10-playtime-budget-and-progression) |
+| **One contract.** The OpenAPI document is generated from the server, and the TypeScript client is generated from it. CI fails if they drift. | [P-07](docs/DECISIONS.md#p-07--openapi-contract-and-generated-typescript-client) · [`api/openapi.json`](api/openapi.json) |
+| **Tested at every level.** Backend unit tests and Testcontainers integration tests on PostgreSQL 17, Vitest, and Playwright end-to-end tests in three layouts (desktop, phone upright, phone sideways). Some tests kill and restart the backend mid-game. A nightly run measures frame time and battle start at 4× CPU throttle and fails on a regression against the median of the last five green nights. | [`e2e/`](e2e) · [P-36](docs/DECISIONS.md#p-36--predictable-checks-gate-prs-performance-runs-nightly) · [P-72](docs/DECISIONS.md#p-72--the-nightlys-baseline-the-median-of-the-last-five-green-nightlies) |
+| **Mobile first.** Each orientation has its own layout, every touch target is at least 48 px, controls follow the input in use (keyboard, gamepad, touch), and a reduce-motion setting is honoured everywhere. | [§4.16](docs/V2_SPEC.md#416-mobile-and-pwa) |
+| **A lean client.** Phaser is lazy-loaded from a custom build that ships only the modules the game uses. Bundle, asset and audio budgets are checked in CI. | [P-60](docs/DECISIONS.md#p-60--shardbounds-own-phaser-build) · [`check-bundle.mjs`](tools/ci/check-bundle.mjs) |
+| **Supply-chain hygiene.** Secret scanning (gitleaks), third-party actions pinned to commit SHAs, Dependabot, Conventional Commits and release-please. The target is OWASP ASVS 5.0 Level 1. | [`.github/workflows`](.github/workflows) |
+
+Every design choice is written down with its reasons: [docs/DECISIONS.md](docs/DECISIONS.md) holds 70+ numbered decisions. [docs/V2_SPEC.md](docs/V2_SPEC.md) is the specification.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React: HUD, menus, dialogue, battle box"]
+    Scene["Phaser 4: world and battle scenes"]
+  end
+  subgraph Server["Spring Boot 4.2 · Java 25"]
+    Web["REST controllers · idempotency · sessions"]
+    Engine["Engine (framework-free): world, battle, quests, saves"]
+    Content["Content loader: JSON + Tiled maps, validated"]
+    Ports["Ports → JdbcClient"]
+  end
+  DB[("PostgreSQL 17: players, JSONB saves, active runs")]
+  UI -- "intents (keyed POSTs)" --> Web
+  Web -- "the game view" --> UI
+  UI <--> Scene
+  Web --> Engine --> Ports --> DB
+  Content --> Engine
+```
+
+## Tech
+
+Spring Boot 4.2 on Java 25 · JdbcClient and Flyway · PostgreSQL 17 · springdoc-openapi · JUnit 5, Testcontainers, ArchUnit · TypeScript, React, Phaser 4, Vite, Vitest, Playwright · Docker Compose · GitHub Actions. Why each was chosen: [docs/TECH_STACK.md](docs/TECH_STACK.md).
+
+## Status
+
+Each phase is one branch, one squash-merged PR and a `0.x` release. The game launches once, complete, as 1.0 ([P-66](docs/DECISIONS.md#p-66--no-public-alpha-one-launch-complete-as-10)).
+
+| Done | Next |
+|---|---|
+| Platform, world and dialogue, battles, Lanterns and death, the gear slice, the Eldmere boss, Gear II (smithing, quick slots) | Content tools → private staging and the first playtest → the other five regions → accounts → polish → **1.0** |
+
+## Run it locally
+
+You need JDK 25, Node 24 and Docker Desktop.
+
 ```powershell
 npm install
 npm run dev
 ```
-This starts PostgreSQL 17 and Mailpit with Docker Compose, the API on http://localhost:8080 (Spring `dev` profile; Flyway migrates the schema on startup) and Vite on http://localhost:5173, which proxies `/api` to the API. Open http://localhost:5173. Mailpit's inbox is at http://localhost:8025.
 
-Only need the database and mail server? Run `docker compose up -d`.
+This starts PostgreSQL and Mailpit (Docker Compose), the API on :8080 and Vite on http://localhost:5173. The developer guide (tests, end-to-end runs, configuration, CI) is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-## Backend
-```powershell
-cd backend
-.\mvnw.cmd test               # unit tests, ArchUnit, content schemas, OpenAPI export (no Docker needed)
-.\mvnw.cmd verify             # + Testcontainers integration tests (needs Docker)
-.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"    # API only, on :8080; starts the compose services
-```
-`test` also exports the OpenAPI contract to `api/openapi.json`. Commit it when it changes; CI fails on drift.
+## Credits and licence
 
-## Frontend
-```powershell
-cd frontend
-npm run gen:api      # regenerate TypeScript types from api/openapi.json (runs automatically before dev, build, typecheck and test)
-npm run typecheck
-npm test             # Vitest
-npm run build
-```
-
-## End-to-end tests (Playwright)
-```powershell
-cd backend; .\mvnw.cmd -DskipTests package; cd ..
-npm run e2e                     # starts PostgreSQL (compose) and its own backend on :18080
-```
-`resume.spec` kills and restarts the backend while reloading the page; `RESUME_CYCLES` sets how many times (5 by default, 20 in the nightly run).
-
-## Configuration
-Settings come from environment variables bound to Spring properties. [.env.example](.env.example) lists them. The dev profile needs none: the compose file's localhost-only credentials are wired in automatically and are not secret. Never commit real secrets.
-
-## Tools
-```powershell
-node tools/balance/progression.mjs     # progression model (V2_SPEC §10.2)
-```
-
-## CI
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) on every push and PR:
-- backend `mvnw verify` on Java 25 with Testcontainers, then the OpenAPI drift check;
-- frontend typecheck, Vitest and build on Node 24;
-- gitleaks secret scanning and a Conventional Commits PR-title check.
-
-Dependabot keeps dependencies current. release-please tags semver releases and writes `CHANGELOG.md`.
-
-## Branches
-`main` is the trunk. Each phase is one branch and one squash-merged PR. v1 is preserved at tag `v1-archive`.
-
-## Docs
-- [docs/V2_SPEC.md](docs/V2_SPEC.md): the specification (source of truth)
-- [docs/DECISIONS.md](docs/DECISIONS.md): why each decision was made
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/TECH_STACK.md](docs/TECH_STACK.md) · [docs/PRD.md](docs/PRD.md) · [docs/ALGORITHMS.md](docs/ALGORITHMS.md)
-- Diagrams: [ER](docs/diagrams/er-diagram-v2.md) · [classes](docs/diagrams/class-diagram-v2.md)
-- [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md): the historical v1 spec; its engine rules still apply
-
-## Licence
-© 2026 Shiven23-coder. All rights reserved. The source code, story and original art in this repository are published so they can be read and reviewed as a portfolio. No licence is granted to use, copy, modify or distribute them beyond what GitHub's Terms of Service allow (viewing and forking on GitHub). Third-party assets keep their own licences: see CREDITS.md (the Ninja Adventure pack is CC0 1.0).
+Art and sound are from CC0 packs, listed in [CREDITS.md](CREDITS.md). The code, story and original art are © 2026 Shiven23-coder, all rights reserved. They are published to be read and reviewed as a portfolio. No licence is granted beyond what GitHub's Terms of Service allow (viewing and forking on GitHub).
