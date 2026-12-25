@@ -1819,16 +1819,30 @@ The first full nightly with this decision, run on its branch the same day, drew 
 
 **Decision.**
 - Each performance run first times a **fixed benchmark** in the browser (`e2e/support/perf.ts`), before the backend starts. Its time over 40 ms is the run's **runner factor**, kept in `perf.json` with the calibration time.
-- **Baselines are kept at reference speed:** each night's times are divided by its own factor before the median is taken, and the limit is multiplied by tonight's. Battle start uses the factor itself, frame CPU its **square root**. With the full factor, frame CPU's limit would be too tight on fast runners (false reds up from 9 % to 15 % of nights), and on 25 December's slow one it would be 11.1 ms, which lets a 30 % slowdown (10.6 ms) pass; with the root it is 9.4 ms.
+- **Baselines are kept at reference speed:** each night's times are divided by its own factor before the median is taken, and the limit is multiplied by tonight's. Battle start uses the factor itself, frame CPU its **square root**. The reason is below.
 - **The limit is the larger of 25 % and a smallest increase**, at reference speed: 1.5 ms for frame CPU, 45 ms for cold and warm battle start. 45 ms is below 30 % of the lowest baseline measured on any machine (163 ms warm p95 on a desktop, so 49 ms); a first try of 60 ms hid a real 30 % slowdown there. At the nightly's own baselines the 25 % is always the larger. The 25 % is unchanged, and so are the absolute budgets of §4.13.
 - **Cold battle start is the median of three**, each in a browser context of its own with no other game page open. All samples are kept in `perf.json`.
 - **A missing factor never passes a check.** A run without one fails. Nights from before this decision have none and are left out of the baseline; until five nights have one, the median of the 14 unslowed runs above (`tools/ci/perf-first-runs.json`) stands in for each missing night.
 - A red night **keeps its numbers**. A failed test restarts Playwright's worker, whose `beforeAll` used to delete them. The three checks are also reported together, not only the first that fails.
 
+**Why the square root for frame CPU.** The limit should follow the runner as strongly as the number does. Over 29 runs (14 in the experiment, 15 December nights) frame CPU rises with the benchmark to the power 0.39 ± 0.12: close to a square root (0.5), far from the factor itself (1). Replaying the 14 unslowed experiment runs, each against the median of every five others:
+
+| Frame CPU limit scaled by | Red with no slowdown |
+|---|---|
+| the full factor | 15 % |
+| its square root | 9 % |
+
+The full factor makes the limit too tight on fast runners and too loose on slow ones: on 25 December's it would be 11.1 ms, which lets a 30 % slowdown (10.6 ms) pass; with the root it is 9.4 ms. With the root, all three checks together, over all 20 runs:
+
+| Per night | Before P-76 | With P-76 |
+|---|---|---|
+| Red with no slowdown | 38 % | 12 % |
+| A real 30 % slowdown is caught | 52 % | 74 % |
+
 **Left out.** Going red only when a regression repeats the next night. It needs the previous night's result, a warning state for the issue, and a rule that keeps warned nights out of the baseline. The issue already opens on the first red night and closes itself on the next green one.
 
 **Known limits.**
-- One night is not proof. Replaying the 20 runs, a night with no slowdown is red about 1 time in 8 (before: 3 in 8), mostly on frame CPU, which varies by up to 40 % between runs on one CPU model. A 30 % slowdown is caught on about 3 nights in 4 (before: 1 in 2), because 30 % is close to the 25 % limit.
+- One night is not proof, as the table shows. False reds come mostly from frame CPU, which varies by up to 40 % between runs on one CPU model; a 30 % slowdown is missed on one night in four because it is close to the 25 % limit. 20 runs is a small sample.
 - Under a baseline of 5.0 ms the 1.5 ms increase would hide a 30 % frame CPU slowdown; under 150 ms the 45 ms would for battle start. The baselines are 7.4 ms and about 360 ms at reference speed.
 - As in P-72, a drift of under 25 % across nights passes.
 
