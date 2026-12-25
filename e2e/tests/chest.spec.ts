@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import * as backend from '../support/backend';
 import { expectTouchTargets } from '../support/touch';
-import { chests, inArea, interact, openBag, position, press, toTheRuinsAtDawn, walkTo, type Controls } from '../support/world';
+import {
+  chests, choose, inArea, interact, leaveLantern, openBag, position, press, restAtLantern, toTheRuinsAtDawn, turnPage, walkTo, type Controls,
+} from '../support/world';
 
 // The gear slice through the real UI in each layout (V6a, P-65): the ruins chest
 // opens once with the Woodcutter's Hatchet and a loot toast in its tier colour;
@@ -19,11 +21,11 @@ test.afterAll(async () => {
 test('the ruins chest: opened once, compared and equipped', async ({ page }, testInfo) => {
   const controls: Controls = testInfo.project.use.hasTouch ? 'touch' : 'keyboard';
   await toTheRuinsAtDawn(page, controls, `e2e-chest-${testInfo.project.name.slice(0, 7)}-${Date.now() % 1e9}`);
-  await expect.poll(() => chests(page)).toEqual({ ruins_chest: 'closed' });
+  await expect.poll(() => chests(page)).toEqual({ crater_cache: 'closed', ruins_chest: 'closed' });
 
   await walkTo(page, controls, 'ruins_chest');
   await interact(page, controls);
-  await expect.poll(() => chests(page)).toEqual({ ruins_chest: 'open' });
+  await expect.poll(() => chests(page)).toEqual({ crater_cache: 'closed', ruins_chest: 'open' });
   const loot = page.locator('.toast[data-kind="LOOT"]');
   await expect(loot.locator('.toast-subject')).toHaveText("Woodcutter's Hatchet");
   await expect(loot).toHaveAttribute('data-tier', 'E');
@@ -72,3 +74,44 @@ test("the secret clearing: through the gap behind the south trees, the Hunter's 
   await expect(page.locator('.toast[data-kind="LOOT"]')).toHaveAttribute('data-tier', 'D');
 });
 
+test("the Square chest's Grit and, across the stones, the stream chest's Glimmer Seed", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'one layout is enough for a walk');
+  test.setTimeout(240_000);
+  await toTheRuinsAtDawn(page, 'keyboard', `e2e-stream-${Date.now() % 1e9}`);
+  await walkTo(page, 'keyboard', 'to_lane');
+  await inArea(page, 'Cottage Lane');
+  await walkTo(page, 'keyboard', 'to_square');
+  await inArea(page, 'Eldmere Square');
+  await choose(page, 'Look around the square');
+  await walkTo(page, 'keyboard', 'square_chest');
+  await interact(page, 'keyboard');
+  await expect.poll(() => chests(page)).toEqual({ square_chest: 'open' });
+  const loot = page.locator('.toast[data-kind="LOOT"]');
+  await expect(loot).toContainText('Cinder Grit');
+  await expect(loot).toBeHidden({ timeout: 15_000 });
+
+  // The ford's sign tells of the stones; they lead over the stream to the far bank's chest.
+  await walkTo(page, 'keyboard', 'to_mill');
+  await inArea(page, 'Mill Road');
+  await walkTo(page, 'keyboard', 'ford_sign');
+  await interact(page, 'keyboard');
+  await expect(page.locator('.dialogue-box')).toContainText('The ford is under fast brown water');
+  await turnPage(page);
+  await turnPage(page);
+  await expect(page.locator('.dialogue-box')).toContainText('crossed upstream, by the stones');
+  await choose(page, 'Turn back');
+  await walkTo(page, 'keyboard', 'stream_chest');
+  await interact(page, 'keyboard');
+  await expect.poll(async () => (await chests(page)).stream_chest).toBe('open');
+  await expect(loot).toContainText('Glimmer Seed');
+
+  // Planted by itself at the next rest: the menu says so, and the draught holds four.
+  await walkTo(page, 'keyboard', 'to_square');
+  await inArea(page, 'Eldmere Square');
+  await walkTo(page, 'keyboard', 'to_lane');
+  await inArea(page, 'Cottage Lane');
+  await restAtLantern(page, 'keyboard');
+  await expect(page.locator('.lantern-notice')).toHaveText('The Glimmer Seed takes root — Lantern Draught now holds 4.');
+  await leaveLantern(page);
+  await expect(page.getByRole('button', { name: /^Quick slot 1: Lantern Draught, 4\/4/ })).toBeVisible();
+});

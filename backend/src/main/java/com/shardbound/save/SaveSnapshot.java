@@ -24,6 +24,8 @@ import java.util.Map;
  * @param flaskCharges flask item id → charges left (P-63)
  * @param lastLantern  the Lantern rested at last, or null (P-61)
  * @param lostShards   the Shards the last death dropped, or null (P-62)
+ * @param weaponUpgrades weapon id → upgrade level, +0 left out (P-73)
+ * @param quickSlots   the item in each of the four quick slots, null where empty (P-74)
  */
 public record SaveSnapshot(
         @Nullable String currentNode,
@@ -49,7 +51,9 @@ public record SaveSnapshot(
         int playSeconds,
         Map<String, Integer> flaskCharges,
         @Nullable String lastLantern,
-        @Nullable LostShardsEntry lostShards) {
+        @Nullable LostShardsEntry lostShards,
+        Map<String, Integer> weaponUpgrades,
+        List<@Nullable String> quickSlots) {
 
     public SaveSnapshot {
         inventory = List.copyOf(inventory);
@@ -62,6 +66,8 @@ public record SaveSnapshot(
         quests = Map.copyOf(quests);
         history = List.copyOf(history);
         flaskCharges = flaskCharges == null ? Map.of() : Map.copyOf(flaskCharges);
+        weaponUpgrades = weaponUpgrades == null ? Map.of() : Map.copyOf(weaponUpgrades);
+        quickSlots = quickSlots == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(quickSlots));
     }
 
     /** Lost Shards: the area, the tile and the amount. */

@@ -170,6 +170,14 @@ export const api = {
     game(() => client.POST('/api/inventory/equip', { body: { itemId }, ...keyed(key) })),
   useItem: (itemId: string, key: string): Promise<SessionView> =>
     game(() => client.POST('/api/inventory/use', { body: { itemId }, ...keyed(key) })),
+  /** Binds the four quick slots; null empties one (P-74). */
+  setQuickSlots: (slots: (string | null)[], key: string): Promise<SessionView> =>
+    game(() => client.POST('/api/inventory/quick-slots', { body: { slots: slots as string[] }, ...keyed(key) })),
+  /** One smithing step for a weapon carried, at a smith (P-73). */
+  smithTemper: (itemId: string, key: string): Promise<SessionView> =>
+    game(() => client.POST('/api/smith/temper', { body: { itemId }, ...keyed(key) })),
+  smithLeave: (key: string): Promise<SessionView> =>
+    game(() => client.POST('/api/smith/leave', keyed(key))),
   finishCutscene: (cutsceneId: string, key: string): Promise<SessionView> =>
     game(() => client.POST('/api/cutscene/finish', { body: { cutsceneId }, ...keyed(key) })),
   worldRecover: (x: number, y: number, facing: Facing, key: string): Promise<SessionView> =>

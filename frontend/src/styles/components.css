@@ -337,6 +337,17 @@
   font-size: 0.85rem;
 }
 
+/* The smith's +N (P-73): the text colour, never a tier's. */
+.upgrade-pill {
+  padding: 0 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 .game-menu {
   position: relative;
 }
@@ -503,10 +514,54 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
+/* The materials' heading, and an item's quick slot (P-73, P-74). */
+.bag-heading {
+  margin: 0.4rem 0 0.35rem;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.slot-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  border-radius: var(--radius-small);
+}
+
+.slot-picker.bag-highlighted { box-shadow: 0 0 0 2px var(--accent); }
+
+.slot-picker-label {
+  margin-right: 0.25rem;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.slot-choice { padding-inline: 0; }
+
+.slot-choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface-solid));
+  font-weight: 700;
+}
+
+/* The cards and the numbers scroll; Equip and Back stay at the bottom, always in view. */
 .weapon-compare {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+  height: 100%;
+}
+
+.compare-scroll {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .compare-cards {
@@ -564,27 +619,44 @@
 
 .compare-actions {
   display: flex;
+  flex: none;
   gap: 0.5rem;
+  margin-top: auto;
 }
 
-/* Sideways the panel is short: Compare tightens so both names, the rows and the buttons fit. */
-.layout-landscape .compare-caption,
-.layout-landscape .weapon-compare .weapon-stats {
-  display: none;                          /* the table below has the numbers */
+/* Side by side on a desktop the cards are narrow: +N sits with the tier, and the name takes the next line. */
+.layout-desktop .weapon-compare .weapon-name {
+  order: 1;
 }
 
-/* Sideways, Compare has the panel to itself (Back returns to the sheet and tabs), clear of the close button. */
-.layout-landscape .side-panels-comparing .hud,
-.layout-landscape .side-panels-comparing .tabs {
+/* Compare has the panel to itself: Back returns to the sheet and the tabs. */
+.side-panels-comparing .hud,
+.side-panels-comparing .tabs {
   display: none;
 }
 
-.layout-landscape .side-panels-comparing .compare-cards {
-  padding-right: 3rem;
+/* Sideways the panel is short: Compare widens, with the cards beside the numbers. */
+.layout-landscape .side-panels-comparing {
+  width: min(36rem, calc(100vw - 1rem));
+}
+
+.layout-landscape .compare-scroll {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.layout-landscape .compare-cards {
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+}
+
+.layout-landscape .weapon-compare .weapon-stats {
+  display: none;                          /* the table has the numbers */
 }
 
 .layout-landscape .weapon-compare .weapon-name {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .layout-landscape .weapon-compare .weapon-card-inner {
@@ -597,7 +669,7 @@
 
 .layout-landscape .compare-table th,
 .layout-landscape .compare-table td {
-  padding: 0.12rem 0.4rem;
+  padding: 0.16rem 0.4rem;
 }
 
 .layout-landscape .weapon-compare {
@@ -1457,18 +1529,43 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
   overflow: hidden;
 }
 
-/* The Bag scrolls under its close button, which stays in the top-right corner (P-65). */
+/* The Bag's title and close button, the character sheet and the tabs stay put; only the list below scrolls. */
+.side-panels.panel { padding-top: 0.35rem; }
+
+.side-panels-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -0.65rem;                 /* the ✕ sits in the corner, its target clear of the list */
+}
+
+.side-panels-title {
+  margin: 0;
+  font-family: var(--font-story);
+  font-size: 1.2rem;
+}
+
 .side-panels-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.side-panels .tab-panel {
   flex: 1;
   min-height: 0;
+  margin-inline: -3px;                    /* room for a highlight's ring, which the scroll edge would cut */
+  padding: 3px;
   overflow-y: auto;
 }
 
+.side-panels .item-list > li { scroll-margin: 3px; }
+.side-panels .item-list > li:first-child { scroll-margin-top: 4rem; }     /* "Slots" shows again with the first item */
+.side-panels .panel-meta { margin-top: 0; }
+
 .side-panels-close {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.35rem;
-  z-index: 1;
   width: 48px;
   height: 48px;
   border: none;
@@ -1490,10 +1587,11 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
 }
 
 .side-panels .hud {
+  flex: none;
   grid-template-columns: 1fr;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  padding-right: 3.25rem;                 /* clear of the close button */
+  margin-bottom: 0.5rem;
+  padding: 0.6rem 0.75rem;
 }
 
 .side-panels .hud-weapon {
@@ -1502,9 +1600,35 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
 
 /* The four tabs on one row: they share the width instead of wrapping. */
 .side-panels .tabs {
+  flex: none;
   flex-wrap: nowrap;
   gap: 0;
+  margin-bottom: 0.4rem;
 }
+
+/* Sideways there is no height for the sheet: its numbers sit in the title's row (HP and FP are on the HUD,
+   the weapon is the first card marked Equipped), so the list keeps the room. */
+.layout-landscape .side-panels { position: absolute; padding: 0.25rem 0.75rem 0.5rem; }
+
+.layout-landscape .side-panels .hud {
+  position: absolute;
+  top: 0.25rem;
+  right: 3.5rem;
+  left: 4rem;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  align-content: center;
+  font-size: 0.8rem;
+}
+
+.layout-landscape .side-panels .hud-bars,
+.layout-landscape .side-panels .hud-weapon { display: none; }
+.layout-landscape .side-panels .hud-stats { gap: 0 0.6rem; }
 
 .side-panels .tab {
   flex: 1 1 auto;
@@ -1791,12 +1915,128 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
   max-height: 50dvh;
 }
 
-.deck-buttons {
+/* The deck's right column: Ⓐ under the thumb, then Bag and Menu. */
+.deck-side {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
 }
+
+/* Upright, the quick slots are a 2 × 2 grid in the middle of the deck, which does not grow (P-74). */
+.control-deck:has(.quick-slots) {
+  gap: 0.4rem;
+  padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+}
+
+.control-deck .quick-slots {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: end;
+  padding-left: calc(18px - 0.4rem);      /* with the deck's gap: over 16 px clear of the D-pad's right arrow */
+}
+
+@media (max-width: 380px) {
+  .control-deck .dpad {
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+  }
+
+  .control-deck .dpad-button {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ---------- Quick slots (P-74) ---------- */
+.quick-slots {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.layout-desktop .quick-slots {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  z-index: 9;
+  transform: translateX(-50%);
+}
+
+/* Sideways they sit between the D-pad and Ⓐ, translucent like them; the counts stay readable. */
+.touch-controls .quick-slots {
+  opacity: 0.6;
+}
+
+/* Out of the player's way at the map's bottom edge, like the HUD (P-39). */
+.quick-slots { transition: opacity 0.2s ease; }
+.layout-desktop .quick-slots-dodge,
+.touch-controls .quick-slots-dodge { opacity: 0.2; }
+
+.quick-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(20, 16, 12, 0.72);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.quick-slot:disabled { cursor: default; }
+.quick-slot:hover:not(:disabled),
+.quick-slot:active:not(:disabled) { border-color: var(--accent); }
+.quick-slot-empty { border-style: dashed; background: rgba(20, 16, 12, 0.4); }
+.quick-slot-spent .quick-icon { opacity: 0.3; filter: grayscale(1); }
+.quick-slot-spent .quick-slot-count { color: var(--text-dim); }
+
+/* Why it would do nothing now, above the dimmed icon: which item it is stays clear. */
+.quick-slot:has(.quick-slot-refusal) { padding: 9px 0 0; }
+.quick-slot:has(.quick-slot-refusal) .quick-icon { width: 22px; height: 22px; opacity: 0.6; filter: none; }
+
+.quick-slot-refusal {
+  position: absolute;
+  inset: 0 0 auto;
+  color: var(--text-dim);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.quick-slot-count {
+  position: absolute;
+  right: 4px;
+  bottom: 1px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #000;
+}
+
+.quick-slot-key {
+  position: absolute;
+  bottom: 1px;
+  left: 4px;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.68rem;
+}
+
+.quick-icon-glass { fill: rgba(255, 255, 255, 0.12); stroke: #d8cdb8; stroke-width: 1.4; }
+.quick-icon-flask .quick-icon-fill { fill: #8fe3b0; }
+.quick-icon-phial .quick-icon-fill { fill: #6fb1ff; }
 
 .touch-controls {
   position: absolute;
@@ -1872,9 +2112,7 @@ body:has(.side-panels) .toast:not([data-kind='ERROR']) { display: none; }
 
 .game-menu-up .game-menu-list {
   top: auto;
-  right: 50%;
   bottom: calc(100% + 0.4rem);
-  margin-right: -6.5rem;
 }
 
 
@@ -2679,11 +2917,18 @@ body:has(.in-battle) .toast:not([data-kind='ERROR']) {
   to { opacity: 1; }
 }
 
-.lantern-desktop { animation-name: lantern-in-centred; }
+.lantern-desktop,
+.lantern-landscape.smith-box { animation-name: lantern-in-centred; }
 
 @keyframes lantern-in-centred {
   from { opacity: 0; transform: translate(-50%, -48%); }
   to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+.lantern-notice {
+  margin: 0;
+  color: #8fe3b0;
+  font-weight: 700;
 }
 
 .lantern-tip {
@@ -2707,6 +2952,81 @@ body:has(.in-battle) .toast:not([data-kind='ERROR']) {
 /* At a Lantern, as in a battle, the menu tells everything; only errors still show. */
 body:has(.lantern-box) .toast:not([data-kind='ERROR']) {
   display: none;
+}
+
+/* ---------- The smith panel (P-73): on the Lantern menu's frame ---------- */
+.lantern-portrait.smith-box { max-height: 92dvh; }
+
+/* Sideways it is as tall as what it shows, centred, and scrolls when that is more than the screen. */
+.lantern-landscape.smith-box {
+  inset: 50% auto auto 50%;
+  width: min(46rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1rem);
+  gap: 0.5rem;
+  transform: translate(-50%, -50%);
+}
+
+.lantern-landscape.smith-box:has(.smith-confirm),
+.lantern-desktop.smith-box:has(.smith-confirm) { width: min(30rem, calc(100vw - 1.5rem)); }
+
+.smith-notice {
+  margin: 0;
+  color: #8fe3b0;
+  font-weight: 700;
+}
+
+.smith-notice:empty { display: none; }
+
+.smith-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lantern-landscape .smith-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.smith-list > li,
+.smith-box .btn { border-radius: var(--radius); }
+
+.smith-highlighted { box-shadow: 0 0 0 2px var(--gold); }
+
+/* The panel is about the next step: the cards drop their descriptions. */
+.smith-box .item-desc { display: none; }
+
+.smith-step {
+  display: grid;
+  gap: 0.2rem;
+  margin-bottom: 0.5rem;
+}
+
+.smith-change,
+.smith-cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.smith-change b { color: #8fe3b0; }
+.smith-cost { color: var(--text-dim); font-size: 0.9rem; }
+.smith-short,
+.smith-refusal { color: var(--danger); }
+.smith-refusal { margin: 0; font-weight: 700; }
+
+.smith-confirm {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.smith-confirm .lantern-actions { grid-area: auto; }
+
+.smith-question {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 /* Sideways there is little height: the attributes in two columns of three, the preview beside them. */

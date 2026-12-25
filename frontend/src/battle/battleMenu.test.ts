@@ -65,6 +65,20 @@ describe('the Lantern Draught in the BAG (P-63)', () => {
     const [empty] = menuItems('bag', { ...menu, bag: [{ ...flask, qty: 0 }] });
     expect(empty!.disabled).toBe(true);
   });
+
+  it('is disabled at full HP, says so, and the page opens on the first item that helps, or on Back (P-74)', () => {
+    const flask = { id: 'lantern_draught', name: 'Lantern Draught', qty: 3, maxQty: 3, heal: 40, fp: 0, refusal: 'FULL_HP' } as const;
+    const tonic = { id: 'energy_tonic', name: 'Azure Tonic', qty: 1, heal: 0, fp: 10 };
+    const hurtFp = { ...menu, bag: [flask, tonic] };
+    expect(menuItems('bag', hurtFp)[0]).toMatchObject({ disabled: true, detail: 'Full HP' });
+    const openBag = { kind: 'pick', index: 2 } as const;
+    expect(menuStep(ROOT, hurtFp, openBag).state).toEqual({ page: 'bag', highlight: 1 });
+    const fresh = { ...menu, bag: [flask, { ...tonic, refusal: 'FULL_FP' as const }] };
+    expect(menuItems('bag', fresh)[1]!.detail).toBe('Full FP');
+    expect(menuStep(ROOT, fresh, openBag).state).toEqual({ page: 'bag', highlight: 2 });
+    expect(menuStep({ page: 'bag', highlight: 2 }, fresh, { kind: 'primary' }).state).toEqual(ROOT);
+    expect(menuStep({ page: 'bag', highlight: 2 }, fresh, { kind: 'pick', index: 0 }).action).toBeUndefined();
+  });
 });
 
 describe('the brace cue while a telegraph is pending (P-67)', () => {

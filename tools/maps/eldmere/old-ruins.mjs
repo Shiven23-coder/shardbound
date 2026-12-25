@@ -1,5 +1,5 @@
 // Old Ruins (28 × 20): where the Heartshard fell.
-//  - the crater: scorched earth, a ring of rubble, the warm crystal and its steam
+//  - the crater: scorched earth, a ring of rubble, the warm crystal and its steam; a cache of Grit on its rim (P-75)
 //  - the broken watchtower to the west, with fallen pillars and a wall
 //  - the north rubble, blocking the way to the Ash Rise until the ash falls (P-67); the Ruins Lantern beside the path north
 //  - the east: a toppled statue and a ruined house; the Ash Wisp and the Barrow Skull from dawn (P-64), the main-path chest (V6a, P-65)
@@ -72,6 +72,9 @@ export default function oldRuins() {
       // the main-path chest (P-65): in view on the way out with the Heartshard
       { name: 'ruins_chest', type: 'chest', x: 24, y: 15,
         props: { item: 'woodcutter_hatchet', qty: 1, flag: 'chest_ruins', fallbackLevel: 3, showIf: 'dawn' } },
+      // a cache on the crater's rim (P-75)
+      { name: 'crater_cache', type: 'chest', x: 10, y: 9,
+        props: { item: 'cinder_grit', qty: 2, flag: 'cache_crater', look: 'cache', showIf: 'dawn', hideIf: 'cache_crater' } },
     ],
   });
 }

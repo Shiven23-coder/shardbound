@@ -2765,8 +2765,8 @@
     1155,
     1156,
     1807,
-    1809,
     1812,
+    0,
     0,
     1807,
     1812,
@@ -5253,7 +5253,7 @@
     178,
     178,
     178,
-    178,
+    0,
     0,
     178,
     178,
@@ -6185,8 +6185,8 @@
     },
     {
      "id": 15,
-     "name": "maren_nook",
-     "type": "reserved",
+     "name": "square_chest",
+     "type": "chest",
      "x": 48,
      "y": 64,
      "width": 16,
@@ -6195,14 +6195,24 @@
      "visible": true,
      "properties": [
       {
-       "name": "for",
+       "name": "item",
        "type": "string",
-       "value": "chest"
+       "value": "cinder_grit"
       },
       {
-       "name": "phase",
+       "name": "qty",
+       "type": "float",
+       "value": 3
+      },
+      {
+       "name": "flag",
        "type": "string",
-       "value": "V6"
+       "value": "chest_square"
+      },
+      {
+       "name": "showIf",
+       "type": "string",
+       "value": "dawn"
       }
      ]
     },
@@ -6401,12 +6411,12 @@
    "firstgid": 2636,
    "name": "props",
    "image": "../art/shardbound/props.png",
-   "imagewidth": 112,
+   "imagewidth": 144,
    "imageheight": 16,
    "tilewidth": 16,
    "tileheight": 16,
-   "columns": 7,
-   "tilecount": 7,
+   "columns": 9,
+   "tilecount": 9,
    "margin": 0,
    "spacing": 0
   }

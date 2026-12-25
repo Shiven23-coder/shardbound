@@ -181,6 +181,23 @@
        "item": {
         "type": "string"
        },
+       "material": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "item",
+         "qty"
+        ],
+        "properties": {
+         "item": {
+          "type": "string"
+         },
+         "qty": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       },
        "fallbackLevel": {
         "type": "integer",
         "minimum": 1

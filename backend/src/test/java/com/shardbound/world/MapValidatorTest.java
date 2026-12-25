@@ -98,6 +98,23 @@ class MapValidatorTest {
         assertTrue(validate(map(wall, walledIn)).stream().anyMatch(e -> e.contains("OBSTACLE rubble")));
     }
 
+    /** The client stops the player at people and chests, so neither may stand in the only way to something. */
+    @Test
+    void nothingMayLieBehindAPersonOrAChestInTheOnlyGap() {
+        List<int[]> wall = List.of(new int[] {3, 1}, new int[] {3, 2}, new int[] {3, 4}, new int[] {3, 5}, new int[] {3, 6});
+        MapObject behind = new MapObject("sign", ObjectType.INTERACT, 5, 4, 1, 1, Map.of("dialogue", "flavour"));
+        MapObject person = new MapObject("elder", ObjectType.NPC, 3, 3, 1, 1, Map.of("npcId", "elder", "dialogue", "flavour"));
+        MapObject box = new MapObject("box", ObjectType.CHEST, 3, 3, 1, 1, Map.of("item", "tonic", "qty", "1", "flag", "chest_box"));
+        MapObject cache = new MapObject("box", ObjectType.CHEST, 3, 3, 1, 1,
+                Map.of("item", "tonic", "qty", "1", "flag", "chest_box", "look", "cache", "hideIf", "chest_box"));
+        for (MapObject inTheGap : List.of(person, box)) {
+            List<String> errors = validate(map(wall, inTheGap, behind));
+            assertTrue(errors.stream().anyMatch(e -> e.contains("INTERACT sign cannot be reached")), errors.toString());
+            assertFalse(errors.stream().anyMatch(e -> e.contains(inTheGap.name() + " cannot be reached")), errors.toString());
+        }
+        assertEquals(List.of(), validate(map(wall, cache, behind)), "a cache lies on the ground (P-75)");
+    }
+
     @Test
     void anObstacleNeedsFlavourText() {
         MapObject mute = new MapObject("crates", ObjectType.OBSTACLE, 3, 1, 1, 6, Map.of());
@@ -129,6 +146,17 @@ class MapValidatorTest {
         assertTrue(errors.stream().anyMatch(e -> e.contains("box") && e.contains("unknown item sword")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("chest_box") && e.contains("twice")), errors.toString());
         assertTrue(errors.stream().anyMatch(e -> e.contains("bare") && e.contains("flag")), errors.toString());
+    }
+
+    @Test
+    void aCacheIsGoneOnceTaken() {
+        assertEquals(List.of(), validate(map(List.of(),
+                chest("glint", Map.of("item", "tonic", "qty", "1", "flag", "cache_a", "look", "cache", "hideIf", "cache_a")))));
+        List<String> errors = validate(map(List.of(),
+                chest("glint", Map.of("item", "tonic", "qty", "1", "flag", "cache_a", "look", "cache")),
+                chest("urn", Map.of("item", "tonic", "qty", "1", "flag", "chest_urn", "look", "urn"))));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("cache glint must be hidden by its own flag")), errors.toString());
+        assertTrue(errors.stream().anyMatch(e -> e.contains("unknown look urn")), errors.toString());
     }
 
     @Test

@@ -9,14 +9,15 @@ import java.util.List;
  * fixed level, two phases, what a guarded telegraph does to it, its reward and the flag its defeat sets.
  * Immutable and shared (D20).
  *
- * @param exposeStatus  the status a guarded telegraphed blow puts on the boss ("Guard the fall")
- * @param fallbackLevel the reward when the item is already owned or the bag is full: Shards of one creep of
- *                      this level (P-65)
+ * @param exposeStatus   the status a guarded telegraphed blow puts on the boss ("Guard the fall")
+ * @param rewardMaterial what a smith can use of it (P-73), or null
+ * @param fallbackLevel  for each reward already owned or without room in the bag: Shards of one creep of this
+ *                       level (P-65)
  */
 public record BossTemplate(String id, String name, Family family, String sprite, int level, int baseHp, int baseAtk,
                            int baseDef, int baseSpd, List<Phase> phases, Status exposeStatus, String exposeLine,
                            BraceCue brace,
-                           String rewardItem, int fallbackLevel, String defeatFlag, String introCutscene,
+                           String rewardItem, @Nullable RewardMaterial rewardMaterial, int fallbackLevel, String defeatFlag, String introCutscene,
                            String epilogueCutscene) {
 
     public BossTemplate {
@@ -25,6 +26,9 @@ public record BossTemplate(String id, String name, Family family, String sprite,
             throw new IllegalArgumentException("A boss has two phases: " + id);
         }
     }
+
+    /** A stack of a smith's material. */
+    public record RewardMaterial(String itemId, int qty) { }
 
     /**
      * One phase: it begins when the boss's HP falls to {@code atPct} % (the first phase from the start), with

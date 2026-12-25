@@ -13,10 +13,16 @@ class IdempotencyTest {
 
     private final MutableClock clock = new MutableClock();
 
+    /** A draught is refused at full health (P-74). */
+    private static GameState hurt(GameState s) {
+        s.stats().damage(50);
+        return s;
+    }
+
     @Test
     void aRepeatedKeyAppliesNothingAndReturnsTheCurrentView() {
         GameEngine engine = TestEngines.inMemory(clock);
-        GameState s = engine.newGame(0, false, 1L);
+        GameState s = hurt(engine.newGame(0, false, 1L));
         ActionKey key = new ActionKey("key-0001", "use draught");
         engine.once(s, key, () -> engine.use(s, "lantern_draught"));
         int left = s.flaskCharges("lantern_draught");
@@ -28,7 +34,7 @@ class IdempotencyTest {
     @Test
     void aKeyReusedForADifferentRequestIsRefused() {
         GameEngine engine = TestEngines.inMemory(clock);
-        GameState s = engine.newGame(0, false, 1L);
+        GameState s = hurt(engine.newGame(0, false, 1L));
         engine.once(s, new ActionKey("key-0002", "use draught"), () -> engine.use(s, "lantern_draught"));
         assertThrows(IdempotencyKeyReusedException.class,
                 () -> engine.once(s, new ActionKey("key-0002", "equip"), () -> engine.equip(s, "rusty_shortsword")));
@@ -49,7 +55,7 @@ class IdempotencyTest {
     void aKeyIsRememberedInTheSameWriteAndSurvivesARestart() {
         InMemoryRunStore store = new InMemoryRunStore();
         GameEngine engine = TestEngines.withRuns(store, clock);
-        GameState s = engine.newGame(0, false, 1L);
+        GameState s = hurt(engine.newGame(0, false, 1L));
         ActionKey key = new ActionKey("key-0003", "use draught");
         engine.once(s, key, () -> engine.use(s, "lantern_draught"));
         int left = s.flaskCharges("lantern_draught");

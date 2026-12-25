@@ -4,9 +4,11 @@
 //  - the stream and the flooded ford, with its sign and lantern; the flood closes
 //    the road south until the Wood opens (an obstacle, P-45)
 //  - the south edge: dead trees toward the Whispering Wood
-//  - a nook by the stream: space for a chest (V6)
+//  - upstream, stepping stones to a pocket of the far bank: the secret chest (P-75). Trees close the
+//    pocket off from the south road, so the stones never bypass the flooded ford
+//  - a cache of Grit by the millstone (P-75)
 import {
-  build, cluster, forestBorder, forestFill, makeTerrain, noise, paintEllipse, paintPath, pathEdges, smooth,
+  build, cluster, forestBorder, forestFill, makeTerrain, noise, paintEllipse, paintPath, paintRect, pathEdges, smooth,
 } from '../kit.mjs';
 
 export default function millRoad() {
@@ -26,6 +28,8 @@ export default function millRoad() {
   paintEllipse(terrain, 19, 12.8, 1.7, 1.05, 'water', ['grass']); // a flood puddle by the ford
   smooth(terrain, 'water', 'grass', 1);
 
+  paintRect(terrain, 9, 17, 2, 3, 'forest'); // the pocket's east side
+
   const forestTrees = forestFill(terrain, (x, y) => {
     if (y > 15) return noise(x, y, 42) < 0.6 ? 'deadTree' : 'pine'; // the south foreshadows the Wood
     const n = noise(x, y, 43);
@@ -44,7 +48,7 @@ export default function millRoad() {
     // the ford: the warning sign and a lantern
     ['sign', 12, 13], ['lanternPost', 16, 11],
     // the south bank: dead trees close in
-    ['deadTree', 6, 18], ['deadTree', 19, 18], ['log', 17, 19],
+    ['deadTree', 19, 18], ['log', 17, 19],
   ];
 
   const details = [];
@@ -61,6 +65,7 @@ export default function millRoad() {
     forestTrees,
     stamps,
     details,
+    steppingStones: [[7, 15], [7, 16]],
     properties: { area: 'eldmere_mill_road', region: 'eldmere' },
     objects: [
       { name: 'from_square', type: 'spawn_point', x: 15, y: 1, props: { main: true } },
@@ -72,7 +77,10 @@ export default function millRoad() {
       { name: 'ford_lantern', type: 'light', x: 16, y: 11, props: { radius: 3.2, color: '#ffc46b', intensity: 0.95 } },
       { name: 'field_creep_a', type: 'creep_spawn', x: 21, y: 7, props: { template: 'furrow_mole', levelMin: 2, levelMax: 3, aggroRadius: 1 } },
       { name: 'field_creep_b', type: 'creep_spawn', x: 23, y: 9, props: { template: 'hedge_adder', levelMin: 2, levelMax: 3, aggroRadius: 2 } },
-      { name: 'stream_nook', type: 'reserved', x: 4, y: 14, props: { for: 'chest', phase: 'V6' } },
+      { name: 'millstone_cache', type: 'chest', x: 8, y: 11,
+        props: { item: 'cinder_grit', qty: 1, flag: 'cache_millstone', look: 'cache', showIf: 'dawn', hideIf: 'cache_millstone' } },
+      // the secret chest across the stream (P-75); seeds stack, so it needs no fallback
+      { name: 'stream_chest', type: 'chest', x: 5, y: 17, props: { item: 'glimmer_seed', qty: 1, flag: 'chest_stream', showIf: 'dawn' } },
     ],
   });
 }

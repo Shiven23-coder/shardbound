@@ -6,7 +6,8 @@
 //  - Tanner's Alley in the north-east: a narrow lane between Tanner's goods and his
 //    house, ending at a locked iron gate; crates close it until the player
 //    follows Corvin (an obstacle, P-45)
-//  - a nook behind Maren's house: space for a chest (V5)
+//  - a nook behind Maren's house: the main-path chest with Brann's first Cinder Grit (P-75),
+//    reached through a gap in her fence, past where she stands
 import {
   build, cluster, forestBorder, forestFill, makeTerrain, noise, paintEllipse, paintPath, pathEdges, smooth,
 } from '../kit.mjs';
@@ -35,7 +36,7 @@ export default function square() {
     // the well
     ['oldWell', 17, 11],
     // Maren's house and garden
-    ['houseRed', 6, 3], ['fenceLeft', 4, 7], ['fence', 5, 7], ['fenceRight', 6, 7], ['fenceLeft', 8, 7], ['fenceRight', 9, 7],
+    ['houseRed', 6, 3], ['fenceLeft', 4, 7], ['fenceRight', 5, 7], ['fenceLeft', 8, 7], ['fenceRight', 9, 7],
     ['shrub', 10, 5], ['barrel', 10, 7],
     // a neighbour's house
     ['houseBrown', 12, 2], ['crates', 16, 4], ['sacks', 11, 4],
@@ -89,7 +90,8 @@ export default function square() {
       { name: 'neighbour_window', type: 'light', x: 14, y: 3, props: { radius: 2.0, color: '#ffb35c', intensity: 0.6 } },
       { name: 'stall_lantern', type: 'light', x: 24, y: 5, props: { radius: 3.2, color: '#ffc46b', intensity: 0.95 } },
       { name: 'forge_glow', type: 'light', x: 28, y: 15, props: { radius: 3.4, color: '#ff7a3c', intensity: 1.0 } },
-      { name: 'maren_nook', type: 'reserved', x: 3, y: 4, props: { for: 'chest', phase: 'V6' } },
+      // the main-path chest (P-75): enough Grit for Brann's lesson
+      { name: 'square_chest', type: 'chest', x: 3, y: 4, props: { item: 'cinder_grit', qty: 3, flag: 'chest_square', showIf: 'dawn' } },
     ],
   });
 }

@@ -53,6 +53,17 @@
       "description": "Fizzing blue water from the forest springs. Restores 10 FP.",
       "consumable": { "heal": 0, "fp": 10 } },
 
+    { "id": "cinder_grit", "name": "Cinder Grit", "type": "MATERIAL", "price": 0,
+      "description": "Black grit that keeps a forge's heat long after the coals die. A smith tempers weapons with it, up to +3." },
+    { "id": "emberglass", "name": "Emberglass", "type": "MATERIAL", "price": 0,
+      "description": "Beads of glass that still glow from the fire that made them. A smith tempers weapons with it, up to +6." },
+    { "id": "duskiron", "name": "Duskiron", "type": "MATERIAL", "price": 0,
+      "description": "Iron that drinks the light. A smith tempers weapons with it, up to +9." },
+    { "id": "lantern_core", "name": "Lantern Core", "type": "MATERIAL", "price": 0,
+      "description": "The still heart of a Lantern flame. It takes a weapon to +10, as far as any smith can." },
+    { "id": "glimmer_seed", "name": "Glimmer Seed", "type": "MATERIAL", "price": 0,
+      "description": "A seed with a spark of Lantern light inside. Rest at a Lantern to plant it: your Lantern Draught holds one more charge." },
+
     { "id": "heartshard", "name": "Heartshard", "type": "KEY", "price": 0,
       "description": "A fist-sized crystal that pulses with a slow, warm light, like a sleeping heart." }
   ],

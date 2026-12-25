@@ -16,10 +16,13 @@ public final class PlayerFighter extends Fighter {
 
     private final Stats stats;
     private final @Nullable Weapon weapon;
+    private final int upgrade;
 
-    public PlayerFighter(Stats stats, @Nullable Weapon weapon) {
+    /** @param upgrade the weapon's upgrade level (P-73) */
+    public PlayerFighter(Stats stats, @Nullable Weapon weapon, int upgrade) {
         this.stats = stats;
         this.weapon = weapon;
+        this.upgrade = upgrade;
     }
 
     private PlayerStats derived() {
@@ -46,7 +49,7 @@ public final class PlayerFighter extends Fighter {
     @Override
     public double raw(Skill move) {
         double power = switch (move.scaling()) {
-            case WEAPON -> derived().attackRating(weapon);
+            case WEAPON -> derived().attackRating(weapon, upgrade);
             case MIND -> derived().mindPower();
             case ARCANE -> derived().arcanePower();
         };

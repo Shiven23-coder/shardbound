@@ -3,7 +3,10 @@ package com.shardbound.battle;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One battle in progress (or just finished): the two fighters, the round,
@@ -12,10 +15,10 @@ import java.util.List;
  */
 public final class BattleState {
 
-    /** What a won battle gave the player. */
-    public record Rewards(int shards, List<String> itemIds) {
+    /** What a won battle gave the player: Shards, and item id → quantity in the order they were given. */
+    public record Rewards(int shards, Map<String, Integer> items) {
         public Rewards {
-            itemIds = List.copyOf(itemIds);
+            items = Collections.unmodifiableMap(new LinkedHashMap<>(items));
         }
     }
 

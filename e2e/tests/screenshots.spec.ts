@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import path from 'node:path';
 import * as backend from '../support/backend';
 import {
-  chests, choose, fightTheHerald, holdSkip, inArea, interact, leaveLantern, newGame, openBag, press, readyForTheHerald, restAtLantern,
-  status, tap, toTheRuinsAtDawn, turnPage, walkTo, winBattle, type Controls,
+  chests, choose, fightTheHerald, holdSkip, inArea, interact, leaveLantern, newGame, openBag, press, readyForTheHerald, readyForTheSmith,
+  restAtLantern, status, tap, toTheRuinsAtDawn, toTheSmithPanel, turnPage, walkTo, winBattle, type Controls,
 } from '../support/world';
 
 // Review screenshots of each layout (P-40): a dialogue page with its ▼
@@ -116,7 +116,7 @@ test('the Lantern menu and the level-up screen', async ({ page }, testInfo) => {
   await interact(page, controls);
   await choose(page, 'Take the crystal in your bare hands');
   await choose(page, 'Walk on');
-  await walkTo(page, controls, 'to_lane');
+  await walkTo(page, controls, 'to_mill');
   await inArea(page, 'Cottage Lane');
 
   await restAtLantern(page, controls);                                // kindles it, then rests
@@ -147,7 +147,7 @@ test('a chest opening, its loot and Compare in the Bag (P-65)', async ({ page },
   await page.waitForTimeout(600);
   await shot('chest-closed');
   await interact(page, controls);
-  await expect.poll(() => chests(page), { intervals: [20] }).toEqual({ ruins_chest: 'open' });
+  await expect.poll(() => chests(page), { intervals: [20] }).toEqual({ crater_cache: 'closed', ruins_chest: 'open' });
   await page.waitForTimeout(120);                                     // the lid has popped; the sparks fly
   await shot('chest-opening');
   await expect(page.locator('.toast[data-kind="LOOT"]')).toBeVisible();
@@ -162,6 +162,62 @@ test('a chest opening, its loot and Compare in the Bag (P-65)', async ({ page },
   await expect(page.locator('.weapon-compare')).toBeVisible();
   await page.waitForTimeout(300);
   await shot('compare');
+});
+
+test('the smith panel, +N on the cards, the quick slots, and the battle BAG page upright (P-73, P-74)', async ({ page }, testInfo) => {
+  const controls: Controls = testInfo.project.use.hasTouch ? 'touch' : 'keyboard';
+  const shot = async (name: string) => {
+    if (controls === 'keyboard') await page.mouse.move(1, 1);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(SHOTS_DIR!, `${testInfo.project.name}-${name}.png`) });
+  };
+  await newGame(page, `shotg-${testInfo.project.name.slice(0, 7)}-${Date.now() % 1e9}`);
+  await choose(page, 'Help Corvin lash down his wagon before the wind takes it');
+  await inArea(page, 'Cottage Lane');
+  await readyForTheSmith(page);
+  await openBag(page, controls);
+  await shot('bag-top');
+  await page.getByText('Cinder Grit').scrollIntoViewIfNeeded();
+  await shot('bag-materials');
+  await press(page.getByRole('complementary', { name: 'Character' }).getByRole('button', { name: 'Close' }));
+  await expect(page.locator('.area-title')).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('.quick-slots-dodge')).toHaveCount(testInfo.project.name === 'phone-portrait' ? 0 : 1);   // the player stands at the map's bottom edge
+  await shot('quick-slots-edge');
+  await toTheSmithPanel(page, controls);
+  const smith = page.locator('.smith-box');
+  await shot('smith-panel');
+  await press(smith.getByRole('button', { name: "Temper the Woodcutter's Hatchet" }));
+  await expect(smith.locator('.smith-question')).toBeVisible();
+  await shot('smith-confirm');
+  await press(smith.getByRole('button', { name: 'Confirm' }));
+  await expect(smith.locator('.smith-notice')).toContainText('+2');
+  await shot('smith-tempered');
+  await press(smith.getByRole('button', { name: 'Leave' }));
+  await expect(smith).toBeHidden();
+
+  await openBag(page, controls);
+  await press(page.getByRole('group', { name: 'Quick slot for Azure Tonic' }).getByRole('button', { name: '2' }));
+  await expect(page.getByRole('button', { name: 'Quick slot 2: Azure Tonic, 1' })).toBeAttached();
+  await shot('bag-upgraded');
+  await page.getByRole('button', { name: 'Compare' }).first().scrollIntoViewIfNeeded();
+  await press(page.getByRole('button', { name: 'Compare' }).first());
+  await expect(page.locator('.weapon-compare')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Equip', exact: true })).toBeInViewport({ ratio: 1 });
+  await shot('compare-upgraded');
+  await press(page.getByRole('complementary', { name: 'Character' }).getByRole('button', { name: 'Close' }));
+  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 15_000 });
+  await shot('quick-slots');
+
+  if (testInfo.project.name !== 'phone-portrait') return;
+  await walkTo(page, controls, 'to_mill');
+  await inArea(page, 'Mill Road');
+  await walkTo(page, controls, 'field_creep_a');
+  const menu = page.locator('.battle-box .battle-menu');
+  await expect(menu).toBeVisible({ timeout: 20_000 });
+  await shot('battle-menu');
+  await press(menu.getByRole('button', { name: /^Bag/ }));
+  await expect(menu).toHaveAttribute('aria-label', 'bag');
+  await shot('battle-bag');
 });
 
 test('the Ashen Herald: the intro, the boss bar, phase two, its fall and the epilogue', async ({ page }, testInfo) => {

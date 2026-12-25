@@ -7,6 +7,8 @@
 //   4     lantern post top, cold: dark glass (an unlit Lantern, P-61)
 //   5     Lost Shards: three pale green shards on the ground (P-62)
 //   6     a snapped branch on the ground: the tell at the hidden clearing's gap (P-65)
+//   7     a flat stepping stone standing out of the water (P-75)
+//   8     a cache: a spill of black grit with a glint in it (P-75)
 //   node tools/art/props.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -135,7 +137,47 @@ const BROKEN_BRANCH = [
   '................',
 ];
 
-const image = blankImage(TILE * 7, TILE, [0, 0, 0, 0]);
+// A flat, worn stone with the water darker around its foot.
+const STEPPING_STONE = [
+  '................',
+  '................',
+  '....oooooooo....',
+  '...oSSSSSSsso...',
+  '..oSSSSSSSssso..',
+  '.oSSSSssSSSsssk.',
+  '.oSSSSSSSSssssk.',
+  '.osSSSSSSssssko.',
+  '.osssSSssskssko.',
+  '.okssssssssskko.',
+  '..okkssssskkko..',
+  '..ookkkkkkkkoo..',
+  '...oooooooooo...',
+  '................',
+  '................',
+  '................',
+];
+
+// Cinder Grit spilled between two pebbles; one grain catches the light.
+const CACHE = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '........G.......',
+  '.......GgG......',
+  '......okGko.....',
+  '.....okmhmko....',
+  '..oo.ommkmmmo...',
+  '.osSoommmhmkmo..',
+  '.oskokmkmmmmmoo.',
+  '..oo.oommkmmooso',
+  '.......ooooo.ooo',
+  '................',
+  '................',
+];
+
+const image = blankImage(TILE * 9, TILE, [0, 0, 0, 0]);
 
 /** Draws a letter grid, `TILE` columns wide, starting at tile `first`; taller grids continue in the next tiles. */
 function draw(grid, first) {
@@ -174,6 +216,8 @@ millstone(3);
 draw(COLD_LANTERN_TOP, 4);
 draw(LOST_SHARDS, 5);
 draw(BROKEN_BRANCH, 6);
+draw(STEPPING_STONE, 7);
+draw(CACHE, 8);
 
 const out = path.join(ROOT, 'content', 'art', 'shardbound', 'props.png');
 mkdirSync(path.dirname(out), { recursive: true });

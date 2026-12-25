@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { Direction, WorldBridge } from '../world/bridge';
 import { useNoBrowserGestures } from '../ui/useNoBrowserGestures';
 
@@ -108,11 +108,17 @@ export function InteractButton({ bridge }: ControlProps) {
   );
 }
 
+interface TouchOverlayProps extends ControlProps {
+  /** What sits between the two: the quick slots (P-74). */
+  children?: ReactNode;
+}
+
 /** Phone landscape: the controls float over the bottom corners of the game view. */
-export default function TouchOverlay({ bridge }: ControlProps) {
+export default function TouchOverlay({ bridge, children }: TouchOverlayProps) {
   return (
     <div className="touch-controls">
       <Dpad bridge={bridge} />
+      {children}
       <InteractButton bridge={bridge} />
     </div>
   );

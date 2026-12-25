@@ -47,7 +47,7 @@ One manual run per region on a phone of the target class: mid-range Android, abo
 - [ ] The objective line appears at the start and when it changes (after taking the Heartshard, after following Corvin), and the Menu always shows it.
 
 ### Dialogue (P-44)
-- [ ] **[core]** Text comes in pages of at most 4 lines upright and 3 sideways that break between sentences (or clauses), with no empty band under short ones; the last page, above the choices, is never a scrap of a sentence. A tap completes a page, a second tap turns it; ▼ marks a finished page with more to come.
+- [ ] Text comes in pages of at most 4 lines upright and 3 sideways that break between sentences (or clauses), with no empty band under short ones; the last page, above the choices, is never a scrap of a sentence. A tap completes a page, a second tap turns it; ▼ marks a finished page with more to come.
 - [ ] Choices appear only on the last page; tapping a choice takes it at once; tapping the text never takes a choice by accident.
 
 ### Controls
@@ -112,11 +112,21 @@ One manual run per region on a phone of the target class: mid-range Android, abo
 - [ ] From the lane by day, a faint glint shows through the trees in the south-east; a snapped branch marks the gap, and the path leads to a second chest with the Hunter's Longbow (a bronze **D** toast).
 - [ ] Osric's "Anything worth finding nearby?" hints at the poacher's path, and is gone once the clearing's chest is open.
 
+### Smith and quick slots (V6b)
+- [ ] **[core]** **Portrait:** carry the Square chest's Cinder Grit to Brann: he offers the first tempering for the Grit alone, and the hatchet's card then shows **+1** and a higher AR. Later, "Temper a weapon" lists cost and what you have; Temper asks first, Cancel spends nothing, Confirm spends exactly what it said.
+- [ ] Turned down ("Not now"), Brann offers the lesson again at the next talk ("Changed your mind about that lesson?") until it is taken.
+- [ ] From the Square, the gap in Maren's fence leads behind her house to the chest with the Cinder Grit.
+- [ ] **[core]** **Portrait, in battle:** the draught from the BAG page's first row takes your turn: it heals, the enemy still acts, and the count goes down.
+- [ ] **All layouts, in the world:** the quick-slot strip is easy to hit, never under the D-pad or Ⓐ, and a slot that ran out shows ×0 and does nothing. At full health the draught reads "Full HP" and cannot be tapped, here, in the Bag and in battle.
+- [ ] In the Bag, binding an item to a slot moves it there at once; the strip shows it after closing the Bag.
+- [ ] From the ford, a glint shows across the water upstream; stepping stones lead to the chest with a Glimmer Seed; the next rest's Lantern menu says "The Glimmer Seed takes root — Lantern Draught now holds 4."
+- [ ] The two caches (the crater's rim, by the millstone) glint on the ground, give Cinder Grit once, and are gone.
+
 ### The Ashen Herald (V7)
 Start from a run past "The Ash Falls" (Maren sends you to the ruins), rested at the Ruins Lantern.
 - [ ] **[core]** **Both layouts:** grey ash falls over the ruins and the Rise. Stepping onto the scorched floor plays the intro: the Herald descends, then the camera holds both of you in full view above the dialogue box (nothing cut off at the top, the player not behind the box); no objective, title card or ⓐ marker shows over it. Its lines show with its portrait; a tap moves them on; any press shows "Hold … to skip" and a ring fills around Skip; letting go early skips nothing, a full hold (about a second) goes straight into the fight. Skip is easy to hit with a thumb.
 - [ ] **[core]** **Both layouts:** when the Herald gathers ash, "⚠ Cinderfall next turn — Guard to brace" shows on one line on the boss bar, ATTACK and Guard turn amber, and Guard reads "Brace — leaves it exposed"; the Herald glows brighter and back and rises a little (not a flicker). Guarding then takes the blow at a quarter and shows "The Herald staggers — EXPOSED!" with an Ex chip on the bar, even though the Herald is faster. At half HP it transforms with one ember flash and a short shake, then glows like embers, the bar burns hotter and the music steps up.
-- [ ] **[core]** Lose to the Herald: you wake at the Ruins Lantern, and walking back onto the Rise shows only its name banner (between the fighters, not over the Herald), no intro. Then win: FOE VANQUISHED, the rewards (1,805 Shards and the Iron Longsword), the epilogue (the Herald dissolves, the ash fades out as "The ash stops falling" appears, the light turns clear), then free roam with the HUD back and the new objective.
+- [ ] Lose to the Herald: you wake at the Ruins Lantern, and walking back onto the Rise shows only its name banner (between the fighters, not over the Herald), no intro. Then win: FOE VANQUISHED, the rewards (1,805 Shards and the Iron Longsword), the epilogue (the Herald dissolves, the ash fades out as "The ash stops falling" appears, the light turns clear), then free roam with the HUD back and the new objective.
 - [ ] With reduce motion on (Android: Settings → Accessibility → Remove animations), the intro has no shake or flash and the camera cuts instead of panning; the fades stay short; the wind-up is a steady glow without the rise; phase two has one soft flash and no shake; the ash is thinner and slower.
 - [ ] The Herald's music starts with the intro and plays through the fight; Eldmere's own returns with the epilogue.
 - [ ] After the Herald: Osric's "So the light held" line once, Maren's "tonight Eldmere sleeps", and Brann's line about his blade while you carry the Iron Longsword.

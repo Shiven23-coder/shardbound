@@ -16,8 +16,11 @@ import com.shardbound.engine.GameState;
 import com.shardbound.engine.TestBattles;
 import com.shardbound.engine.TestEngines;
 import com.shardbound.engine.TestStates;
+import com.shardbound.item.Weapon;
 import com.shardbound.progression.Attribute;
 import com.shardbound.progression.LevelUp;
+import com.shardbound.progression.SmithRules;
+import com.shardbound.rules.Tempering;
 import com.shardbound.world.CreepSpawn;
 import com.shardbound.world.World;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -53,6 +57,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * clearing for the Hunter's Longbow, with a Dexterity build. After every rest
  * the bot holds whichever weapon the server rates higher, as the Bag's Compare
  * shows it.
+ * <p>Smithing (P-73): at dawn the bot also takes the Grit of the crater's cache
+ * and the Square chest, and Brann's lesson tempers the weapon it holds to +1
+ * for 2 Grit: the state the creeps and the Herald are tuned for. Two more
+ * players are reported: one who never lets Brann touch the weapon (+0), and the
+ * strongest a player can be in Eldmere, the longbow at +3 (all the Grit there
+ * is to grind for) with the Glimmer Seed's fourth draught.
  * <p>Then the Ashen Herald itself (P-67), from {@code bosses.json}, met by two
  * policies: the guarding bot Guards while a telegraphed blow is pending (what
  * the battle teaches; Guard goes first, P-69) and otherwise fights as above;
@@ -70,6 +80,8 @@ class EldmereProgressionTest {
     /** The Dexterity route for the secret longbow (P-65): Dexterity first. */
     private static final List<Attribute> DEX_BUILD = List.of(Attribute.VIGOR, Attribute.DEXTERITY, Attribute.DEXTERITY,
             Attribute.VIGOR, Attribute.ENDURANCE, Attribute.MIND);
+    /** Cinder Grit found before Brann's forge at dawn (P-73): the crater's cache (2) and the Square chest (3). */
+    private static final int GRIT_AT_DAWN = 5;
     private static final String HERALD = "ashen_herald";
     /** Fights at most per run against the Herald before the run counts as stuck. */
     private static final int MAX_ATTEMPTS = 6;
@@ -88,6 +100,9 @@ class EldmereProgressionTest {
     private final GameContent content = TestEngines.content();
     private final World world = content.world();
     private final LevelUp levelUp = new LevelUp(content.progression());
+
+    /** What Brann does for the bot: nothing (the lesson declined), the free lesson, or the lesson and +3 before the Herald. */
+    private enum Smith { DECLINED, LESSON, GROUND_TO_THREE }
 
     /** One seeded run of the route: what it saw on the way, and the state the boss meets. */
     private record Run(int shardsAfterTwo, int shardsAfterThree, int levelBeforeBoss, int deaths,
@@ -113,7 +128,7 @@ class EldmereProgressionTest {
         return s;
     }
 
-    private Run play(long seed, BattleEngine engine, Gear gear, List<Attribute> build) {
+    private Run play(long seed, BattleEngine engine, Gear gear, Smith smith, List<Attribute> build) {
         GameState s = newPlayer(seed);
         Map<String, List<Integer>> turns = new TreeMap<>();
         int[] deaths = {0};
@@ -122,6 +137,7 @@ class EldmereProgressionTest {
         gear.chestWeapons.forEach(id -> s.inventory().add(content.items().get(id), 1));   // dawn: the chests
         rest(s);                                                    // kindled: 70 Shards buy nothing yet
         s.learnSkill("ember");                                      // dawn: Brann
+        takeTheLesson(s, gear, smith);
         fightAll(s, engine, MILL_ROAD.subList(0, 1), turns, deaths);
         int afterThree = s.stats().shards();
         fightAll(s, engine, MILL_ROAD.subList(1, 2), turns, deaths);
@@ -131,7 +147,32 @@ class EldmereProgressionTest {
         restAndLevel(s, build);
         fightAll(s, engine, STORM_NIGHT.subList(0, 1), turns, deaths);   // one refight after the rest
         restAndLevel(s, build);
+        if (smith == Smith.GROUND_TO_THREE) {
+            s.inventory().setUpgrade(strongest(gear), 3);           // the grind itself is not played
+            rest(s);
+        }
         return new Run(afterTwo, afterThree, s.stats().level(), deaths[0], turns, s);
+    }
+
+    /** The Square chest and the crater's cache pay for Brann's lesson; it tempers the best weapon the route found. */
+    private void takeTheLesson(GameState s, Gear gear, Smith smith) {
+        if (smith == Smith.DECLINED) {
+            return;
+        }
+        SmithRules.Cost lesson = content.gear().smith().lessonCost();
+        s.inventory().add(content.items().get(lesson.materialId()), GRIT_AT_DAWN);
+        assertNull(Tempering.unpaid(s, lesson), "the main path pays for the lesson");
+        if (smith == Smith.LESSON) {
+            Tempering.apply(s, s.bus(), s.inventory().equippedWeapon(), lesson);
+            return;
+        }
+        Tempering.apply(s, s.bus(), (Weapon) content.items().get(strongest(gear)), lesson);
+        TestStates.plantSeed(s);
+        rest(s);
+    }
+
+    private static String strongest(Gear gear) {
+        return gear.chestWeapons.getLast();
     }
 
     private void fightAll(GameState s, BattleEngine engine, List<Spot> spots, Map<String, List<Integer>> turns,
@@ -199,7 +240,7 @@ class EldmereProgressionTest {
         s.stats().restoreAll();
         s.refillFlasks();
         s.inventory().weaponsByTier().stream()
-                .max(Comparator.comparingDouble(w -> s.stats().derived().attackRating(w)))
+                .max(Comparator.comparingDouble(w -> s.stats().derived().attackRating(w, s.inventory().upgrade(w.id()))))
                 .ifPresent(best -> s.inventory().equip(best.id()));
     }
 
@@ -218,13 +259,13 @@ class EldmereProgressionTest {
     }
 
     private List<Run> runs(BattleEngine engine, Gear gear) {
-        return runs(engine, gear, BUILD);
+        return runs(engine, gear, Smith.LESSON, BUILD);
     }
 
-    private List<Run> runs(BattleEngine engine, Gear gear, List<Attribute> build) {
+    private List<Run> runs(BattleEngine engine, Gear gear, Smith smith, List<Attribute> build) {
         List<Run> runs = new ArrayList<>();
         for (long seed = 1; seed <= RUNS; seed++) {
-            runs.add(play(seed, engine, gear, build));
+            runs.add(play(seed, engine, gear, smith, build));
         }
         return runs;
     }
@@ -369,15 +410,17 @@ class EldmereProgressionTest {
         turnsOf(runs).forEach((creep, list) -> {
             int median = median(list);
             System.out.println("  " + creep + ": median " + median + " turns over " + list.size() + " fights");
-            if (!creep.equals("hired_blade")) {
-                assertTrue(median >= 3 && median <= 6, creep + " median " + median + " turns");
-            }
+            assertTrue(median >= 3 && median <= 6, creep + " median " + median + " turns");
         });
+        int overall = median(turnsOf(runs).values().stream().flatMap(List::stream).toList());
+        System.out.println("  every creep fight: median " + overall + " turns");
+        assertEquals(4, overall, "P-73: a creep fight takes about four turns at +1");
         assertTrue(deaths * 100 <= RUNS * 25, "a death in at most one run in four on the way: " + deaths);
     }
 
     /**
-     * §10.3, Eldmere's row (P-67, P-69): the main path, the hatchet on the Vigor and Strength route at level 4.
+     * §10.3, Eldmere's row (P-67, P-69, P-73): the main path, the hatchet at +1 (Brann's lesson) on the Vigor and
+     * Strength route at level 4.
      * The guarding bot wins 70–85 % at the first attempt in about 8–12 turns; a naive one that never guards
      * roughly 35–50 %, so the lesson matters.
      */
@@ -386,7 +429,7 @@ class EldmereProgressionTest {
         BattleEngine engine = new BattleEngine(content.battle(), content.items());
         List<Run> runs = runs(engine, Gear.HATCHET);
         List<HeraldResult> results = meetTheHerald(runs, engine, Policy.GUARDING);
-        String report = report("hatchet, Vigor and Strength, guarding", runs, results);
+        String report = report("hatchet +1, Vigor and Strength, guarding", runs, results);
         System.out.println(report);
         int pct = firstAttemptPct(results);
         assertTrue(pct >= 70 && pct <= 85, report);
@@ -396,7 +439,7 @@ class EldmereProgressionTest {
 
         List<Run> naiveRuns = runs(engine, Gear.HATCHET);
         List<HeraldResult> naive = meetTheHerald(naiveRuns, engine, Policy.NAIVE);
-        String naiveReport = report("hatchet, Vigor and Strength, never guarding", naiveRuns, naive);
+        String naiveReport = report("hatchet +1, Vigor and Strength, never guarding", naiveRuns, naive);
         System.out.println(naiveReport);
         int naivePct = firstAttemptPct(naive);
         assertTrue(naivePct >= 35 && naivePct <= 50, naiveReport);
@@ -406,15 +449,43 @@ class EldmereProgressionTest {
     @Test
     void reportsTheHeraldWithTheLongbowAndWithTheRustySword() {
         BattleEngine engine = new BattleEngine(content.battle(), content.items());
-        List<Run> longbow = runs(engine, Gear.HATCHET_AND_LONGBOW, DEX_BUILD);
+        List<Run> longbow = runs(engine, Gear.HATCHET_AND_LONGBOW, Smith.LESSON, DEX_BUILD);
         List<HeraldResult> withLongbow = meetTheHerald(longbow, engine, Policy.GUARDING);
         long held = longbow.stream().filter(r -> "hunter_longbow".equals(r.state().inventory().equippedWeaponId())).count();
-        System.out.println(report("longbow, Dexterity (longbow held in " + held + " runs)", longbow, withLongbow));
+        System.out.println(report("longbow +1, Dexterity (longbow held in " + held + " runs)", longbow, withLongbow));
         List<Run> rusty = runs(engine, Gear.RUSTY);
-        System.out.println(report("Rusty Shortsword only", rusty, meetTheHerald(rusty, engine, Policy.GUARDING)));
+        System.out.println(report("Rusty Shortsword +1 only", rusty, meetTheHerald(rusty, engine, Policy.GUARDING)));
         assertTrue(firstAttemptPct(withLongbow) <= 90, "the secret longbow must not trivialise the Herald");
-        turnsOf(longbow).forEach((creep, list) -> assertTrue(creep.equals("hired_blade") || median(list) >= 3,
+        turnsOf(longbow).forEach((creep, list) -> assertTrue(median(list) >= 3,
                 "the secret longbow leaves " + creep + " at a median of " + median(list) + " turns"));
+    }
+
+    /** A player who turns Brann down still stands a chance without guarding; the strongest build still has to fight. */
+    @Test
+    void theHeraldIsFairWithoutTheLessonAndNotTrivialAtPlusThree() {
+        BattleEngine engine = new BattleEngine(content.battle(), content.items());
+        List<Run> declined = runs(engine, Gear.HATCHET, Smith.DECLINED, BUILD);
+        printCreeps("hatchet +0 (lesson declined)", declined);
+        System.out.println(report("hatchet +0, guarding", declined, meetTheHerald(declined, engine, Policy.GUARDING)));
+        List<Run> naiveRuns = runs(engine, Gear.HATCHET, Smith.DECLINED, BUILD);
+        List<HeraldResult> naive = meetTheHerald(naiveRuns, engine, Policy.NAIVE);
+        String naiveReport = report("hatchet +0, never guarding", naiveRuns, naive);
+        System.out.println(naiveReport);
+
+        List<Run> strongest = runs(engine, Gear.HATCHET_AND_LONGBOW, Smith.GROUND_TO_THREE, DEX_BUILD);
+        printCreeps("longbow +1 on the way, 4 draughts", strongest);
+        List<HeraldResult> strongestResults = meetTheHerald(strongest, engine, Policy.GUARDING);
+        String strongestReport = report("longbow +3, Dexterity, 4 draughts, guarding", strongest, strongestResults);
+        System.out.println(strongestReport);
+
+        assertTrue(firstAttemptPct(naive) >= 30, naiveReport);
+        assertTrue(firstAttemptPct(strongestResults) <= 95, strongestReport);
+    }
+
+    private static void printCreeps(String route, List<Run> runs) {
+        StringBuilder line = new StringBuilder(route + ", median turns:");
+        turnsOf(runs).forEach((creep, list) -> line.append(' ').append(creep).append(' ').append(median(list)));
+        System.out.println(line);
     }
 
     @Test

@@ -24,7 +24,7 @@ public record Toast(String kind, String text, @Nullable String tier, @Nullable S
             return null;
         }
         String kind = switch (event.type()) {
-            case ITEM_GAINED, ITEM_LOST, ITEM_EQUIPPED -> "ITEM";
+            case ITEM_GAINED, ITEM_LOST, ITEM_EQUIPPED, WEAPON_TEMPERED -> "ITEM";
             case REP_CHANGED -> "REP";
             case AFFINITY_CHANGED -> "AFFINITY";
             case QUEST_STARTED, QUEST_COMPLETED, QUEST_FAILED -> "QUEST";

@@ -5,13 +5,14 @@ import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
  * Checks the world at startup (§9): the start, regions, areas and the area
  * graph, and in every map the structure, every referenced id, that every
  * spawn point, exit, NPC, interact, trigger and obstacle can be reached by BFS
- * from the map's main spawn (with every obstacle open), and that every building
+ * from the map's main spawn (with every obstacle open, and around people and chests), and that every building
  * footprint is blocked in the collision layer (P-43), so the client, which reads
  * only that layer, walks where the server does. Errors stop startup.
  */
@@ -115,7 +116,8 @@ public class MapValidator {
         }
         checkBuildings(where, map);
         MapObject main = mains.getFirst();
-        BitSet reachable = map.collisionWith(o -> false).reachableFrom(main.x(), main.y());
+        List<MapObject> inTheWay = map.objects().stream().filter(MapValidator::stopsThePlayer).toList();
+        BitSet reachable = map.collisionWith(o -> false).blocking(inTheWay).reachableFrom(main.x(), main.y());
         for (MapObject o : map.objects()) {
             boolean mustReach = o.type() == ObjectType.SPAWN_POINT || o.type() == ObjectType.EXIT
                     || o.type() == ObjectType.CREEP_SPAWN || o.type().interactive();
@@ -123,6 +125,11 @@ public class MapValidator {
                 errors.add(where + ": " + o.type() + " " + o.name() + " cannot be reached from " + main.name());
             }
         }
+    }
+
+    /** People and chests are walked around, never through; a cache lies on the ground (P-75). */
+    private static boolean stopsThePlayer(MapObject o) {
+        return o.type() == ObjectType.NPC || o.type() == ObjectType.CHEST && !Chest.isCache(o);
     }
 
     private void checkReferences(String areaId, String where, MapObject o) {
@@ -173,7 +180,8 @@ public class MapValidator {
     /**
      * A chest (P-65) names a known item, a quantity of at least 1 and a flag no other chest uses. An item
      * that does not stack comes one at a time and needs a fallback for a player who already owns it:
-     * {@code fallbackLevel} (Shards of one creep of that level) or a known {@code fallbackItem}.
+     * {@code fallbackLevel} (Shards of one creep of that level) or a known {@code fallbackItem}. A cache
+     * ({@code look: cache}, P-75) is hidden by its own flag: gone once taken.
      */
     private void checkChest(String where, MapObject o) {
         String item = o.property("item");
@@ -193,6 +201,12 @@ public class MapValidator {
             errors.add(where + ": chest " + o.name() + " needs a flag for its opened state");
         } else if (!chestFlags.add(flag)) {
             errors.add(where + ": chest flag " + flag + " is used twice");
+        }
+        String look = o.property("look");
+        if (look != null && !look.equals(Chest.CACHE)) {
+            errors.add(where + ": chest " + o.name() + " has unknown look " + look);
+        } else if (look != null && !Objects.equals(o.property("hideIf"), flag)) {
+            errors.add(where + ": cache " + o.name() + " must be hidden by its own flag (hideIf)");
         }
     }
 

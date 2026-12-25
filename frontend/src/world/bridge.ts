@@ -23,6 +23,8 @@ export interface SceneEvents {
   moved: undefined;
   /** The player walked under the HUD (true) or out from under it (false). */
   hudCovered: boolean;
+  /** The same for the quick slots over the bottom of the view (P-74). */
+  slotsCovered: boolean;
   /** The scene finished staging the cutscene step it was given (P-68). */
   cutsceneStepDone: undefined;
 }
@@ -108,6 +110,8 @@ export class WorldBridge {
   frozen = true;
   /** Where the HUD sits on the game view: the player must never be hidden under it (P-39). */
   hudArea: ScreenRect | null = null;
+  /** Where the quick slots lie over the view, or null when they do not (P-74). */
+  slotsArea: ScreenRect | null = null;
   /** The device in use, so the scene's interaction marker names its button (P-46). */
   device: InputDevice = 'keyboard';
   /** The share of the view a dialogue covers, or null while none is open. */
