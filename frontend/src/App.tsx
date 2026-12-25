@@ -81,7 +81,7 @@ function AppShell() {
         <motion.main
           key={key}
           className="screen-frame"
-          initial={{ opacity: 0 }}
+          initial={false} // the fade in is CSS (.screen-frame); only the fade out is Framer Motion's
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
