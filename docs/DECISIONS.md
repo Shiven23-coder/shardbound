@@ -1688,7 +1688,7 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
   | Longbow, Dex, guarding | **84 %** (asserted ≤ 90 %) | 1.19 | 11, 2 |
   | Rusty Shortsword only, guarding | 33 % (reported) | 2.62 | 17, 3 |
 
-  The rusty-sword route never wins in six fights in 7 % of runs: the fight sends a player who skipped the main-path chest back for it. Getting both policies into their bands needed the telegraphs weaker and the ordinary blows harder than the first draft: base HP 196 → 132, ATK 13 → 15, DEF 10 → 8, Cinderfall ×2.0 → ×1.6, Pyre Descent ×2.4 → ×1.9. Creep deaths per run are 0.00 (hatchet) and 0.06 (rusty), under §10.3's ~0.1, because the bot never misplays: PLAYTEST 1 checks it. Creep fights keep a median of 3 turns (the Barrow Skull 5), unchanged by P-69.
+  The rusty-sword route never wins in six fights in 7 % of runs: the fight sends a player who skipped the main-path chest back for it. **P-73 re-tuned the fight for a +1 weapon** and moved Pyre Descent to every 3rd move; these numbers are V7's. Getting both policies into their bands needed the telegraphs weaker and the ordinary blows harder than the first draft: base HP 196 → 132, ATK 13 → 15, DEF 10 → 8, Cinderfall ×2.0 → ×1.6, Pyre Descent ×2.4 → ×1.9. Creep deaths per run are 0.00 (hatchet) and 0.06 (rusty), under §10.3's ~0.1, because the bot never misplays: PLAYTEST 1 checks it. Creep fights keep a median of 3 turns (the Barrow Skull 5), unchanged by P-69.
 - **Save:** no format bump. The slot document's shape does not change (boss defeat, seen cutscenes and the Ruins Lantern are flags; Exposed is a status); the active run gains an optional `cutscene` id that older runs read as null.
 - **e2e:** an `e2e` Spring profile (off in production and dev) adds `POST /api/debug/ready-for-the-herald` (keyed): an engine *rehearsal* that leaves the run where the elder's path does (its flags, quest, standing and the Heartshard, matched against the played route by `RehearsalTest`), at the Ruins Lantern, level 4 with the hatchet and Ember. Only the win test (and the on-demand screenshots) use it; the skip, loss and retry test plays the elder's path through the UI. `ProductionProfileIT` proves the `prod` profile answers 404 for it and for the dev routes, and the bundle grep keeps its path out of the frontend.
 
@@ -1838,7 +1838,22 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
   | Ash Wisp | 55 → 70 | 4 (5) |
   | Barrow Skull | 60, unchanged | 5 (5) |
 
-- **The Herald changes in one place:** in phase 2 every 3rd move is telegraphed, no longer every 2nd (revises P-67's cadence). At +1 a player who never guards won 53 % of first attempts, over the 35–50 % band, and the longbow at +3 won 98 %. Raising its HP fixes neither without pushing the +0 player who never guards under 30 %. More ordinary blows between Pyre Descents do: they are the damage no upgrade and no Guard avoids. Its HP, ATK and the power of its blows stay as they were.
+- **The Herald changes in one place:** in phase 2 every 3rd move is telegraphed, no longer every 2nd (revises P-67's cadence). Its HP, ATK, DEF, SPD and the power of its blows stay as they were. The numbers that decided it: first-attempt wins at level 4, 1,000 seeds, creeps already tuned as above.
+
+  | Phase 2 cadence | Herald base HP | +1 guarding (70–85 %) | +1 never guarding (35–50 %) | +0 never guarding (≥ 30 %) | Longbow +3, four draughts (≤ 95 %) |
+  |---|---|---|---|---|---|
+  | Every 2nd (P-67) | 132 | 82 % | **53 %** | 45 % | **98 %** |
+  | Every 2nd | 138 | 82 % | 50 % | **24 %** | **98 %** |
+  | Every 2nd | 143 | 80 % | 41 % | **17 %** | **96 %** |
+  | Every 2nd | 148 | 78 % | **26 %** | **12 %** | 91 % |
+  | **Every 3rd (chosen)** | **132** | 78 % | 38 % | 33 % | 90 % |
+
+  Bold percentages miss their target.
+  - **HP alone cannot do it.** By the time the longbow is under 95 %, the player who declined the lesson and never guards wins 12 %.
+  - **Nor can its other stats.** A grid of ATK 13–17 by HP 120–156 has no answer, and SPD 5–13 changes nothing. Weakening the telegraphs to about ×0.70 of their power hits every target, but then ignoring the warning barely hurts, and the fight stops teaching Guard.
+  - **The cadence does.** One more ordinary blow between Pyre Descents is damage no upgrade and no Guard avoids, and one fewer Exposed window slows the strongest builds most. It is not a knife's edge: these targets, and the longbow at +1 (≤ 90 %), all hold from HP 126 to 134.
+
+  The result:
 
   | Route (level 4) | First-attempt wins | First fight: median turns, draughts |
   |---|---|---|

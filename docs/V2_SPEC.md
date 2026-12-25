@@ -286,13 +286,13 @@ Defence is now a **ratio** (100 / (100 + DEF)) instead of v1's subtraction, so i
 
 **Bosses** (`content/bosses.json`):
 - 2 phases. Phase 2 starts at `hpPct ≤ phase2At` (default 50 %). It plays a transition line, can switch move table, family/element and speed, and is Stun-immune for 1 turn.
-- Moves are weighted (`weight`), chosen with the run's seeded RNG. A **telegraphed** move announces itself one boss turn earlier ("The Hollow King raises the bone crown…"), shown in the text box, and is executed on the boss's next turn. Guard reduces it to ×0.25. Each phase has a cadence: every n-th of the boss's moves is its telegraph, which takes two turns (announced, then landed), so it is announced every (n + 1)-th round and the boss strikes ordinary blows in between (P-67).
+- Moves are weighted (`weight`), chosen with the run's seeded RNG. A **telegraphed** move announces itself one boss turn earlier ("The Hollow King raises the bone crown…"), shown in the text box, and is executed on the boss's next turn. Guard reduces it to ×0.25. Each phase has a cadence: every n-th of the boss's moves is its telegraph, which takes two turns (announced, then landed), so it is announced every (n + 1)-th round and the boss strikes ordinary blows in between (P-67). The cadence is a balance lever of its own: more ordinary blows between telegraphs hold back strong weapons without punishing weak ones the way HP does (P-73).
 - While a telegraph is pending the battle teaches the answer (P-67): a warning from content ("⚠ Cinderfall next turn — Guard to brace") on one line, ATTACK and Guard in its amber, Guard's subtitle from content ("Brace — leaves it exposed"); the enemy glows and rises in a slow wind-up (a steady glow under reduce motion).
 - **Intro cutscene** plays on first entry. Skippable. Recorded in the run's seen-cutscenes set, so it is never replayed after a death.
 - **Boss bar** just above the battle text, at its right edge so it never covers the player's sprite (at the top of the deck in portrait): name, phase marker, long HP bar with a phase-2 tick mark, statuses and the telegraph warning. A boss has no enemy info box; the player's box takes its top-left place (P-67).
 - **"FOE VANQUISHED"** banner on victory, then the Shards reward and loot.
 - Boss defeat is recorded in the run's defeated-bosses set and is permanent.
-- **The Ashen Herald (V7, P-67):** level 5, base HP 132, ATK 15, DEF 8, SPD 7; Cinderfall (×1.6) every 3rd move, Pyre Descent (×1.9) every 3rd in phase 2 (P-73). The phase is derived from HP; Flee is disabled; a guarded telegraph leaves the Herald **Exposed** (DEF −50 %) for 2 turns, and its line reads "The Herald staggers — EXPOSED!". Phase 2 escalates: an ember flash and a short shake (one soft flash under reduce motion), an ember glow and a hotter bar, and the boss track steps up.
+- **The Ashen Herald (V7, P-67):** level 5, base HP 132, ATK 15, DEF 8, SPD 7; Cinderfall (×1.6) every 3rd move, Pyre Descent (×1.9) every 3rd in phase 2 (every 2nd until V6b; P-73 has the numbers). The phase is derived from HP; Flee is disabled; a guarded telegraph leaves the Herald **Exposed** (DEF −50 %) for 2 turns, and its line reads "The Herald staggers — EXPOSED!". Phase 2 escalates: an ember flash and a short shake (one soft flash under reduce motion), an ember glow and a hotter bar, and the boss track steps up.
 
 Bosses on the critical path: Ashen Herald (Eldmere) · Thornmother (Whispering Wood) · Bone Warden, The Hollow King (Hollow Deep) · Ser Calder the Gilded (Valdren City) · Cinder Matriarch, Ashborn Wyrm (Ashen Wastes) · The Shard Sovereign (Crystal Spire). The optional elite **Dragonbone Revenant** (side content) is not counted among the 8.
 
@@ -833,7 +833,19 @@ Targets per region, measured by the balance runner (and from V10a by the simulat
 
 Creep deaths per run: 0.00 (hatchet), 0.06 (rusty), below the ~0.1 target because the bot never misplays (PLAYTEST 1 checks it). Creep fights: median 3 turns (the Barrow Skull 5).
 
-**Measured in V6b (P-73)**, tuned for +1, which Brann's free lesson gives on the main path. Six creeps have more HP, the Herald telegraphs every 3rd move in phase 2 too, and nothing else about it changed. Same seeds, policies and level.
+**Measured in V6b (P-73)**, tuned for +1, which Brann's free lesson gives on the main path. Six creeps have more HP, the Herald telegraphs every 3rd move in phase 2 too (it was every 2nd), and nothing else about it changed. Same seeds, policies and level.
+
+Why the cadence and not HP (first-attempt wins; bold misses its target):
+
+| Phase 2 cadence · base HP | +1 guarding (70–85 %) | +1 never (35–50 %) | +0 never (≥ 30 %) | Longbow +3 (≤ 95 %) |
+|---|---|---|---|---|
+| Every 2nd · 132 (V7) | 82 % | **53 %** | 45 % | **98 %** |
+| Every 2nd · 138 | 82 % | 50 % | **24 %** | **98 %** |
+| Every 2nd · 143 | 80 % | 41 % | **17 %** | **96 %** |
+| Every 2nd · 148 | 78 % | **26 %** | **12 %** | 91 % |
+| **Every 3rd · 132 (chosen)** | 78 % | 38 % | 33 % | 90 % |
+
+All four, and the longbow at +1 (≤ 90 %), hold with the new cadence from HP 126 to 134. The result in full:
 
 | Route | First-attempt wins | Attempts per run | First fight: median turns · draughts |
 |---|---|---|---|
