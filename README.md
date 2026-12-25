@@ -4,7 +4,7 @@
 [![Nightly](https://github.com/Shiven23-coder/shardbound/actions/workflows/nightly.yml/badge.svg)](https://github.com/Shiven23-coder/shardbound/actions/workflows/nightly.yml)
 [![Release](https://img.shields.io/github/v/release/Shiven23-coder/shardbound?sort=semver)](CHANGELOG.md)
 
-**Designed and built by Shiven.** Built with Claude Code as an AI pair programmer; every change goes through review, tests and the decision log.
+Designed and built by Shiven, with Claude Code as an AI pair programmer; every change goes through review, tests and the decision log.
 
 A dark-fantasy RPG for phone and desktop browsers. You carry the Heartshard across the six regions of Valdren. You see every foe coming, and walking into one starts a turn-based battle. You rest at Lanterns and spend Shards on attributes and weapons. You drop every Shard you hold when you die, and can win them back where you fell. **The server decides every outcome; the browser only renders it.**
 
@@ -14,7 +14,7 @@ A dark-fantasy RPG for phone and desktop browsers. You carry the Heartshard acro
 |---|---|
 | <img src="docs/media/portrait-battle.png" width="220" alt="A battle on a phone held upright: the arena above, the battle menu in the control deck below"> | <img src="docs/media/landscape-compare.png" width="560" alt="A phone held sideways: Compare in the Bag, the Woodcutter's Hatchet at +2 against the Rusty Shortsword"> |
 
-**Playable today (the latest release):** Eldmere, the first region, from the storm night to its boss, the Ashen Herald. It has 7 creeps, 2 Lanterns, chests with gear, a smith who tempers weapons, a two-phase boss with telegraphs and an intro cutscene, the merchant's secret ending, and the epilogue after the Herald. The other five regions follow ([roadmap](#status)).
+**Built so far (latest release):** Eldmere, the first region, from the storm night to its boss, the Ashen Herald. It has 7 creeps, 2 Lanterns, chests with gear, a smith who tempers weapons, a two-phase boss with telegraphs and an intro cutscene, the merchant's secret ending, and the epilogue after the Herald. It [runs locally](#run-it-locally) for now; there is no hosted build until staging. The other five regions follow ([roadmap](#status)).
 
 ## What to look at
 
