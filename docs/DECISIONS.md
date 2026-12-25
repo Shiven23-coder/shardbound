@@ -1815,6 +1815,8 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 
 Battle start follows the benchmark almost one to one (r = 0.92–0.94, slope 1.1). Frame CPU follows it weakly: slope 0.39 ± 0.12 over these runs and 15 December nights.
 
+The first full nightly with this decision, run on its branch the same day, drew a runner of factor 1.22: cold 465 ms, warm p95 506 ms, frame p95 8.7 ms. The old limits would have failed all three; it passed.
+
 **Decision.**
 - Each performance run first times a **fixed benchmark** in the browser (`e2e/support/perf.ts`), before the backend starts. Its time over 40 ms is the run's **runner factor**, kept in `perf.json` with the calibration time.
 - **Baselines are kept at reference speed:** each night's times are divided by its own factor before the median is taken, and the limit is multiplied by tonight's. Battle start uses the factor itself, frame CPU its **square root**. With the full factor, frame CPU's limit would be too tight on fast runners (false reds up from 9 % to 15 % of nights), and on 25 December's slow one it would be 11.1 ms, which lets a 30 % slowdown (10.6 ms) pass; with the root it is 9.4 ms.

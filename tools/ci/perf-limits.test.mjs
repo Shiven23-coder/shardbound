@@ -12,6 +12,9 @@ const FIRST_RUNS = JSON.parse(readFileSync(new URL('./perf-first-runs.json', imp
 // from how long the 11 ordinary desktop tests took, which on 14 runners followed the benchmark with r = 0.95. Cold is
 // the one sample those nights took.
 const NIGHTS = {
+  6: { runnerFactor: 0.93, battleStartColdMs: 440, battleStartWarmP95Ms: 432, p95FrameCpuMs: 7.67 },
+  12: { runnerFactor: 0.82, battleStartColdMs: 381, battleStartWarmP95Ms: 368, p95FrameCpuMs: 6.88 },
+  16: { runnerFactor: 0.91, battleStartColdMs: 417, battleStartWarmP95Ms: 446, p95FrameCpuMs: 7.71 },
   18: { runnerFactor: 0.89, battleStartColdMs: 429, battleStartWarmP95Ms: 438, p95FrameCpuMs: 7.3 },
   19: { runnerFactor: 1.27, battleStartColdMs: 422, battleStartWarmP95Ms: 511, p95FrameCpuMs: 9.02 },
   20: { runnerFactor: 0.77, battleStartColdMs: 261, battleStartWarmP95Ms: 261, p95FrameCpuMs: 5.91 },
@@ -59,6 +62,12 @@ test('the green nights stay green', () => {
   assert.deepEqual(regressions(NIGHTS[24], baselineOf(nights(22, 21, 20, 19, 18))), []);
   const baseline = baselineOf(baselineRuns([], FIRST_RUNS));
   for (const day of [19, 20, 21, 22, 24]) assert.deepEqual(regressions(NIGHTS[day], baseline), [], `${day} December`);
+});
+
+// Up to 18 December the nightly ran older code (ac398bf), whose battles started slower at the same speed: against
+// today's first runs that night would be red, so it is held to its own code's green nights.
+test('18 December, green on older code, stays green against that code', () => {
+  assert.deepEqual(regressions(NIGHTS[18], baselineOf(nights(16, 12, 6))), []);
 });
 
 test('a 30 % slowdown fails every check, on the reference runner and on slower and faster ones', () => {
