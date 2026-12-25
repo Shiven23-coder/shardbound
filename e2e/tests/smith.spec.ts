@@ -30,6 +30,21 @@ function temperRequests(page: Page): string[] {
   return sent;
 }
 
+/** Presses a key twice from inside the page, the second time the moment `shown` appears: no slow machine can put a pause between them. */
+async function mash(page: Page, key: string, shown: string): Promise<void> {
+  await page.evaluate(([pressed, selector]) => new Promise<void>((resolve) => {
+    const press = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: pressed, bubbles: true, cancelable: true }));
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector(selector)) return;
+      observer.disconnect();
+      press();
+      resolve();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    press();
+  }), [key, shown] as const);
+}
+
 /** Plays one round: the buttons to press from the battle's root menu, then its text to the next menu. */
 async function playRound(page: Page, ...buttons: RegExp[]): Promise<void> {
   const box = page.locator('.battle-box');
@@ -83,10 +98,9 @@ test('Brann tempers the hatchet, and the quick slots serve in the world and in b
 
   // Confirm spends exactly what it said, once.
   if (controls === 'keyboard') {
-    await page.keyboard.press('e');
-    await expect(question).toBeVisible();
-    await page.keyboard.press('e');                                   // mashing on does not confirm
+    await mash(page, 'e', '.smith-question');                         // mashing on does not confirm
     await page.waitForTimeout(400);
+    await expect(question).toBeVisible();
     expect(tempered).toEqual([]);
     await page.keyboard.press('e');
   } else {
