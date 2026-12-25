@@ -9,7 +9,9 @@ import {
 // P-74): Brann's lesson, a step paid with Shards and Grit after a question
 // whose Cancel spends nothing, a tonic bound to a slot, the draught from the
 // first row of the battle's BAG page taking the turn, and the tonic drunk from
-// its slot in the world.
+// its slot in the world. The battle's dice are the run's own, so nothing here
+// expects a roll: the test waits for the enemy to land a blow, and counts the
+// tonics it holds instead of assuming what the enemy dropped.
 
 test.beforeAll(async () => {
   await backend.start();
@@ -118,8 +120,8 @@ test('Brann tempers the hatchet, and the quick slots serve in the world and in b
   const menu = page.locator('.battle-box .battle-menu');
   await expect(menu).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.quick-slots')).toHaveCount(0);
-  for (let cut = 0; cut < 2; cut++) await playRound(page, /^Skills/, /^Rending Cut/);
-  for (let wait = 0; wait < 6; wait++) {
+  await playRound(page, /^Skills/, /^Rending Cut/);                   // one cut never fells the mole
+  for (let wait = 0; wait < 12; wait++) {
     const { hp, maxHp } = await battleScreen(page);
     if (hp < maxHp) break;
     await playRound(page, /^Attack/, /^Guard/);                       // the enemy has not struck yet
@@ -140,7 +142,9 @@ test('Brann tempers the hatchet, and the quick slots serve in the world and in b
   await press(menu.getByRole('button', { name: /^Bag/ }));
   await expect(rows.nth(0)).toHaveText('Lantern Draught 2/3');
   await press(menu.getByRole('button', { name: 'Back' }));
-  await winBattle(page);
+  await press(menu.getByRole('button', { name: /^Skills/ }));         // a second cut: a win gives back more FP than one costs
+  await press(menu.getByRole('button', { name: /^Rending Cut/ }));
+  await winBattle(page);                                              // from whatever the cut left standing
 
   // In the world the slot gives back the FP the skills took: key 2, or a tap.
   const tonic = page.getByRole('button', { name: /^Quick slot 2: Azure Tonic, \d+$/ });
