@@ -1,0 +1,19 @@
+{
+  "$comment": "Runs on 14 GitHub runners on 25 December 2026, with the game code of main at ca2d16a, that stand in for nightlies until five have a runner factor (P-76, perf-baseline.mjs).",
+  "runs": [
+    {"cpu": "Intel Xeon 6973P-C", "calibrationMs": 31.8, "runnerFactor": 0.795, "p95FrameCpuMs": 4.74, "battleStartColdMs": 248, "battleStartWarmP95Ms": 287},
+    {"cpu": "INTEL XEON PLATINUM 8573C", "calibrationMs": 46.6, "runnerFactor": 1.165, "p95FrameCpuMs": 7.94, "battleStartColdMs": 417, "battleStartWarmP95Ms": 361},
+    {"cpu": "AMD EPYC 9V45", "calibrationMs": 24.5, "runnerFactor": 0.613, "p95FrameCpuMs": 6.63, "battleStartColdMs": 230, "battleStartWarmP95Ms": 233},
+    {"cpu": "AMD EPYC 9V45", "calibrationMs": 24.7, "runnerFactor": 0.617, "p95FrameCpuMs": 8.2, "battleStartColdMs": 234, "battleStartWarmP95Ms": 235},
+    {"cpu": "AMD EPYC 7763", "calibrationMs": 48.4, "runnerFactor": 1.21, "p95FrameCpuMs": 8.67, "battleStartColdMs": 435, "battleStartWarmP95Ms": 456},
+    {"cpu": "Intel Xeon 6975P-C", "calibrationMs": 34.2, "runnerFactor": 0.855, "p95FrameCpuMs": 6.69, "battleStartColdMs": 255, "battleStartWarmP95Ms": 257},
+    {"cpu": "AMD EPYC 7763", "calibrationMs": 48.7, "runnerFactor": 1.218, "p95FrameCpuMs": 8.9, "battleStartColdMs": 457, "battleStartWarmP95Ms": 494},
+    {"cpu": "AMD EPYC 7763", "calibrationMs": 48.6, "runnerFactor": 1.215, "p95FrameCpuMs": 8.54, "battleStartColdMs": 454, "battleStartWarmP95Ms": 465},
+    {"cpu": "Intel Xeon 6975P-C", "calibrationMs": 34.2, "runnerFactor": 0.855, "p95FrameCpuMs": 4.76, "battleStartColdMs": 238, "battleStartWarmP95Ms": 247},
+    {"cpu": "AMD EPYC 7763", "calibrationMs": 48.8, "runnerFactor": 1.22, "p95FrameCpuMs": 8.3, "battleStartColdMs": 463, "battleStartWarmP95Ms": 450},
+    {"cpu": "AMD EPYC 7763", "calibrationMs": 48.8, "runnerFactor": 1.22, "p95FrameCpuMs": 7.54, "battleStartColdMs": 454, "battleStartWarmP95Ms": 466},
+    {"cpu": "AMD EPYC 7763", "calibrationMs": 48.5, "runnerFactor": 1.212, "p95FrameCpuMs": 8.19, "battleStartColdMs": 435, "battleStartWarmP95Ms": 472},
+    {"cpu": "AMD EPYC 9V74", "calibrationMs": 40.2, "runnerFactor": 1.005, "p95FrameCpuMs": 6.72, "battleStartColdMs": 318, "battleStartWarmP95Ms": 308},
+    {"cpu": "AMD EPYC 9V74", "calibrationMs": 40.4, "runnerFactor": 1.01, "p95FrameCpuMs": 6.16, "battleStartColdMs": 326, "battleStartWarmP95Ms": 312}
+  ]
+}
