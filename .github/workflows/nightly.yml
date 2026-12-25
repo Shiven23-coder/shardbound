@@ -6,8 +6,9 @@ name: Nightly
 # also fails on a p95 or a battle start more than 25 % worse than the median of
 # the last five green main nightlies (their perf-numbers artifacts, P-70, P-72),
 # allowing for the speed of tonight's runner (P-76). Also run by hand before
-# each release. A red nightly on main opens a nightly-red issue; the next green
-# one closes it.
+# each release. A red nightly on main opens a nightly-red issue, as a warning
+# if only a time was over its limit for the first night (P-77); the next green one
+# closes it.
 on:
   schedule:
     - cron: '30 21 * * *'   # 03:00 IST
@@ -24,15 +25,19 @@ jobs:
       resume-cycles: '20'
       perf: true
 
-  # P-70: nobody watches the nightly, so a red one files an issue (or comments on
-  # the open one) and the next green one closes it. Runs on main only, not when
-  # the workflow is dispatched on a PR branch.
+  # P-70: nobody watches the nightly, so a red one files an issue (or updates the open one) and the next green one
+  # closes it. P-77: a time over its limit is a warning on its first night and confirmed when the same check is over
+  # on the next; anything else that fails is confirmed at once. The night before is read from the runs and their
+  # artifacts, never from the issue. A red run, warning or not, never joins the baseline. Runs on main only, not when
+  # the workflow is dispatched on a PR branch; a run by hand on main counts as a night.
   alert:
     name: nightly-red issue
     needs: resume-20-and-perf
     if: always() && github.ref == 'refs/heads/main' && needs.resume-20-and-perf.result != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
+      contents: read   # the verdict script
+      actions: read    # this night's and the last nights' results
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -40,16 +45,50 @@ jobs:
       RESULT: ${{ needs.resume-20-and-perf.result }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Judge this night with the ones before it
+        id: verdict
+        shell: bash   # with pipefail
+        run: |
+          before=$(gh run list --workflow nightly.yml --branch main --status completed --limit 7 --json databaseId,conclusion \
+            --jq '.[] | select(.databaseId < ($ENV.GITHUB_RUN_ID | tonumber)) | "\(.databaseId):\(.conclusion)"') \
+            || echo "::warning::The nights before could not be read; a time over its limit counts as its first"
+          for run in "$GITHUB_RUN_ID:$RESULT" $before; do
+            if [ "${run#*:}" != success ]; then
+              gh run download "${run%%:*}" --name perf-numbers --dir "nights/${run%%:*}" || echo "Run $run left no numbers"
+            fi
+          done
+          node tools/ci/nightly-verdict.mjs nights "$GITHUB_RUN_ID:$RESULT" $before | tee -a "$GITHUB_OUTPUT"
       - name: Open, update or close the nightly-red issue
+        shell: bash
+        env:
+          state: ${{ steps.verdict.outputs.state }}
+          summary: ${{ steps.verdict.outputs.summary }}
         run: |
           gh label create nightly-red --color B60205 --description "The nightly run is failing on main" 2>/dev/null || true
+          gh label create nightly-warning --color FBCA04 --description "A time was over its limit for one night" 2>/dev/null || true
+          gh label create nightly-confirmed --color B60205 --description "The same check failed two nights in a row, or it was no noise" 2>/dev/null || true
           issue=$(gh issue list --label nightly-red --state open --limit 1 --json number --jq '.[0].number // empty')
-          if [ "$RESULT" = success ]; then
+          if [ "$state" = green ]; then
             if [ -n "$issue" ]; then
               gh issue close "$issue" --comment "The nightly is green again: $RUN_URL"
             fi
-          elif [ -n "$issue" ]; then
-            gh issue comment "$issue" --body "Still red on ${GITHUB_SHA::7}: $RUN_URL"
-          else
-            gh issue create --label nightly-red --title "Nightly is red on main"               --body "The nightly run failed on ${GITHUB_SHA::7}: $RUN_URL. This issue closes itself when a nightly is green again (P-70)."
+            exit 0
+          fi
+          if [ "$state" = confirmed ]; then title="Nightly is red on main (confirmed)"; else title="Nightly warning on main"; fi
+          body="The nightly run failed on ${GITHUB_SHA::7}: $RUN_URL. $summary"
+          if [ -z "$issue" ]; then
+            gh issue create --label "nightly-red,nightly-$state" --title "$title" \
+              --body "$body This issue closes itself when a nightly is green again (P-70)."
+            exit 0
+          fi
+          gh issue comment "$issue" --body "$body"
+          # An issue once confirmed stays so until a green night: a later warning about another check does not soften it.
+          confirmed=$(gh issue view "$issue" --json labels --jq 'any(.labels[]; .name == "nightly-confirmed")')
+          if [ "$state" = confirmed ]; then
+            gh issue edit "$issue" --title "$title" --add-label nightly-confirmed --remove-label nightly-warning
+          elif [ "$confirmed" = false ]; then
+            gh issue edit "$issue" --title "$title" --add-label nightly-warning
           fi

@@ -1839,15 +1839,49 @@ The full factor makes the limit too tight on fast runners and too loose on slow 
 | Red with no slowdown | 38 % | 12 % |
 | A real 30 % slowdown is caught | 52 % | 74 % |
 
-**Left out.** Going red only when a regression repeats the next night. It needs the previous night's result, a warning state for the issue, and a rule that keeps warned nights out of the baseline. The issue already opens on the first red night and closes itself on the next green one.
+**Left out.** Going red only when a regression repeats the next night: added by P-77.
 
 **Known limits.**
 - One night is not proof, as the table shows. False reds come mostly from frame CPU, which varies by up to 40 % between runs on one CPU model; a 30 % slowdown is missed on one night in four because it is close to the 25 % limit. 20 runs is a small sample.
 - Under a baseline of 5.0 ms the 1.5 ms increase would hide a 30 % frame CPU slowdown; under 150 ms the 45 ms would for battle start. The baselines are 7.4 ms and about 360 ms at reference speed.
 - As in P-72, a drift of under 25 % across nights passes.
 
+**Revised by P-77:** the comparison is a step of its own, after the tests.
+
 **Tests.** `tools/ci/perf-limits.test.mjs` replays the December nights (times measured, factors estimated from the length of the ordinary tests) and `perf-baseline.test.mjs` covers the baseline.
 
 **Amends** P-70 (one cold battle) and P-72 (what the median is taken of).
+
+**Spec.** §4.13.
+
+---
+
+## P-77 — One red night for a time is a warning, two are a regression
+
+**Problem.** With P-76 a night with no slowdown is still red about 1 time in 8, because one measurement on a shared runner is noisy. The issue it opened looked the same as for a broken game.
+
+**Decision.**
+- The first red night for a time (cold battle start, warm battle start p95 or frame CPU p95) opens or updates the `nightly-red` issue as a **warning** (`nightly-warning`).
+- The **same check** red on the next night marks the issue as **confirmed** (`nightly-confirmed`). A different check is a second warning. A confirmed issue stays confirmed until a green night.
+- A **green night** closes the issue and counts in the baseline as usual.
+- Anything else that fails is **confirmed on its first night**, as before: a test, an absolute budget of §4.13, a missing runner factor, or times that could not be compared. That is not noise.
+- The **run stays red on a warning.** The baseline takes green runs only, so a warned night never enters it.
+- **The night before** is the last finished run of the nightly on `main` that compared its times. A cancelled run, or one that failed before the comparison, is skipped: it neither confirms nor clears a warning. A run by hand on `main` counts as a night, as it does for the baseline. A third red night in a row stays confirmed.
+- The night before is read from the runs and their `perf-numbers` artifacts (`night.json`), never from the issue, where anyone can write. The job gains read access to the runs and the code, nothing more.
+- The comparison moves out of `perf.spec.ts` into its own step, `tools/ci/perf-compare.mjs`, so a failed step says whether a test or a time failed. The limits are the same.
+
+**What it costs.** Replaying the 20 runs of P-76 with P-76's limits. Two nights are any two different runs of the same kind, against the same baseline: the median of every five of the 14 unslowed runs, never the runs being judged.
+
+| | No slowdown | A real 30 % slowdown |
+|---|---|---|
+| Red on one night | 12 % | 74 % |
+| Warned at least once in two nights | 22 % | 96 % |
+| Confirmed in two nights (same check) | 1 % | 47 % |
+
+So a false confirmation is rare, but a 30 % slowdown is confirmed within two nights only about half the time, less often than one red night used to show it. The warning is what to look at; the confirmation says it is certain. The sample is small: 14 unslowed and 6 slowed runs, all from one day.
+
+**Tests.** `nightly-verdict.test.mjs` (warning, confirmed, a different check, green after a warning, a failed test, cancelled and missing nights, three in a row) and `perf-compare.test.mjs`.
+
+**Amends** P-70 (the nightly-red issue) and P-76 (where the comparison runs).
 
 **Spec.** §4.13.
