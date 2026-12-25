@@ -38,3 +38,6 @@ e2e/perf/
 
 # Review screenshots from e2e/tests/screenshots.spec.ts (sent for review, not kept in the repo)
 docs/screenshots/
+
+# Local review material: videos and shots to look at, not kept in the repo
+.review/
