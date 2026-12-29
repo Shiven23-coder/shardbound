@@ -9,7 +9,8 @@
     "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors blue,magenta \"node scripts/dev-backend.mjs\" \"npm --prefix frontend run dev\"",
     "dev:lan": "concurrently --kill-others-on-fail --names api,web --prefix-colors blue,magenta \"node scripts/dev-backend.mjs\" \"npm --prefix frontend run dev -- --host\"",
     "e2e": "playwright test -c e2e",
-    "content:check": "node scripts/tool.mjs content.ContentCli check"
+    "content:check": "node scripts/tool.mjs content.ContentCli check",
+    "content:graph": "node scripts/tool.mjs content.ContentCli graph"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

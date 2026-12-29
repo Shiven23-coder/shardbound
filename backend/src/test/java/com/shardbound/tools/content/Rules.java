@@ -21,7 +21,7 @@ final class Rules {
         return rows.isEmpty() || groups(rows).stream().anyMatch(group -> group.stream().allMatch(holds));
     }
 
-    private static Collection<List<RuleDef>> groups(List<RuleDef> rows) {
+    static Collection<List<RuleDef>> groups(List<RuleDef> rows) {
         Map<Integer, List<RuleDef>> groups = new TreeMap<>();
         for (RuleDef row : rows) {
             groups.computeIfAbsent(row.grp(), g -> new ArrayList<>()).add(row);
