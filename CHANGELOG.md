@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0](https://github.com/Shiven23-coder/shardbound/compare/shardbound-v0.5.1...shardbound-v0.6.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* saves and runs are written in format 5. Format 4 loads with every weapon at +0 and the Lantern Draught in the first quick slot.
+
+### Features
+
+* V6b Gear II — smithing, quick slots and the remaining chests ([#41](https://github.com/Shiven23-coder/shardbound/issues/41)) ([9eb7ad8](https://github.com/Shiven23-coder/shardbound/commit/9eb7ad84bd7b52a99ff6c79bc7fa7b6dea17547a))
+
 ## [0.5.1](https://github.com/Shiven23-coder/shardbound/compare/shardbound-v0.5.0...shardbound-v0.5.1) (2026-12-18)
 
 
