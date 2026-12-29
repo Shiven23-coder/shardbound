@@ -486,7 +486,7 @@ There is no v1 → v2 conversion: v1 never ran in production, so no v1 saves exi
 |---|---|---|
 | Title screen interactive | < 2.0 s | Playwright, cold cache, `performance.mark('title-interactive')` |
 | Region load | < 1.5 s | mark from the `/api/world/exit` response to the first World frame |
-| Battle start | cold ≤ 300 ms and warm p95 ≤ 300 ms (P-70) | from the `/api/world/encounter` response to the battle on screen, on one cold battle (the first after the page loads) and seven warm ones, in Chrome at 4× CPU throttle on the reference machine: a desktop with a hardware GPU, run before each release. CI's runners draw WebGL in software, so the nightly instead holds cold and warm p95 to within 25 % of the median of the last five green nightlies (P-72) |
+| Battle start | cold ≤ 300 ms and warm p95 ≤ 300 ms (P-70) | from the `/api/world/encounter` response to the battle on screen, on three cold battles (each the first after the page loads, in a browser context of its own; their median counts, P-76) and seven warm ones, in Chrome at 4× CPU throttle on the reference machine: a desktop with a hardware GPU, run before each release. CI's runners draw WebGL in software, so the nightly instead holds cold and warm p95 to within 25 % of the median of the last five green nightlies (P-72), allowing for the runner's speed (P-76) |
 | Initial JS (title) | ≤ 200 KB gzip | CI bundle check from **V3** |
 | Phaser chunk (lazy) | ≤ 450 KB gzip | CI bundle check from **V3**; Shardbound's own Phaser build with only the modules it uses (P-60) |
 | Region asset pack | ≤ 1.5 MB | CI asset check |
@@ -498,7 +498,7 @@ There is no v1 → v2 conversion: v1 never ran in production, so no v1 saves exi
 
 | Budget | Target | How it is measured |
 |---|---|---|
-| Frame rate | 60 fps target, 30 fps floor: **p95 main-thread CPU time per frame ≤ 33 ms**, and no more than 25 % worse than the median of the last five green nightlies (P-38, P-72) | Playwright + Chrome DevTools Protocol with 4× CPU throttling in CI, walking (and from V4 fighting) in each region; per-frame CPU is the sum of the frame's animation-frame callbacks (Phaser update and render) in a DevTools trace. GPU cost is checked on the real device |
+| Frame rate | 60 fps target, 30 fps floor: **p95 main-thread CPU time per frame ≤ 33 ms**, and no more than 25 % worse than the median of the last five green nightlies (P-38, P-72), allowing for the runner's speed (P-76) | Playwright + Chrome DevTools Protocol with 4× CPU throttling in CI, walking (and from V4 fighting) in each region; per-frame CPU is the sum of the frame's animation-frame callbacks (Phaser update and render) in a DevTools trace. GPU cost is checked on the real device |
 | JS heap | ≤ 100 MB per region | CDP heap metrics in the same run |
 | Texture memory | ≤ 64 MB per region | atlas sizes summed per region (CI asset check) |
 | Real device | one check per region | manual run on a device of the target class, recorded in the phase report |
