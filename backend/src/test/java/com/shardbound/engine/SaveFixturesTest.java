@@ -117,6 +117,39 @@ class SaveFixturesTest {
         assertEquals(Arrays.asList(null, "lantern_draught", null, null), s.quickSlots(), "slots the player emptied stay empty");
     }
 
+    /** Written by 0.6.0's own code: the Herald beaten, both Lanterns lit, a rat down on the way back to the Square. */
+    @Test
+    void aSaveFromV060KeepsTheHeraldsFallAndBothLanterns() throws IOException {
+        GameState s = snapshots().restoreSave(fixture("v5/square-after-herald.json", 5), "session", 7);
+        assertEquals(Mode.WORLD, s.mode());
+        assertEquals("eldmere_square", s.position().areaId());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+        assertEquals(5, s.inventory().count("cinder_grit"));
+        assertEquals(1, s.flag("herald_defeated"));
+        assertEquals(1, s.flag("lantern_lit_junction"));
+        assertEquals(1, s.flag("lantern_lit_ruins"));
+        assertEquals("ruins", s.lastLantern());
+        assertEquals(1840, s.stats().shards());
+        assertTrue(s.creeps().isDefeated(CreepRoster.key("eldmere_cottage_lane", "meadow_creep_a")));
+    }
+
+    /** Also written by 0.6.0: a run stored one round into a creep fight, the encounter's key still remembered. */
+    @Test
+    void aRunFromV060ResumesInTheMiddleOfTheCreepFight() throws IOException {
+        GameState s = runFromV060();
+        assertEquals(Mode.BATTLE, s.mode());
+        assertEquals("storm_rat", s.battle().enemy().template().id());
+        assertEquals(2, s.battle().round());
+        assertEquals("eldmere_cottage_lane", s.position().areaId());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+        assertEquals(1, s.recentActions().entries().size());
+    }
+
+    private static GameState runFromV060() throws IOException {
+        String json = Files.readString(Path.of("src/test/resources/saves/v5/run-creep-fight.json"));
+        return snapshots().restoreRun(SaveCodec.standard().readRun(json, 5), "session", 7);
+    }
+
     @Test
     void restoringASnapshotLosesNothing() throws IOException {
         GameSnapshots snapshots = snapshots();

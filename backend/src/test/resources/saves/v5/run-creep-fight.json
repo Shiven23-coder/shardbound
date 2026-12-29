@@ -1,0 +1,128 @@
+{
+  "game" : {
+    "currentNode" : null,
+    "world" : {
+      "area" : "eldmere_cottage_lane",
+      "spawn" : null,
+      "x" : 280,
+      "y" : 264,
+      "facing" : "LEFT"
+    },
+    "hp" : 100,
+    "fp" : 30,
+    "gold" : 15,
+    "shards" : 0,
+    "level" : 1,
+    "attributes" : {
+      "ENDURANCE" : 10,
+      "DEXTERITY" : 10,
+      "VIGOR" : 10,
+      "ARCANE" : 10,
+      "MIND" : 10,
+      "STRENGTH" : 10
+    },
+    "skills" : [ "rending_cut", "crystal_pulse" ],
+    "loadout" : [ "rending_cut", "crystal_pulse", null, null ],
+    "creeps" : {
+      "levels" : {
+        "eldmere_cottage_lane/meadow_creep_a" : 1,
+        "eldmere_mill_road/field_creep_b" : 3,
+        "eldmere_mill_road/field_creep_a" : 2,
+        "eldmere_old_ruins/ruins_creep_b" : 4,
+        "eldmere_old_ruins/ruins_creep_a" : 3,
+        "eldmere_cottage_lane/meadow_creep_b" : 1
+      },
+      "defeated" : [ ],
+      "fled" : { }
+    },
+    "inventory" : [ {
+      "itemId" : "rusty_shortsword",
+      "qty" : 1
+    }, {
+      "itemId" : "lantern_draught",
+      "qty" : 1
+    }, {
+      "itemId" : "heartshard",
+      "qty" : 1
+    }, {
+      "itemId" : "woodcutter_hatchet",
+      "qty" : 1
+    } ],
+    "equipped" : "woodcutter_hatchet",
+    "flags" : {
+      "chest_ruins" : 1,
+      "dawn" : 1,
+      "storm_night" : 0
+    },
+    "reputation" : {
+      "CROWN" : 0,
+      "SYLVAN" : 0,
+      "ELDMERE" : 0,
+      "ASHEN" : 0
+    },
+    "affinity" : { },
+    "quests" : {
+      "q_shard_one" : "LOCKED",
+      "q_shard_three" : "LOCKED",
+      "q_strange_light" : "ACTIVE",
+      "q_warden_trial" : "AVAILABLE",
+      "q_wolf_hunt" : "AVAILABLE",
+      "q_tournament" : "AVAILABLE",
+      "q_crystal_edge" : "LOCKED",
+      "q_side_vault" : "AVAILABLE",
+      "q_shard_two" : "LOCKED",
+      "q_hidden_boss" : "LOCKED",
+      "q_blacksmith" : "AVAILABLE",
+      "q_woodcutter" : "AVAILABLE"
+    },
+    "history" : [ {
+      "nodeId" : "p01",
+      "choiceId" : 88
+    }, {
+      "nodeId" : "p02",
+      "choiceId" : 31
+    }, {
+      "nodeId" : "toward_morning",
+      "choiceId" : 33
+    } ],
+    "rngSeed" : 6697544664754814039,
+    "demoMode" : false,
+    "playSeconds" : 0,
+    "flaskCharges" : {
+      "lantern_draught" : 3
+    },
+    "lastLantern" : null,
+    "lostShards" : null,
+    "weaponUpgrades" : { },
+    "quickSlots" : [ "lantern_draught", null, null, null ]
+  },
+  "mode" : "BATTLE",
+  "battle" : {
+    "creepId" : "storm_rat",
+    "level" : 1,
+    "creepRef" : "eldmere_cottage_lane/meadow_creep_a",
+    "encounterId" : null,
+    "canFlee" : true,
+    "round" : 2,
+    "enemyHp" : 60,
+    "enemyGuarding" : false,
+    "enemyGuardedOnce" : false,
+    "enemyTelegraphs" : [ "rat_frenzy" ],
+    "enemyStatuses" : { },
+    "enemyImmunity" : { },
+    "playerGuarding" : true,
+    "playerStatuses" : { },
+    "playerImmunity" : { },
+    "text" : [ "You raise your guard.", "The Storm Rat bristles, sparks crawling over its fur!" ],
+    "hits" : [ ]
+  },
+  "offerReload" : false,
+  "endingSeconds" : 0,
+  "endingsFound" : 0,
+  "recentActions" : [ {
+    "key" : "0a60f1c5-0000-4000-8000-000000000001",
+    "requestHash" : "357b51722ea7b220c83b2532b1707cae2a380ccd7173073344b92b682af36ab9",
+    "runVersion" : 1
+  } ],
+  "cutscene" : null
+}
