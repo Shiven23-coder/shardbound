@@ -127,6 +127,14 @@ class ContentLoaderTest {
                 warnings().toString());
     }
 
+    /** The engine opens chests, lights Lanterns, counts deaths and records a boss's fall: those flags are in use (P-80). */
+    @Test
+    void flagsOnlyTheEngineSetsOrReadsAreNoFalseAlarms() {
+        new ContentLoader().load(REAL);
+        assertEquals(List.of("Content: Flag met_wardens is read but never set (check 6)",
+                "Content: Flag used_dark_power is read but never set (check 6)"), warnings());
+    }
+
     @Test
     void aStageThatFailsReportsItsErrorsWithoutItsWarnings() {
         ContentFiles broken = unknownSpeaker(marenSets(REAL, "never_read"));

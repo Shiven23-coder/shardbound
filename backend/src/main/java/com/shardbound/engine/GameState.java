@@ -49,6 +49,8 @@ public class GameState {
     public static final int QUICK_SLOTS = 4;
     /** Engine flag: the Glimmer Seeds planted, each one more charge in a flask (P-75, D15). */
     static final String SEEDS_PLANTED = "_glimmer_seeds";
+    /** The flag that counts this run's deaths, so dialogue can react (P-62). */
+    public static final String DEATHS = "deaths";
 
     private final String sessionId;
     private final int playerId;
