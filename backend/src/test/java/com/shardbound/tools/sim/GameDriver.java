@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * The buttons a player has. {@link RegionPlayer} decides only from the view each returns, so the same player can
- * drive the engine in memory or, later, the REST API. Positions are pixels, as the client sends them.
+ * drive the engine in memory or the server over HTTP. Positions are pixels, as the client sends them.
  */
 interface GameDriver {
 

@@ -1,0 +1,89 @@
+name: Balance
+
+# Every region with a route, every build and player at 5,000 seeds, and the playtest bot on the real server (P-81).
+# The backend job plays the targets alone at 1,000 seeds on every PR. This is a workflow of its own so that a red
+# balance night never drops out of the nightly's performance baseline (P-72). The seeds are fixed, so a result
+# changes only when the game or the tools do. A red night on main opens a balance-red issue; the next green one
+# closes it. It can be run by hand on a branch, and runs on a PR that changes this file.
+on:
+  schedule:
+    - cron: '45 22 * * *'   # 04:15 IST
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/balance.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: balance-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  regions:
+    name: Regions and playtest bot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Play every region
+        run: node scripts/tool.mjs sim.BalanceCli --seeds 5000 > /dev/null   # the report goes to the summary
+      - name: Play every region over HTTP
+        if: always()
+        working-directory: backend
+        env:
+          BOT_RUNS: '20'
+        run: ./mvnw -B -q verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=PlaytestBotIT
+      - name: Show the report
+        if: always()
+        run: cat reports/balance/*.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: balance-report
+          path: reports/balance/
+          retention-days: 90
+
+  # Nobody watches the night, so a red one files an issue, or adds to the open one (as nightly.yml does, P-70).
+  alert:
+    name: balance-red issue
+    needs: regions
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.regions.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESULT: ${{ needs.regions.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, update or close the balance-red issue
+        shell: bash
+        run: |
+          gh label create balance-red --color B60205 --description "A region misses its balance targets on main" 2>/dev/null || true
+          issue=$(gh issue list --label balance-red --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = success ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "The balance run is green again: $RUN_URL"
+            fi
+            exit 0
+          fi
+          body="The balance run failed on ${GITHUB_SHA::7}: $RUN_URL. Its summary shows which target was missed."
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --label balance-red --title "Balance is red on main" \
+              --body "$body This issue closes itself when a run is green again (P-81)."
+          fi
