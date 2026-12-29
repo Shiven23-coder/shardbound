@@ -2,16 +2,15 @@ package com.shardbound.content;
 
 import com.shardbound.exception.ContentValidationException;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
+import static com.shardbound.content.ContentEdits.REAL;
+import static com.shardbound.content.ContentEdits.withEdit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,18 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * build, so a malformed content change can never be merged.
  */
 class ContentSchemaTest {
-
-    private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final ContentFiles REAL = ContentFiles.fromDirectory(Path.of("../content"));
-
-    /** The real files with one file changed by {@code edit}. */
-    private static ContentFiles withEdit(String file, Consumer<ObjectNode> edit) {
-        ObjectNode root = (ObjectNode) JSON.readTree(REAL.text(file));
-        edit.accept(root);
-        Map<String, String> texts = new HashMap<>(REAL.all());
-        texts.put(file, JSON.writeValueAsString(root));
-        return ContentFiles.of(texts);
-    }
 
     private static List<String> problems(ContentFiles files) {
         return new ContentSchemaValidator().validate(files);
