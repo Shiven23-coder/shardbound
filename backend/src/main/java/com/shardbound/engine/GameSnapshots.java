@@ -135,8 +135,8 @@ final class GameSnapshots {
     }
 
     /**
-     * The ground walked, the foes met and the playtest counters (format 6, P-87). The map is only a record: an area or a cell the maps no
-     * longer have is left out, where anything else unknown refuses the save.
+     * The ground walked, the foes met and the playtest counters (format 6, P-87). The map is only a record: an
+     * area or a cell the maps no longer have is left out, where anything else unknown refuses the save.
      */
     private void restoreNavigation(GameState s, SaveSnapshot d) {
         d.explored().forEach((areaId, rows) -> {
