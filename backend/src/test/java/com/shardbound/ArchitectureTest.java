@@ -49,4 +49,12 @@ class ArchitectureTest {
                 .resideInAnyPackage("com.shardbound.web..", "com.shardbound.persistence..", "com.shardbound.config..");
         rule.check(classes);
     }
+
+    /** The content tools and the simulator read the game; the game never needs them (P-78, P-80). */
+    @Test
+    void theGameNeverDependsOnItsTools() {
+        ArchRule rule = noClasses().that().resideOutsideOfPackage("com.shardbound.tools..")
+                .should().dependOnClassesThat().resideInAPackage("com.shardbound.tools..");
+        rule.check(classes);
+    }
 }

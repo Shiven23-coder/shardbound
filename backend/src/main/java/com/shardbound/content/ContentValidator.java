@@ -7,7 +7,9 @@ import com.shardbound.content.ContentProblem.Stage;
 import com.shardbound.cutscene.Cutscene;
 import com.shardbound.cutscene.CutsceneValidator;
 import com.shardbound.dialogue.DialogueValidator;
+import com.shardbound.engine.GameState;
 import com.shardbound.world.AreaMap;
+import com.shardbound.world.Lantern;
 import com.shardbound.world.MapObject;
 import com.shardbound.world.MapValidator;
 import com.shardbound.world.ObjectType;
@@ -47,10 +49,14 @@ public final class ContentValidator {
 
     /** Dialogues: reachability, dead ends, references, flags and quests. */
     public List<ContentProblem> dialogues() {
-        Set<String> flagsSetByWorld = new HashSet<>(world.start().flags().keySet());
-        flagsSetByWorld.addAll(engineFlags());
-        DialogueValidator validator = new DialogueValidator(raw, flagsReadBy(world), flagsSetByWorld,
-                gateFlagsOf(world));
+        Set<String> flagsRead = flagsReadBy(world);
+        flagsRead.addAll(engineFlags());
+        flagsRead.addAll(litFlags());
+        flagsRead.add(GameState.DEATHS);
+        Set<String> flagsSet = new HashSet<>(world.start().flags().keySet());
+        flagsSet.addAll(engineFlags());
+        flagsSet.add(GameState.DEATHS);
+        DialogueValidator validator = new DialogueValidator(raw, flagsRead, flagsSet, gateFlagsOf(world));
         validator.validate();
         List<ContentProblem> problems = new ArrayList<>(
                 problems(Stage.DIALOGUE, Severity.ERROR, validator.errors()));
@@ -99,6 +105,12 @@ public final class ContentValidator {
             flags.add(boss.defeatFlag());
         }
         return flags;
+    }
+
+    /** A Lantern's kindling dialogue sets its flag; the engine reads it to know the Lantern is lit (P-61). */
+    private Set<String> litFlags() {
+        return world.areas().keySet().stream().flatMap(area -> world.lanternsIn(area).stream()).map(Lantern::litFlag)
+                .collect(Collectors.toSet());
     }
 
     private List<String> engineFlagsSetByDialogue() {
