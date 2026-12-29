@@ -1,0 +1,151 @@
+{
+  "currentNode": null,
+  "world": {
+    "area": "eldmere_cottage_lane",
+    "spawn": null,
+    "x": 344,
+    "y": 200,
+    "facing": "DOWN"
+  },
+  "hp": 100,
+  "fp": 30,
+  "gold": 15,
+  "shards": 0,
+  "level": 1,
+  "attributes": {
+    "ARCANE": 10,
+    "VIGOR": 10,
+    "DEXTERITY": 10,
+    "ENDURANCE": 10,
+    "STRENGTH": 10,
+    "MIND": 10
+  },
+  "skills": [
+    "rending_cut",
+    "crystal_pulse",
+    "ember"
+  ],
+  "loadout": [
+    "rending_cut",
+    "crystal_pulse",
+    "ember",
+    null
+  ],
+  "creeps": {
+    "levels": {
+      "eldmere_mill_road/field_creep_a": 2,
+      "eldmere_mill_road/field_creep_b": 3,
+      "eldmere_cottage_lane/meadow_creep_a": 1,
+      "eldmere_cottage_lane/meadow_creep_b": 1,
+      "eldmere_old_ruins/ruins_creep_a": 4,
+      "eldmere_old_ruins/ruins_creep_b": 4
+    },
+    "defeated": [],
+    "fled": {}
+  },
+  "inventory": [
+    {
+      "itemId": "rusty_shortsword",
+      "qty": 1
+    },
+    {
+      "itemId": "lantern_draught",
+      "qty": 1
+    },
+    {
+      "itemId": "heartshard",
+      "qty": 1
+    },
+    {
+      "itemId": "woodcutter_hatchet",
+      "qty": 1
+    },
+    {
+      "itemId": "cinder_grit",
+      "qty": 3
+    }
+  ],
+  "equipped": "woodcutter_hatchet",
+  "flags": {
+    "brann_taught_ember": 1,
+    "storm_night": 0,
+    "cache_crater": 1,
+    "dawn": 1,
+    "lantern_lit_junction": 1,
+    "chest_stream": 1,
+    "chest_square": 1,
+    "chest_ruins": 1,
+    "brann_lesson": 1,
+    "_glimmer_seeds": 1
+  },
+  "reputation": {
+    "SYLVAN": 0,
+    "CROWN": 0,
+    "ASHEN": 0,
+    "ELDMERE": 0
+  },
+  "affinity": {
+    "corvin": 10
+  },
+  "quests": {
+    "q_crystal_edge": "LOCKED",
+    "q_tournament": "AVAILABLE",
+    "q_wolf_hunt": "AVAILABLE",
+    "q_warden_trial": "AVAILABLE",
+    "q_strange_light": "ACTIVE",
+    "q_shard_three": "LOCKED",
+    "q_shard_one": "LOCKED",
+    "q_woodcutter": "AVAILABLE",
+    "q_blacksmith": "AVAILABLE",
+    "q_hidden_boss": "LOCKED",
+    "q_shard_two": "LOCKED",
+    "q_side_vault": "AVAILABLE"
+  },
+  "history": [
+    {
+      "nodeId": "p01",
+      "choiceId": 87
+    },
+    {
+      "nodeId": "p02",
+      "choiceId": 31
+    },
+    {
+      "nodeId": "toward_morning",
+      "choiceId": 33
+    },
+    {
+      "nodeId": "brann_ember",
+      "choiceId": 20
+    },
+    {
+      "nodeId": "brann_lesson",
+      "choiceId": 15
+    },
+    {
+      "nodeId": "brann_lesson_done",
+      "choiceId": 19
+    },
+    {
+      "nodeId": "junction_kindle",
+      "choiceId": 42
+    }
+  ],
+  "rngSeed": -3748376152489897964,
+  "demoMode": false,
+  "playSeconds": 0,
+  "flaskCharges": {
+    "lantern_draught": 4
+  },
+  "lastLantern": "junction",
+  "lostShards": null,
+  "weaponUpgrades": {
+    "woodcutter_hatchet": 1
+  },
+  "quickSlots": [
+    null,
+    "lantern_draught",
+    null,
+    null
+  ]
+}

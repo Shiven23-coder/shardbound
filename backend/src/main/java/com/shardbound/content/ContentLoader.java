@@ -1,6 +1,7 @@
 package com.shardbound.content;
 
 import com.shardbound.battle.BattleContent;
+import com.shardbound.progression.GearRules;
 import com.shardbound.progression.ProgressionRules;
 import com.shardbound.dialogue.DialogueValidator;
 import com.shardbound.exception.ContentValidationException;
@@ -39,6 +40,9 @@ public class ContentLoader {
 
     private static final Logger LOG = LoggerFactory.getLogger(ContentLoader.class);
 
+    /** Item types that stack in one slot (as {@code Item.isStackable} says once built). */
+    private static final Set<String> STACKING_TYPES = Set.of("CONSUMABLE", "MATERIAL");
+
     private final ContentSchemaValidator schemaValidator = new ContentSchemaValidator();
 
     public GameContent load(ContentFiles files) {
@@ -53,6 +57,7 @@ public class ContentLoader {
         BattleContentReader battleReader = new BattleContentReader(files);
         BattleContent battle = battleReader.readBattle();
         ProgressionRules progression = battleReader.readProgression();
+        GearRules gear = battleReader.readGear();
 
         Set<String> chestFlags = MapValidator.chestFlags(world);
         Set<String> defeatFlags = battle.bosses().values().stream().map(BossTemplate::defeatFlag)
@@ -72,7 +77,7 @@ public class ContentLoader {
         Set<String> dialogueIds = raw.dialogues().stream().map(RawContent.DialogueDef::id).collect(Collectors.toSet());
         Set<String> npcIds = raw.npcs().stream().map(RawContent.NpcDef::id).collect(Collectors.toSet());
         Map<String, Boolean> itemsStack = raw.items().stream()
-                .collect(Collectors.toMap(RawContent.ItemDef::id, i -> "CONSUMABLE".equals(i.type())));
+                .collect(Collectors.toMap(RawContent.ItemDef::id, i -> STACKING_TYPES.contains(i.type())));
         List<String> mapErrors = new ArrayList<>(
                 new MapValidator(world, dialogueIds, npcIds, battle.creeps().keySet(), itemsStack,
                         battle.bosses().keySet()).validate());
@@ -82,7 +87,8 @@ public class ContentLoader {
         }
 
         List<CutsceneReader.RawCutscene> rawCutscenes = new CutsceneReader().read(files);
-        GameContent content = new ContentAssembler().assemble(raw, world, rules, battle, progression, rawCutscenes);
+        GameContent content = new ContentAssembler().assemble(raw, world, rules, battle, progression, gear,
+                rawCutscenes);
         List<String> cutsceneErrors = new ArrayList<>(
                 new CutsceneValidator(world, npcIds, battle.bosses().keySet()).validate(content.cutscenes()));
         for (BossTemplate boss : battle.bosses().values()) {

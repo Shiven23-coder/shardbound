@@ -244,21 +244,25 @@ Grade coefficients: **S 1.5 · A 1.2 · B 0.9 · C 0.6 · D 0.35 · E 0.15 · �
 AR = base · tierMult · (1 + 0.08u)  +  Σ_{a ∈ Str,Dex,Arc} base · grade(a) · (1 + 0.03u) · sat(attr_a)
 ```
 
-**Upgrades** happen at Smith NPCs (Brann in Eldmere, the Royal Armourer in Valdren), one step at a time, as one transaction:
+**Upgrades** happen at Smith NPCs (Brann in Eldmere, the Royal Armourer in Valdren), one step at a time, as one transaction, after a confirmation (P-73). Costs are data (`balance.json` `smith`):
 
-| Step | Shards `150·(u+1)²` | Materials |
+| Step | Shards `100·(u+1)²` | Material |
 |---|---|---|
-| +0→+1 … +2→+3 | 150 · 600 · 1 350 | Shard Dust × 2(u+1) |
-| +3→+4 … +5→+6 | 2 400 · 3 750 · 5 400 | Shard Fragment × (u−1) |
-| +6→+7 … +8→+9 | 7 350 · 9 600 · 12 150 | Shard Crystal × (u−4) |
-| +9→+10 | 15 000 | Heartstone × 1 (side content only) |
+| +0→+1 … +2→+3 | 100 · 400 · 900 | Cinder Grit × 2 · 4 · 6 |
+| +3→+4 … +5→+6 | 1 600 · 2 500 · 3 600 | Emberglass × 2 · 3 · 4 |
+| +6→+7 … +8→+9 | 4 900 · 6 400 · 8 100 | Duskiron × 2 · 3 · 4 |
+| +9→+10 | 10 000 | Lantern Core × 1 (side content only) |
+
+- Smiths have no cap; the materials a region hands out are the gate (Eldmere: Cinder Grit, so +3 at most).
+- **Brann's lesson:** the first time the player brings enough Grit for a +0 weapon, he offers its first step for the Grit alone, once per run; declined, he offers it again at every talk until it is taken.
+- The level belongs to the weapon and shows as "+N" after its name, in the text colour; tiers never change.
 
 **Skills.** There are 4 equippable slots (loadout changed at a Lantern). Each skill has `element, power, fpCost, statusChance, status, scaling (WEAPON | MIND | ARCANE), target (ONE | ALL), telegraph=false`.
 - Weapon arts use AR; spells use SPm or SPa.
 - Skills are learned from quests, chests and levels (`skills.json` `unlock`).
 - FP persists between battles; it refills at Lanterns and from Azure Tonics.
 
-**BAG.** Holds Lantern Draughts (3 charges, +1 per Glimmer Seed up to 8; heal 45 % max HP; refilled at Lanterns), consumables and status cures. Quick slots 1–4 bind BAG items, usable in battle and in the world.
+**BAG.** Holds Lantern Draughts (3 charges, +1 per Glimmer Seed up to 8; heal 45 % max HP; refilled at Lanterns), consumables and status cures. A Glimmer Seed is planted by itself at the next rest (P-75). Quick slots 1–4 hold a flask or a consumable each (P-74): a strip in the world, used with a tap or keys 1–4 in free roam; in battle the BAG page lists them first, with no strip. An item that would do nothing (a heal at full HP, FP at full FP) is refused and spends nothing, not even the turn.
 
 ### 4.7 Battle
 **V4 (P-54, P-57):** battles are 1 v 1. Creeps pick weighted moves (`creeps.json`) by AI strategy (`AGGRESSIVE`, `DEFENSIVE`, `AFFLICTER`); a creep move's raw damage is `atk × power`, and creeps crit at 5 %. Telegraphed heavy moves arrive with creeps in V4 (not only bosses). Turn order is rebuilt each round from current speed. **Guard goes first (V7, P-69):** whoever guards (player, creep or boss) raises it before anyone acts, and it lasts to the end of that round, so it blunts the hit that comes the same round; a creep decides its action as the round begins so its Guard can go first. Flasks, skills, attacks and Flee keep speed order. Round text auto-advances, a tap or E skips the round, holding E fast-forwards, and a Battle text speed setting (Slow/Normal/Fast/Instant, default Fast) sets the pace. Until V5 (P-55): attributes are fixed at 10, victories give held Shards and refill FP, HP does not regenerate, the starting bag holds 3 healing draughts, and defeat by a creep wakes the player at the region's `respawn` point with Shards kept and creeps reset.
@@ -282,13 +286,13 @@ Defence is now a **ratio** (100 / (100 + DEF)) instead of v1's subtraction, so i
 
 **Bosses** (`content/bosses.json`):
 - 2 phases. Phase 2 starts at `hpPct ≤ phase2At` (default 50 %). It plays a transition line, can switch move table, family/element and speed, and is Stun-immune for 1 turn.
-- Moves are weighted (`weight`), chosen with the run's seeded RNG. A **telegraphed** move announces itself one boss turn earlier ("The Hollow King raises the bone crown…"), shown in the text box, and is executed on the boss's next turn. Guard reduces it to ×0.25. Each phase has a cadence: every n-th of the boss's moves is its telegraph, which takes two turns (announced, then landed), so it is announced every (n + 1)-th round and the boss strikes ordinary blows in between (P-67).
+- Moves are weighted (`weight`), chosen with the run's seeded RNG. A **telegraphed** move announces itself one boss turn earlier ("The Hollow King raises the bone crown…"), shown in the text box, and is executed on the boss's next turn. Guard reduces it to ×0.25. Each phase has a cadence: every n-th of the boss's moves is its telegraph, which takes two turns (announced, then landed), so it is announced every (n + 1)-th round and the boss strikes ordinary blows in between (P-67). The cadence is a balance lever of its own: more ordinary blows between telegraphs hold back strong weapons without punishing weak ones the way HP does (P-73).
 - While a telegraph is pending the battle teaches the answer (P-67): a warning from content ("⚠ Cinderfall next turn — Guard to brace") on one line, ATTACK and Guard in its amber, Guard's subtitle from content ("Brace — leaves it exposed"); the enemy glows and rises in a slow wind-up (a steady glow under reduce motion).
 - **Intro cutscene** plays on first entry. Skippable. Recorded in the run's seen-cutscenes set, so it is never replayed after a death.
 - **Boss bar** just above the battle text, at its right edge so it never covers the player's sprite (at the top of the deck in portrait): name, phase marker, long HP bar with a phase-2 tick mark, statuses and the telegraph warning. A boss has no enemy info box; the player's box takes its top-left place (P-67).
 - **"FOE VANQUISHED"** banner on victory, then the Shards reward and loot.
 - Boss defeat is recorded in the run's defeated-bosses set and is permanent.
-- **The Ashen Herald (V7, P-67):** level 5, base HP 132, ATK 15, DEF 8, SPD 7; Cinderfall (×1.6) every 3rd move, Pyre Descent (×1.9) every 2nd in phase 2. The phase is derived from HP; Flee is disabled; a guarded telegraph leaves the Herald **Exposed** (DEF −50 %) for 2 turns, and its line reads "The Herald staggers — EXPOSED!". Phase 2 escalates: an ember flash and a short shake (one soft flash under reduce motion), an ember glow and a hotter bar, and the boss track steps up.
+- **The Ashen Herald (V7, P-67):** level 5, base HP 132, ATK 15, DEF 8, SPD 7; Cinderfall (×1.6) every 3rd move, Pyre Descent (×1.9) every 3rd in phase 2 (every 2nd until V6b; P-73 has the numbers). The phase is derived from HP; Flee is disabled; a guarded telegraph leaves the Herald **Exposed** (DEF −50 %) for 2 turns, and its line reads "The Herald staggers — EXPOSED!". Phase 2 escalates: an ember flash and a short shake (one soft flash under reduce motion), an ember glow and a hotter bar, and the boss track steps up.
 
 Bosses on the critical path: Ashen Herald (Eldmere) · Thornmother (Whispering Wood) · Bone Warden, The Hollow King (Hollow Deep) · Ser Calder the Gilded (Valdren City) · Cinder Matriarch, Ashborn Wyrm (Ashen Wastes) · The Shard Sovereign (Crystal Spire). The optional elite **Dragonbone Revenant** (side content) is not counted among the 8.
 
@@ -561,7 +565,7 @@ There is no v1 → v2 conversion: v1 never ran in production, so no v1 saves exi
   - *Phone landscape:* the desktop layout plus translucent touch controls (about 40 % opacity idle, full while pressed).
   - On touch, quick slots sit behind the bag button; the boss bar sits above the battle text, or at the top of the deck in portrait (V7).
 - **Interaction marker (P-46):** the key or button for the device in use (E, gamepad A, a tap icon) floats above the nearest NPC or object in reach.
-- **Arrival (P-49):** the area title card first (about 2 s), then any opening dialogue, then the objective banner, then hints; never two at once.
+- **Arrival (P-49):** the area title card first (about 2 s), then any opening dialogue, then the objective banner, then hints; never two at once. Opening a panel (Bag, menu, Lantern, smith) dismisses the title card, and the objective and hints wait until it closes (P-74).
 - **Layout polish (P-47):** the portrait deck takes about 28–30 % of the height, with pill-shaped Bag and Menu; the area name is a title card when entering an area; desktop shows Bag and Menu as icon buttons with key hints (I, Esc); in landscape Bag and Menu are translucent until pressed.
 - **HUD (P-39):** a compact top-left cluster without a panel: level badge, thin HP bar, thinner energy bar. Phones: at most ~10 % of the height and ~35 % of the width, numbers only while a value changes or after a tap. Desktop: fixed maximum width, numbers always. After a few calm seconds at full HP it fades to ~35 % opacity, and returns on damage, energy use, level-up, low HP or a nearby enemy. Shards show bottom-right, briefly, on change. No HUD element covers the player or the area around them.
 - **Onboarding (P-41):** a Controls screen on the title screen and in the pause menu; contextual hints once per profile (movement at the start, interact at the first object in reach), skippable, with a setting to turn them off; button labels match the device (E, gamepad A, the tap icon).
@@ -656,8 +660,8 @@ The contract is `api/openapi.json`, generated by springdoc from the controllers 
 | POST | /api/dialogue/choose | `{choiceId}` → DialogueView or WorldView |
 | POST | /api/cutscene/skip | |
 | POST | /api/lantern/rest · /levelup/preview · /levelup · /travel · /loadout | |
-| POST | /api/smith/upgrade | `{itemId}` |
-| POST | /api/bag/use · /quickslot | |
+| POST | /api/smith/temper · /leave | `{itemId}`; one step, keyed, only in SMITH mode; `409 SMITH_REFUSED` with a `reason` (P-73) |
+| POST | /api/inventory/use · /quick-slots | `{itemId}` · `{slots: [id \| null × 4]}`, keyed, outside battle (P-74) |
 | GET | /api/map · /api/journal · /api/bestiary | |
 | GET/POST/DELETE | /api/saves… | slots 1–3 only at a Lantern |
 | GET | /api/leaderboard | verified, non-guest accounts only |
@@ -674,7 +678,7 @@ The contract is `api/openapi.json`, generated by springdoc from the controllers 
 | 401 | `NOT_AUTHENTICATED` |
 | 403 | `LOCKED_CHOICE`, `ORIGIN_REJECTED`, `CSRF_REJECTED` |
 | 404 | `SAVE_NOT_FOUND`, `RUN_NOT_FOUND` (the only code that makes the client drop its session, P-30), `PLAYER_NOT_FOUND` |
-| 409 | `ACTION_NOT_ALLOWED`, `RUN_CONFLICT`, `SAVE_INCOMPATIBLE`, `WORLD_EVENT_REJECTED` |
+| 409 | `ACTION_NOT_ALLOWED`, `RUN_CONFLICT`, `SAVE_INCOMPATIBLE`, `WORLD_EVENT_REJECTED`, `ENCOUNTER_REFUSED` (P-71), `SMITH_REFUSED` (P-73), `ITEM_REFUSED` (P-74) |
 | 423 | `ACCOUNT_LOCKED` (shown generically) |
 | 429 | `RATE_LIMITED` |
 
@@ -685,18 +689,18 @@ The contract is `api/openapi.json`, generated by springdoc from the controllers 
 `GET /api/game` and every action return a `SessionView`. The Java view records in `view/` are the source; the TypeScript below shows the shape of the types **generated** from `api/openapi.json` by openapi-typescript (`frontend/src/api/schema.gen.ts`, gitignored, regenerated by `npm run gen:api` before dev, build, typecheck and test). Components import aliases from `src/api/types.ts`; there are no hand-written view types.
 
 ```ts
-type Mode = "WORLD" | "BATTLE" | "DIALOGUE" | "CUTSCENE" | "LANTERN" | "ENDED";
+type Mode = "WORLD" | "BATTLE" | "DIALOGUE" | "CUTSCENE" | "LANTERN" | "SMITH" | "ENDED";
 interface SessionView { runId: string; mode: Mode; hud: HudView; toasts: ToastView[];
   world?: WorldView; battle?: BattleView; dialogue?: DialogueView; cutscene?: CutsceneView;
-  lantern?: LanternView; ending?: EndingView; }
+  lantern?: LanternView; smith?: SmithView; ending?: EndingView; }
 interface HudView { hp: number; maxHp: number; fp: number; maxFp: number; level: number; shards: number;
-  quickSlots: (QuickSlot | null)[]; bossBar?: { name: string; hp: number; maxHp: number; phase: 1 | 2 } }
+  quickSlots: QuickSlotView[]; bossBar?: { name: string; hp: number; maxHp: number; phase: 1 | 2 } }
 interface WorldView { areaId: string; regionId: string; mapKey: string;
   player: { x: number; y: number; facing: Dir };            // last validated position, pixels
   creeps: { id: string; template: string; sprite: string; level: number; x: number; y: number; aggro: number }[];
   npcs: { id: string; sprite: string; x: number; y: number; marker?: "QUEST" | "SMITH" }[];
   lanterns: { id: string; x: number; y: number; lit: boolean }[]; lostShards?: { x: number; y: number; amount: number };
-  chests: { id: string; x: number; y: number; open: boolean }[];   // contents never sent before opening (P-65)
+  chests: { id: string; x: number; y: number; open: boolean; cache: boolean }[];   // contents never sent before opening (P-65); a cache is a glint on the ground (P-75)
   markers: { x: number; y: number; questId: string }[]; nextHopExit?: string; preloadRegion?: string; }
 interface BattleView { enemy: Fighter; player: Fighter; text: string[]; telegraph?: string;
   menu: { canFlee: boolean; skills: SkillView[]; bag: BagItemView[] }; lastHits: HitView[];
@@ -707,7 +711,7 @@ interface DialogueView { speaker: string; portrait: string; mood: Mood; text: st
   choices: { id: number; label: string; locked: boolean; lockReason?: string }[] }
 interface ToastView { kind: string; text: string; tier?: Tier; subject?: string; upgrade: boolean }  // LOOT: the find, its tier, and whether the server rates it above the equipped weapon (P-65)
 interface WeaponView { id: string; name: string; tier: Tier; description: string; base: number; attack: number;
-  critPct: number; str?: Grade; dex?: Grade; arc?: Grade }   // attack and crit as the server computes them for this player (P-65); HudView.weapon and Bag items carry one
+  critPct: number; str?: Grade; dex?: Grade; arc?: Grade; upgrade: number }   // +N (P-73); attack and crit as the server computes them for this player (P-65); HudView.weapon and Bag items carry one
 ```
 **Built in V3** (the rest arrives with its phase): `SessionView { sessionId, mode: WORLD | DIALOGUE | COMBAT | ENDED, world, dialogue?, combat? (v1 fight until V4), ending?, hud, inventory, quests, reputation, affinity, journal, toasts, offerReload }`; `WorldView { areaId, areaName, regionId, mapKey, lightState, player {x, y, facing}, npcs [{id, npcId, x, y}], hiddenObjects [] }`, where `lightState` names a lighting state of the region in `content/art/grades.json` and `hiddenObjects` lists the map objects absent for this game (by `showIf`/`hideIf`, or a once-only trigger that fired); `DialogueView { nodeId, title, speaker?, text, choices }`, whose portrait comes from the art manifest by `speaker`. The client talks to Phaser through a typed bridge (`src/world/bridge.ts`).
 
@@ -723,7 +727,7 @@ All content is JSON (plus Tiled `.tmj` maps) under `content/`, packaged into the
 - **Art manifest** `content/art/manifest.json` (P-34): logical sprite keys (`npc.maren`, `creep.<template>`, `portrait.<npc>.<mood>`, tile roles such as `tiles.village.ground`) map to atlas frames. Content and code only ever name keys, so swapping art is a manifest change. Schema-validated like every content file.
 - **Maps** `content/maps/<area>.tmj` (Tiled JSON, 16×16 tiles, one tileset family, P-29). The same files are loaded by the server and copied into the frontend build (hashed, CDN-cached, precached by the PWA); there is no map endpoint, and CI checks the two copies match (P-35):
   - tile layers as listed below; only `collision` matters to the server (any non-empty tile blocks);
-  - an object layer `objects` with types `spawn_point{main?}` (the object's name is its id), `exit{toArea,toSpawn}`, `creep_spawn{template,levelMin,levelMax,aggroRadius,patrol?,showIf?,once?}`, `npc{npcId,dialogue,showIf?}`, `interact{dialogue}` (signs and objects such as the crater crystal), `lantern{lanternId}`, `smith{npcId}`, `chest{item,qty,flag,fallbackLevel?|fallbackItem?,fallbackQty?}` (P-65: the flag is the opened state; a non-stackable item needs a fallback, granted when it is already owned), `trigger{dialogue?,cutscene?,setFlag?,once}`, `effect{effect}` (cosmetic particles such as steam; client only), `prop{sprite}` (a sprite drawn by the client, `<tileset>:<tile id>`, for things that can disappear, such as the Heartshard), `building` (a building's footprint, P-43) and `obstacle{dialogue, opensIn?}` (P-45: what closes a path, blocking its rectangle while active; its tiles are in the `obstacles` layer). `showIf`/`hideIf` name a flag and apply to every object type; the server lists the absent ones in `WorldView.hiddenObjects`. A closed way is always an obstacle in the world; an exit only leads to a built area.
+  - an object layer `objects` with types `spawn_point{main?}` (the object's name is its id), `exit{toArea,toSpawn}`, `creep_spawn{template,levelMin,levelMax,aggroRadius,patrol?,showIf?,once?}`, `npc{npcId,dialogue,showIf?}`, `interact{dialogue}` (signs and objects such as the crater crystal), `lantern{lanternId}`, `smith{npcId}`, `chest{item,qty,flag,look?: cache,fallbackLevel?|fallbackItem?,fallbackQty?}` (P-75: a cache is a glint on the ground that does not block; P-65: the flag is the opened state; a non-stackable item needs a fallback, granted when it is already owned), `trigger{dialogue?,cutscene?,setFlag?,once}`, `effect{effect}` (cosmetic particles such as steam; client only), `prop{sprite}` (a sprite drawn by the client, `<tileset>:<tile id>`, for things that can disappear, such as the Heartshard), `building` (a building's footprint, P-43) and `obstacle{dialogue, opensIn?}` (P-45: what closes a path, blocking its rectangle while active; its tiles are in the `obstacles` layer). `showIf`/`hideIf` name a flag and apply to every object type; the server lists the absent ones in `WorldView.hiddenObjects`. A closed way is always an obstacle in the world; an exit only leads to a built area.
   - Maps are loaded and validated at startup (no database). `MapValidator` checks the structure, that every referenced id exists, that every `spawn_point`, exit, Lantern, NPC, trigger and obstacle is reachable by BFS from the area's main spawn (with every obstacle open), and that every building footprint is blocked in the `collision` layer. Every flag an obstacle or edge gate reads must be set somewhere in the content.
   - Layers, bottom to top: `ground`, `shadows` (soft drop shadows), `decor` (trunks, walls, props), `obstacles` (drawn only while their obstacle is active), the actors (drawn by the game, each with a drop shadow), `above` (canopies, roof edges: always drawn over the player), `collision` (hidden). Object types also include `light{radius,color,intensity}` and `reserved{for: lantern|creep|chest|secret}` (space kept for later phases; ignored at runtime).
 - **Map rules (level design), for every map:**
@@ -742,7 +746,7 @@ All content is JSON (plus Tiled `.tmj` maps) under `content/`, packaged into the
 - **skills.json:** `{id,name,element,power,fpCost,scaling,target,status?,statusChance?,unlock}`.
 - **dialogue/<id>.json:** `{id,npc?,start,entries?[{node,conditions[]}],nodes[{id,type?: TEXT|COMBAT|RESOLVER|ENDING,title,speaker?,text,encounter?,win?,lose?,flee?,choices[{label,to|end,conditions[],effects[],hiddenWhenLocked?}]}]}` (v1 condition/effect shape, `grp` OR-groups). A dialogue opens on its first entry whose conditions hold, else `start`; a choice goes `to` a node (in any dialogue) or `end`s the dialogue and returns to the world (P-37). Portrait moods arrive with the V7 portraits.
 - **cutscenes/<id>.json:** `{id,skippable:true,steps[{say|move|camera|music|wait|fade}]}`.
-- **balance.json:** every constant from §4 (curves as point lists, formulas' coefficients, flee, status values, step and turn times, speed-check tolerance and slack, budget targets).
+- **balance.json:** every constant from §4 (the smith's costs and materials, the flask's most charges, curves as point lists, formulas' coefficients, flee, status values, step and turn times, speed-check tolerance and slack, budget targets).
 
 ---
 
@@ -807,14 +811,14 @@ The harsher case (dying mid-region with a full purse, or under-levelled) is cove
 
 Targets per region, measured by the balance runner (and from V10a by the simulator and the playtest bot). Creep deaths count every creep battle lost on the way; boss attempts count the tries until the boss falls.
 
-| Region | Creep deaths per run | Boss first-attempt win | Boss attempts per run |
-|---|---|---|---|
-| Eldmere | ~0.1 | 70–85 % (guarding); ~35–50 % never guarding | ~1.2–1.4 |
-| Whispering Wood | ~0.2 | 65–80 % | ~1.3–1.5 |
-| Hollow Deep | ~0.3 | 60–75 % | ~1.4–1.7 |
-| Valdren City | ~0.3 | 60–75 % | ~1.4–1.7 |
-| Ashen Wastes | ~0.4 | 55–70 % | ~1.5–1.9 |
-| Crystal Spire | ~0.4 | 50–65 % | ~1.6–2.0 |
+| Region | Expected weapon: creeps → boss (P-73) | Creep deaths per run | Boss first-attempt win | Boss attempts per run |
+|---|---|---|---|---|
+| Eldmere | +0 → +1 | ~0.1 | 70–85 % (guarding); ~35–50 % never guarding | ~1.2–1.4 |
+| Whispering Wood | +2 → +3 | ~0.2 | 65–80 % | ~1.3–1.5 |
+| Hollow Deep | set with the region | ~0.3 | 60–75 % | ~1.4–1.7 |
+| Valdren City | set with the region | ~0.3 | 60–75 % | ~1.4–1.7 |
+| Ashen Wastes | set with the region | ~0.4 | 55–70 % | ~1.5–1.9 |
+| Crystal Spire | set with the region | ~0.4 | 50–65 % | ~1.6–2.0 |
 
 **Measured in V6a (P-65):** with the Woodcutter's Hatchet from the ruins chest the route still ends at level 4 (creep fights at a median of 3–5 turns); the ×1.8 stand-in is won 99 %, and the 70–85 % band returns at **HP ×2.8** (81 %), V7's new starting point. The secret Hunter's Longbow (base 26) wins 87 % at ×2.8.
 
@@ -828,6 +832,32 @@ Targets per region, measured by the balance runner (and from V10a by the simulat
 | Rusty Shortsword only, guarding | 33 % | 2.62 | 17 · 3 |
 
 Creep deaths per run: 0.00 (hatchet), 0.06 (rusty), below the ~0.1 target because the bot never misplays (PLAYTEST 1 checks it). Creep fights: median 3 turns (the Barrow Skull 5).
+
+**Measured in V6b (P-73)**, tuned for +1, which Brann's free lesson gives on the main path. Six creeps have more HP, the Herald telegraphs every 3rd move in phase 2 too (it was every 2nd), and nothing else about it changed. Same seeds, policies and level.
+
+Why the cadence and not HP (first-attempt wins; bold misses its target):
+
+| Phase 2 cadence · base HP | +1 guarding (70–85 %) | +1 never (35–50 %) | +0 never (≥ 30 %) | Longbow +3 (≤ 95 %) |
+|---|---|---|---|---|
+| Every 2nd · 132 (V7) | 82 % | **53 %** | 45 % | **98 %** |
+| Every 2nd · 138 | 82 % | 50 % | **24 %** | **98 %** |
+| Every 2nd · 143 | 80 % | 41 % | **17 %** | **96 %** |
+| Every 2nd · 148 | 78 % | **26 %** | **12 %** | 91 % |
+| **Every 3rd · 132 (chosen)** | 78 % | 38 % | 33 % | 90 % |
+
+All four, and the longbow at +1 (≤ 90 %), hold with the new cadence from HP 126 to 134. The result in full:
+
+| Route | First-attempt wins | Attempts per run | First fight: median turns · draughts |
+|---|---|---|---|
+| Hatchet +1, Vig/Str, guarding | 78 % | 1.28 | 11 · 2 |
+| Hatchet +1, Vig/Str, never guarding | 38 % | 2.49 | 7 · 1 |
+| Hatchet +0 (lesson declined), guarding | 74 % | 1.34 | 11 · 2 |
+| Hatchet +0, never guarding | 33 % | 2.80 | 8 · 1 |
+| Longbow +1, Dex, guarding | 86 % | 1.16 | 9 · 1 |
+| Longbow +3, Dex, four draughts, guarding | 90 % | 1.11 | 9 · 1 |
+| Rusty Shortsword +1 only, guarding | 39 % | 2.46 | 16 · 3 |
+
+Creep fights: median 4 turns over the route (Mire Slime 3, Barrow Skull 5, the rest 4). Creep deaths per run: 0.03 at +1, 0.04 at +0.
 
 ---
 
@@ -852,7 +882,7 @@ Creep deaths per run: 0.00 (hatchet), 0.06 (rusty), below the ~0.1 target becaus
 | **V5** | Progression | Shards, Lanterns (rest, respawn, autosave), attributes and curves, level-up with preview, Lost Shards; first level-up after fight 3. The Lantern Draught flask; Eldmere's six creeps (P-64) with expected level 4 before the boss; Osric the Lamplighter |
 | **V6a** | Gear slice | Chests `chest{item,qty,flag}` opened through the keyed interact, never empty (a duplicate unique item gives its fallback), never lost to a full bag (P-65); the Woodcutter's Hatchet on the main path (Old Ruins, from dawn) and the Hunter's Longbow in Cottage Lane's secret clearing with its optional tells; weapon cards with server AR, grades, crit and colours for every tier; Compare and Equip in the Bag (keyboard, gamepad, touch; three layouts); `EldmereProgressionTest` with the hatchet (creep fights 3–6 turns; stand-in rate reported for V7) |
 | **V7** | Eldmere boss | Ashen Herald: phases, telegraphs, Guard, skippable intro, FOE VANQUISHED, boss bar; tuned for the main-path weapon (P-65). After victory an epilogue, then free roam with the post-boss state saved; the west road opens to an in-world stop until WW (P-66) |
-| **V6b** | Gear II | Smith upgrades +0..+10, scaling, materials, bag + quick slots, the remaining chests (P-65) |
+| **V6b** | Gear II | Brann tempers weapons +0..+10 with Shards and materials, after a confirmation, all or nothing (P-73); his free first lesson on the main path; quick slots in the world, first on the BAG page in battle (P-74); the Square and stream chests, two caches, the Glimmer Seed (P-75); save format 5 with a 0.5.0 fixture; creep fights at a median of 3–6 turns and the Herald inside §10.3's bands at +1 |
 | **V10a** | Content tools | Playtest bot over REST, per-region balance simulator (every boss ≥ 40 % at target − 2, §10.2), content tooling; Eldmere checked with them (P-66) |
 | **S1** | Private staging | Container image; hosting (backend Mumbai/Singapore, frontend CDN proxying `/api`); managed Postgres with PITR or daily backups and a **tested restore**; Sentry (frontend + backend), JSON logs, Actuator health and metrics; **password-protected**; preview deployments per PR; content-id guard in CI: no id removed or renamed without a `SaveUpgrade` (P-28, P-66) |
 | **PLAYTEST 1** | Eldmere, private | Invited players on staging play Eldmere start → Ashen Herald on phone and desktop; in-game feedback button; Sentry clean; feedback triaged into issues (P-66) |

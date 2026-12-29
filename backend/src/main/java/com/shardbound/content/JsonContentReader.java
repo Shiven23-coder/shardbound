@@ -27,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Reads world.json and the dialogue files (dialogue/*.json) into a {@link RawContent}.
@@ -212,6 +213,9 @@ public class JsonContentReader {
         }
     }
 
+    /** Effects that name nothing: the NPC speaking and the weapon in hand are enough (P-73). */
+    private static final Set<String> KEYLESS_EFFECTS = Set.of("OPEN_SMITH", "TEMPER_LESSON");
+
     /** Conditions; a QUEST value is written as a status NAME and stored as its ordinal (D13). */
     private List<RuleDef> readConditions(JsonNode owner, String where) {
         List<RuleDef> result = new ArrayList<>();
@@ -226,7 +230,9 @@ public class JsonContentReader {
     private List<RuleDef> readEffects(JsonNode owner) {
         List<RuleDef> result = new ArrayList<>();
         for (JsonNode n : array(owner, "effects")) {
-            result.add(new RuleDef(text(n, "type"), text(n, "key"), null, optInt(n, "value", 0), 0));
+            String type = text(n, "type");
+            String key = KEYLESS_EFFECTS.contains(type) ? null : text(n, "key");
+            result.add(new RuleDef(type, key, null, optInt(n, "value", 0), 0));
         }
         return result;
     }

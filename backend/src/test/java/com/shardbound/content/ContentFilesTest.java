@@ -34,7 +34,7 @@ class ContentFilesTest {
         WorldReader world = new WorldReader(files);
         BattleContentReader battle = new BattleContentReader(files);
         content = new ContentAssembler().assemble(raw, world.readWorld(), world.readRules(), battle.readBattle(),
-                battle.readProgression());
+                battle.readProgression(), battle.readGear());
     }
 
     @Test

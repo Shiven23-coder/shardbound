@@ -15,6 +15,7 @@ import com.shardbound.web.Requests.InteractRequest;
 import com.shardbound.web.Requests.RecoverRequest;
 import com.shardbound.web.Requests.ItemRequest;
 import com.shardbound.web.Requests.NewGameRequest;
+import com.shardbound.web.Requests.QuickSlotsRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -137,5 +138,14 @@ public class GameController {
                            @Parameter(name = IdempotencyKeys.HEADER, in = ParameterIn.HEADER, required = true, description = "A new UUID per action (P-56)") @RequestHeader(name = IdempotencyKeys.HEADER, required = false) @Nullable String key) {
         return engine.once(state, IdempotencyKeys.of("inventory/use", key, body),
                 () -> engine.use(state, body.itemId()));
+    }
+
+    @PostMapping("/inventory/quick-slots")
+    @Operation(operationId = "setQuickSlots", summary = "Bind the four quick slots outside battle (P-74)")
+    @SecurityRequirement(name = OpenApiConfig.SESSION_SCHEME)
+    public SessionView quickSlots(@CurrentGame GameState state, @Valid @RequestBody QuickSlotsRequest body,
+                                  @Parameter(name = IdempotencyKeys.HEADER, in = ParameterIn.HEADER, required = true, description = "A new UUID per action (P-56)") @RequestHeader(name = IdempotencyKeys.HEADER, required = false) @Nullable String key) {
+        return engine.once(state, IdempotencyKeys.of("inventory/quick-slots", key, body),
+                () -> engine.setQuickSlots(state, body.slots()));
     }
 }

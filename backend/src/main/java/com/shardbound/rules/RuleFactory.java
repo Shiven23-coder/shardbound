@@ -7,6 +7,7 @@ import com.shardbound.exception.ContentValidationException;
 import com.shardbound.item.Item;
 import com.shardbound.model.Faction;
 import com.shardbound.model.Npc;
+import com.shardbound.progression.SmithRules;
 import com.shardbound.quest.Quest;
 import com.shardbound.quest.QuestManager;
 import com.shardbound.quest.QuestStatus;
@@ -29,10 +30,13 @@ public class RuleFactory {
     private final QuestManager questManager;
     private final RawContent.AffinityCues cues;
     private final Map<String, Skill> skills;
+    private final SmithRules smith;
 
     public RuleFactory(Map<String, Item> items, Map<String, Npc> npcs, Map<String, Quest> quests,
-                       QuestManager questManager, RawContent.AffinityCues cues, Map<String, Skill> skills) {
+                       QuestManager questManager, RawContent.AffinityCues cues, Map<String, Skill> skills,
+                       SmithRules smith) {
         this.skills = skills;
+        this.smith = smith;
         this.items = items;
         this.npcs = npcs;
         this.quests = quests;
@@ -90,6 +94,8 @@ public class RuleFactory {
             case "GOLD" -> new GoldEffect(value);
             case "SHARDS" -> new ShardsEffect(value);
             case "LEARN_SKILL" -> new LearnSkillEffect(learnable(key));
+            case "OPEN_SMITH" -> new OpenSmithEffect();
+            case "TEMPER_LESSON" -> new TemperLessonEffect(smith);
             default -> throw new ContentValidationException("Unknown effect type: " + row.type());
         };
     }
@@ -134,7 +140,7 @@ public class RuleFactory {
 
     private static String stat(String key) {
         if (!StatCondition.STATS.contains(key)) {
-            throw new ContentValidationException("Unknown stat '" + key + "' (allowed: level, gold, hp)");
+            throw new ContentValidationException("Unknown stat '" + key + "' (allowed: level, gold, hp, weapon_upgrade)");
         }
         return key;
     }

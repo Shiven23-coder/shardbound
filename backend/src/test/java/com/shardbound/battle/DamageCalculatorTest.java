@@ -17,7 +17,7 @@ class DamageCalculatorTest {
     private final Weapon rusty = (Weapon) TestEngines.content().items().get("rusty_shortsword");
 
     private PlayerFighter player() {
-        return new PlayerFighter(Stats.starting(TestEngines.content().progression(), 0), rusty);
+        return new PlayerFighter(Stats.starting(TestEngines.content().progression(), 0), rusty, 0);
     }
 
     private CreepFighter creep(String id, int level) {

@@ -1,6 +1,12 @@
 package com.shardbound.engine;
 
 import java.util.HashSet;
+import com.shardbound.exception.SmithRefusal;
+import com.shardbound.exception.SmithRefusedException;
+import com.shardbound.item.ItemStack;
+import com.shardbound.progression.FlaskRules;
+import com.shardbound.progression.SmithRules;
+import com.shardbound.rules.Tempering;
 import com.shardbound.world.Chest;
 import com.shardbound.world.Lantern;
 import com.shardbound.view.LevelPreviewView;
@@ -36,6 +42,9 @@ import com.shardbound.event.GameEvent;
 import com.shardbound.exception.ActionNotAllowedException;
 import com.shardbound.exception.EncounterRefusal;
 import com.shardbound.exception.EncounterRefusedException;
+import com.shardbound.exception.ItemRefusal;
+import com.shardbound.exception.ItemRefusedException;
+import com.shardbound.rules.ItemUse;
 import com.shardbound.exception.InvalidChoiceException;
 import com.shardbound.exception.LockedChoiceException;
 import com.shardbound.exception.SaveNotFoundException;
@@ -197,6 +206,7 @@ public class GameEngine {
         s.moveTo(position, clock.millis());
         kit.skills().forEach(s::learnSkill);
         s.refillFlasks();
+        s.setQuickSlots(kit.bag().keySet().stream().filter(id -> inventory.get(id) instanceof Flask).limit(1).toList());
         s.creeps().respawn(world, s.rng());
         content.questManager().initialStates(s);
         start.flags().forEach(s::setFlag);
@@ -520,14 +530,20 @@ public class GameEngine {
             }
             s.historyStack().push(new Step(s.currentNode(), choiceId));
             if (c.endsDialogue()) {
-                s.setCurrentNode(null);
-                s.setMode(Mode.WORLD);
-                s.moveTo(s.position(), clock.millis());     // walking time counts from here
+                if (s.mode() != Mode.SMITH) {               // OPEN_SMITH keeps the node: its speaker is the smith
+                    returnToWorld(s);
+                }
             } else {
                 enterNode(s, c.to());
             }
             return persistAndView(s);
         }
+    }
+
+    private void returnToWorld(GameState s) {
+        s.setCurrentNode(null);
+        s.setMode(Mode.WORLD);
+        s.moveTo(s.position(), clock.millis());             // walking time counts from here
     }
 
     /**
@@ -662,11 +678,12 @@ public class GameEngine {
     // =====================================================================
 
     /**
-     * Rest at a lit Lantern (P-61), one transaction: HP, FP and the Lantern
-     * Draught full; the creeps respawn with new levels; the Lantern becomes the
+     * Rest at a lit Lantern (P-61), one transaction: any Glimmer Seed planted
+     * (P-75); HP, FP and the Lantern Draught full; the creeps respawn with new levels; the Lantern becomes the
      * respawn point; slot 0 is written with the run; the Lantern menu opens.
      */
     private SessionView rest(GameState s, Lantern lantern) {
+        plantSeeds(s);
         s.stats().restoreAll();
         s.refillFlasks();
         s.creeps().respawn(world, s.rng());
@@ -679,16 +696,35 @@ public class GameEngine {
         return views.build(s);
     }
 
+    /** Plants the Glimmer Seeds carried (P-75): each adds a charge to the flask, up to the most it can hold. */
+    private void plantSeeds(GameState s) {
+        FlaskRules rules = content.gear().flask();
+        Flask flask = s.inventory().stacksView().stream().map(ItemStack::item).filter(Flask.class::isInstance)
+                .map(Flask.class::cast).findFirst().orElse(null);
+        if (flask == null) {
+            return;
+        }
+        int planted = Math.min(s.inventory().count(rules.seedItem()), rules.maxCharges() - s.maxCharges(flask));
+        if (planted <= 0) {
+            return;
+        }
+        s.inventory().remove(rules.seedItem(), planted);
+        s.setFlag(GameState.SEEDS_PLANTED, s.flag(GameState.SEEDS_PLANTED) + planted);
+        s.addToast(new Toast("SEED", "The " + item(rules.seedItem()).name() + " takes root — " + flask.name()
+                + " now holds " + s.maxCharges(flask) + "."));
+    }
+
     /** What raising these attributes would do (P-61); nothing changes. */
     public LevelPreviewView previewLevelUp(GameState s, Map<Attribute, Integer> raises) {
         synchronized (s) {
             requireMode(s, Mode.LANTERN, "Rest at a Lantern to level up.");
             LevelUp.Plan plan = plan(s, raises);
             Weapon weapon = s.inventory().equippedWeapon();
+            int upgrade = s.inventory().equippedUpgrade();
             return new LevelPreviewView(plan.before().level(), plan.after().level(), plan.cost(),
                     s.stats().shards() - plan.cost(), plan.affordable(),
-                    ViewBuilder.statsOf(new PlayerStats(plan.before(), content.progression()), weapon),
-                    ViewBuilder.statsOf(new PlayerStats(plan.after(), content.progression()), weapon));
+                    ViewBuilder.statsOf(new PlayerStats(plan.before(), content.progression()), weapon, upgrade),
+                    ViewBuilder.statsOf(new PlayerStats(plan.after(), content.progression()), weapon, upgrade));
         }
     }
 
@@ -770,6 +806,48 @@ public class GameEngine {
     }
 
     // =====================================================================
+    // Smiths (P-73)
+    // =====================================================================
+
+    /** Tempers a carried weapon one step for its Shards and material; refused, it spends nothing. */
+    public SessionView temper(GameState s, String itemId) {
+        synchronized (s) {
+            if (s.mode() != Mode.SMITH) {
+                throw new SmithRefusedException(SmithRefusal.NOT_IN_SMITH, "Speak to a smith to temper a weapon.");
+            }
+            if (!(s.inventory().get(itemId) instanceof Weapon weapon)) {
+                throw new SmithRefusedException(SmithRefusal.NOT_OWNED, "You do not carry that weapon.");
+            }
+            SmithRules smith = content.gear().smith();
+            SmithRefusal refusal = Tempering.refusal(s, weapon, smith);
+            if (refusal != null) {
+                throw new SmithRefusedException(refusal, switch (refusal) {
+                    case MAX_LEVEL -> "The " + weapon.name() + " cannot be tempered further.";
+                    case NOT_ENOUGH_SHARDS -> "Not enough Shards.";
+                    case NOT_ENOUGH_SHARDS_OR_MATERIAL -> "Not enough Shards or " + materialName(s, weapon) + ".";
+                    default -> "Not enough " + materialName(s, weapon) + ".";
+                });
+            }
+            Tempering.apply(s, s.bus(), weapon, smith.cost(s.inventory().upgrade(itemId)));
+            return persistAndView(s);
+        }
+    }
+
+    /** The material the weapon's next step takes. */
+    private String materialName(GameState s, Weapon weapon) {
+        return item(content.gear().smith().cost(s.inventory().upgrade(weapon.id())).materialId()).name();
+    }
+
+    /** Leaves the smith panel for the world. */
+    public SessionView leaveSmith(GameState s) {
+        synchronized (s) {
+            requireMode(s, Mode.SMITH, "You are not at a smith.");
+            returnToWorld(s);
+            return persistAndView(s);
+        }
+    }
+
+    // =====================================================================
     // Inventory outside combat
     // =====================================================================
 
@@ -798,10 +876,43 @@ public class GameEngine {
         }
     }
 
-    /** A consumable in the bag, or a flask with a charge left (409 otherwise, D27). */
+    /**
+     * Binds the quick slots (P-74): each holds a flask or a consumable the player carries, once, or is empty.
+     * An item already bound may stay after its stack ran out.
+     */
+    public SessionView setQuickSlots(GameState s, List<@Nullable String> slots) {
+        synchronized (s) {
+            requireOutsideBattle(s, "You can only change quick slots outside battle.");
+            if (slots.size() != GameState.QUICK_SLOTS) {
+                throw new ActionNotAllowedException("There are " + GameState.QUICK_SLOTS + " quick slots.");
+            }
+            Set<String> placed = new HashSet<>();
+            for (String itemId : slots) {
+                if (itemId == null) {
+                    continue;
+                }
+                Item item = s.inventory().get(itemId);
+                boolean fits = item instanceof Flask || item instanceof Consumable || s.quickSlots().contains(itemId);
+                if (!fits || !placed.add(itemId)) {
+                    throw new ActionNotAllowedException("Each quick slot takes a flask or a consumable you carry, once.");
+                }
+            }
+            s.setQuickSlots(slots);
+            return persistAndView(s);
+        }
+    }
+
+    /** A consumable in the bag, or a flask with a charge left, that would do something now (409 otherwise, D27, P-74). */
     private Item requireUsable(GameState s, @Nullable String itemId) {
         Item item = itemId == null ? null : s.inventory().get(itemId);
         if (item instanceof Flask flask && s.flaskCharges(flask.id()) > 0 || item instanceof Consumable) {
+            ItemRefusal refusal = ItemUse.refusal(s, item);
+            if (refusal != null) {
+                throw new ItemRefusedException(refusal, switch (refusal) {
+                    case FULL_HP -> "You're already at full health.";
+                    case FULL_FP -> "You're already at full FP.";
+                });
+            }
             return item;
         }
         throw new ActionNotAllowedException(item instanceof Flask flask
@@ -912,17 +1023,19 @@ public class GameEngine {
             r.quests().forEach(s::setQuestStatus);
             r.reputation().forEach(s::addReputation);
             r.affinity().forEach(s::addAffinity);
-            r.items().forEach(itemId -> s.inventory().add(item(itemId), 1));
+            r.items().forEach((itemId, qty) -> s.inventory().add(item(itemId), qty));
             if (!s.inventory().has(r.weapon())) {
                 s.inventory().add(item(r.weapon()), 1);
             }
             s.inventory().equip(r.weapon());
+            s.inventory().setUpgrade(r.weapon(), r.upgrade());
             r.skills().forEach(s::learnSkill);
             for (Attribute raise : r.raises()) {
                 LevelUp.Plan plan = levelUp.plan(s.stats().attributes(), Map.of(raise, 1), Integer.MAX_VALUE);
                 s.stats().addShards(plan.cost());
                 s.stats().applyLevelUp(plan);
             }
+            s.stats().addShards(r.shards());
             s.setLastLantern(r.lantern());
             s.stats().restoreAll();
             s.refillFlasks();
@@ -951,7 +1064,7 @@ public class GameEngine {
         return content.items().values().stream()
                 .filter(Weapon.class::isInstance).map(Weapon.class::cast)
                 .sorted(Inventory.BY_TIER_THEN_ATTACK)
-                .map(weapon -> ViewBuilder.weaponView(fresh, weapon))
+                .map(weapon -> ViewBuilder.weaponView(fresh, weapon, 0))
                 .toList();
     }
 
@@ -1029,7 +1142,7 @@ public class GameEngine {
     }
 
     private static void requireOutsideBattle(GameState s, String message) {
-        if (s.mode() != Mode.WORLD && s.mode() != Mode.DIALOGUE && s.mode() != Mode.LANTERN) {
+        if (!s.mode().allowsBag()) {
             throw new ActionNotAllowedException(message);
         }
     }
