@@ -7,7 +7,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 // its first frame comes late, and an animation that starts its clock before
 // that frame is half over when it shows. No backend: the title needs none.
 
-interface Frame { opacity: number; screen: number; spacing: number; left: number; right: number }
+interface Frame { opacity: number; screen: number; entranceMs: number; spacing: number; left: number; right: number }
 
 /** Opens the title screen and returns every frame of the title until its entrance has ended. */
 async function entrance(page: Page): Promise<Frame[]> {
@@ -21,8 +21,9 @@ async function entrance(page: Page): Promise<Frame[]> {
         const text = document.createRange();
         text.selectNodeContents(title);
         const { left, right } = text.getBoundingClientRect();
-        const screen = Number(getComputedStyle(title.closest('.screen-frame')!).opacity);
-        frames.push({ opacity: Number(style.opacity), screen, spacing: parseFloat(style.letterSpacing) / parseFloat(style.fontSize), left, right });
+        const screenStyle = getComputedStyle(title.closest('.screen-frame')!);
+        const entranceMs = 1000 * Math.max(...[style, screenStyle].map((of) => parseFloat(of.animationDelay) + parseFloat(of.animationDuration)));
+        frames.push({ opacity: Number(style.opacity), screen: Number(screenStyle.opacity), entranceMs, spacing: parseFloat(style.letterSpacing) / parseFloat(style.fontSize), left, right });
       }
       requestAnimationFrame(read);
     };
@@ -55,8 +56,13 @@ test('the title fades in, closing its letters, inside the screen', async ({ play
   }
 });
 
+// How many frames pass before the title shows is not checked: until the browser has
+// put its first picture on the screen it holds the animation at its start, for two
+// frames on a fast machine and more on a slow one.
 test('with reduced motion the title and its screen are simply there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const frames = await entrance(page);
-  expect(frames.filter((frame) => frame.opacity < 1 || frame.screen < 1).length, 'no fade to sit through').toBeLessThanOrEqual(2);
+  const partWay = (opacity: number) => opacity > 0 && opacity < 1;
+  expect(frames.filter((frame) => partWay(frame.opacity) || partWay(frame.screen)), 'never part of the way through a fade').toEqual([]);
+  expect(Math.max(...frames.map((frame) => frame.entranceMs)), 'no entrance to sit through, nor a wait before it').toBeLessThan(1);
 });
