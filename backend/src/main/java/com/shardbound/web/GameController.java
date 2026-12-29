@@ -16,6 +16,8 @@ import com.shardbound.web.Requests.RecoverRequest;
 import com.shardbound.web.Requests.ItemRequest;
 import com.shardbound.web.Requests.NewGameRequest;
 import com.shardbound.web.Requests.QuickSlotsRequest;
+import com.shardbound.web.Requests.WalkedCell;
+import com.shardbound.world.Cell;
 import io.swagger.v3.oas.annotations.Operation;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -30,6 +32,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /** Starting a game and every in-game action. Thin: the engine does the work. */
 @RestController
@@ -80,7 +84,7 @@ public class GameController {
     public SessionView exit(@CurrentGame GameState state, @Valid @RequestBody ExitRequest body,
                             @Parameter(name = IdempotencyKeys.HEADER, in = ParameterIn.HEADER, required = true, description = "A new UUID per action (P-56)") @RequestHeader(name = IdempotencyKeys.HEADER, required = false) @Nullable String key) {
         return engine.once(state, IdempotencyKeys.of("world/exit", key, body),
-                () -> engine.exit(state, body.exitId(), body.x(), body.y(), body.facing()));
+                () -> engine.exit(state, body.exitId(), body.x(), body.y(), body.facing(), walked(body.walked())));
     }
 
     /** A rest at a Lantern writes slot 0 with the run, so the request is one transaction (P-61). */
@@ -92,7 +96,7 @@ public class GameController {
     public SessionView interact(@CurrentGame GameState state, @Valid @RequestBody InteractRequest body,
                                 @Parameter(name = IdempotencyKeys.HEADER, in = ParameterIn.HEADER, required = true, description = "A new UUID per action (P-56)") @RequestHeader(name = IdempotencyKeys.HEADER, required = false) @Nullable String key) {
         return engine.once(state, IdempotencyKeys.of("world/interact", key, body),
-                () -> engine.interact(state, body.targetId(), body.x(), body.y(), body.facing()));
+                () -> engine.interact(state, body.targetId(), body.x(), body.y(), body.facing(), walked(body.walked())));
     }
 
     @PostMapping("/world/recover")
@@ -101,7 +105,7 @@ public class GameController {
     public SessionView recover(@CurrentGame GameState state, @Valid @RequestBody RecoverRequest body,
                                @Parameter(name = IdempotencyKeys.HEADER, in = ParameterIn.HEADER, required = true, description = "A new UUID per action (P-56)") @RequestHeader(name = IdempotencyKeys.HEADER, required = false) @Nullable String key) {
         return engine.once(state, IdempotencyKeys.of("world/recover", key, body),
-                () -> engine.recover(state, body.x(), body.y(), body.facing()));
+                () -> engine.recover(state, body.x(), body.y(), body.facing(), walked(body.walked())));
     }
 
     @PostMapping("/world/encounter")
@@ -110,7 +114,7 @@ public class GameController {
     public SessionView encounter(@CurrentGame GameState state, @Valid @RequestBody EncounterRequest body,
                                  @Parameter(name = IdempotencyKeys.HEADER, in = ParameterIn.HEADER, required = true, description = "A new UUID per action (P-56)") @RequestHeader(name = IdempotencyKeys.HEADER, required = false) @Nullable String key) {
         return engine.once(state, IdempotencyKeys.of("world/encounter", key, body),
-                () -> engine.encounter(state, body.creepId(), body.x(), body.y(), body.facing()));
+                () -> engine.encounter(state, body.creepId(), body.x(), body.y(), body.facing(), walked(body.walked())));
     }
 
     @PostMapping("/battle/action")
@@ -147,5 +151,10 @@ public class GameController {
                                   @Parameter(name = IdempotencyKeys.HEADER, in = ParameterIn.HEADER, required = true, description = "A new UUID per action (P-56)") @RequestHeader(name = IdempotencyKeys.HEADER, required = false) @Nullable String key) {
         return engine.once(state, IdempotencyKeys.of("inventory/quick-slots", key, body),
                 () -> engine.setQuickSlots(state, body.slots()));
+    }
+
+    /** The cells an event reports; a client that sends none walks on unmapped. */
+    private static List<Cell> walked(@Nullable List<WalkedCell> cells) {
+        return cells == null ? List.of() : cells.stream().map(cell -> new Cell(cell.x(), cell.y())).toList();
     }
 }

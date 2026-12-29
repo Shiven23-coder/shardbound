@@ -38,7 +38,8 @@ public class WorldReader {
     public WorldRules readRules() {
         JsonNode world = parse(ContentFiles.BALANCE, files.text(ContentFiles.BALANCE)).get("world");
         return new WorldRules(world.get("stepMs").asInt(), world.get("speedTolerance").asDouble(),
-                world.get("speedSlackTiles").asDouble(), world.get("interactRange").asInt());
+                world.get("speedSlackTiles").asDouble(), world.get("interactRange").asInt(),
+                world.get("cellTiles").asInt());
     }
 
     public World readWorld() {

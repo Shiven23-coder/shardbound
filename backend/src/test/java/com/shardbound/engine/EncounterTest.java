@@ -19,6 +19,7 @@ import org.junit.jupiter.api.function.Executable;
 
 import java.time.Duration;
 import java.util.BitSet;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,7 +73,7 @@ class EncounterTest {
     private SessionView encounter(String creepName, int distance) {
         clock.advance(Duration.ofMinutes(1));
         int[] spot = spotAt(creepName, distance);
-        return engine.encounter(state, creepName, spot[0], spot[1], Facing.DOWN);
+        return engine.encounter(state, creepName, spot[0], spot[1], Facing.DOWN, List.of());
     }
 
     /** Flees the battle on screen, healing between tries so the creep cannot end it first. */
@@ -134,7 +135,7 @@ class EncounterTest {
         EncounterRefusedException other = refusal(() -> {
             clock.advance(Duration.ofMinutes(1));
             int[] spot = spotAt(SLIME, 1);
-            engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN);
+            engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN, List.of());
         });
         assertEquals(EncounterRefusal.OUT_OF_RANGE, other.reason());
         assertEquals(before, state.position());
@@ -168,14 +169,14 @@ class EncounterTest {
         assertTrue(wary(RAT));
         int[] spot = spotAt(RAT, 1);
         clock.advance(Duration.ofMillis(100));
-        EncounterRefusedException tooSoon = refusal(() -> engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN));
+        EncounterRefusedException tooSoon = refusal(() -> engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN, List.of()));
         assertEquals(EncounterRefusal.CREEP_WARY, tooSoon.reason(), "too soon to have walked away and back");
         var world = engine.content().worldRules();
         long ignoreMillis = Math.round(2.0 * engine.content().battle().rules().fleeIgnoreTiles() * world.stepMs()
                 / world.speedTolerance());
         assertEquals(ignoreMillis - 100, tooSoon.retryAfterMs(), "the rest of the time it ignores the player");
         clock.advance(Duration.ofMillis(tooSoon.retryAfterMs()));
-        assertEquals(Mode.BATTLE, engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN).mode(), "asked again in time");
+        assertEquals(Mode.BATTLE, engine.encounter(state, RAT, spot[0], spot[1], Facing.DOWN, List.of()).mode(), "asked again in time");
     }
 
     @Test

@@ -49,6 +49,10 @@ test('an exit tried while offline goes through once the game reconnects', async 
   await choose(page, 'Help Corvin lash down his wagon');
   await inArea(page, 'Cottage Lane');
 
+  const exits: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/world/exit')) exits.push(request.postData() ?? '');
+  });
   await context.setOffline(true);
   await walkTo(page, 'keyboard', 'to_ruins').catch(() => undefined);   // the exit is sent and fails: no next area
   const reconnecting = page.getByText('Reconnecting…');
@@ -57,4 +61,8 @@ test('an exit tried while offline goes through once the game reconnects', async 
   await expect(reconnecting).toBeHidden({ timeout: 30_000 });
 
   await inArea(page, 'The Old Ruins');
+  // It carries the ground walked (P-87), the same each time: another body would be another request.
+  expect(exits.length).toBeGreaterThan(1);
+  expect(new Set(exits).size, 'the retry repeats the first request').toBe(1);
+  expect(JSON.parse(exits[0]).walked.length).toBeGreaterThan(1);
 });

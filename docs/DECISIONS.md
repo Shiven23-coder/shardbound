@@ -1631,6 +1631,8 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 
 **Supersedes** the ALPHA parts of P-17 (order, feedback button), P-20 (V2c), P-27 (Alpha 2 and the order after ALPHA) and P-32 (an ALPHA checklist item, now LAUNCH), and the ALPHA milestone. **Reads as LAUNCH** wherever P-11 ("at alpha") and P-25 ("before ALPHA") name the alpha.
 
+**Revised by P-87:** V8 comes before PLAYTEST 1 and WW.
+
 **Spec.** §1, §4.10, §4.15, §6, §7, §11, §12, §13.
 
 ## P-67 — Eldmere's finale: the Ashen Herald
@@ -1985,3 +1987,38 @@ So a false confirmation is rare, but a 30 % slowdown is confirmed within two nig
 **Amends** P-70 (the nightly-red issue) and P-76 (where the comparison runs).
 
 **Spec.** §4.13.
+
+---
+
+## P-87 — What a save remembers for the map: format 6
+
+**Problem.** The map, the bestiary and the first playtest all need facts no save holds: where the player has been, which foes they have met and beaten, how often a boss was tried. None can be worked out later, so they must be recorded before the screens that show them exist. The server also never sees the way walked: it validates events, not steps (P-51).
+
+**Decision.**
+- **V8 comes before PLAYTEST 1 and WW,** so that playtesters have a map and WW is built with it. V8 ships in small PRs. This first one records; nothing changes on screen.
+- **Fog in cells of 4×4 tiles** (`world.cellTiles`). A cell is explored once the player has stood in it, an area is discovered once they have been in it.
+- **The client reports the cells walked** in an optional `walked` list (at most 256) on exit, interact, encounter and recover. There are no new requests.
+  - The server explores a cell only if it holds a tile the player can have reached since the last validated position, by the same path and speed rule as the position itself (P-19). It drops the others in silence: the map is not worth a refused event.
+  - A refused event explores nothing; the client keeps its cells for the next one. A retry sends the same cells, because the request hash includes them (P-56). An event without `walked` hashes as it did in 0.6.0, so a request sent before the update and repeated after it is still recognised.
+- **Bestiary:** foe id → kills, counted where a battle ends. Any finished battle, a loss or a flight too, records the foe; only a win is a kill. It covers creeps, bosses and dialogue fights (the Hired Blade).
+- **Playtest counters:** finished attempts per boss, won or lost, and deaths per creep. Losing a dialogue fight is not a death. They are shown **only in the dev inspector**; a contract test fails if any other view names them.
+- **Save format 6** holds all of this: `explored`, `bestiary`, `playtest`. `NavigationUpgrade` (5 → 6) fills in only what an old save proves:
+  - areas are discovered from story flags that can only be set there, lit Lanterns, opened chests and caches, the current area, and every area on the way to these;
+  - the ground stays fogged, since the way walked is unknown;
+  - `herald_defeated` is one kill of the Ashen Herald; other foes start unmet;
+  - the playtest counters start at zero, and are not guessed from flags.
+- **A map can change without breaking saves:** explored areas and cells the content no longer has are dropped on load. An unknown foe id in the bestiary is still refused with `SAVE_INCOMPATIBLE`, like every other id.
+
+**Why cells, and why from the client.** The straight way between two validated positions is a guess that would lift fog where nobody walked, perhaps over a secret. Sending every step would bring back the traffic P-51 removed. Cells are coarse enough for a small list (Eldmere's largest area has 54) and fine enough that Cottage Lane's hidden clearing stays fogged until the player walks in.
+
+**Known limits.**
+- An old save that visited Mill Road without opening anything there shows it undiscovered until the next visit.
+- Cells walked since the last event are lost on a reload, as the position is.
+- A modified client can explore cells it could have reached but did not. That reveals a map, nothing else.
+- The counters belong to the save: loading an earlier slot takes them back with it, and a boss battle left unfinished is not counted.
+
+**Tests.** `SaveFixturesTest` loads a save and an unfinished run written by 0.6.0 itself; `NavigationUpgradeTest`, `NavigationTest` and `NavigationApiIT` cover the upgrade, the reachability rule, the counting and the API; `walkedCells.test.ts` covers batching, retry and rejection; `resume.spec` checks that an offline retry repeats its body.
+
+**Revises** P-66 (V8's place in the order).
+
+**Spec.** §4.8, §4.11, §4.12, §7, §9, §12.

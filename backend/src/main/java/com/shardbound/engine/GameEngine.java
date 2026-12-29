@@ -25,6 +25,8 @@ import com.shardbound.battle.CreepTemplate;
 import com.shardbound.battle.Encounter;
 import com.shardbound.battle.Skill;
 import com.shardbound.exception.IdempotencyKeyReusedException;
+import com.shardbound.world.Cell;
+import com.shardbound.world.CollisionGrid;
 import com.shardbound.world.CreepSpawn;
 import com.shardbound.world.WorldRules;
 import com.shardbound.content.GameContent;
@@ -279,22 +281,24 @@ public class GameEngine {
     /**
      * The player walked onto an exit: after checks 1–5 the player arrives at
      * the exit's spawn point in the next area, and the game autosaves.
+     *
+     * @param walked the cells the client says the player walked since its last event (P-87), here and below
      */
-    public SessionView exit(GameState s, String exitId, int x, int y, Facing facing) {
+    public SessionView exit(GameState s, String exitId, int x, int y, Facing facing, List<Cell> walked) {
         synchronized (s) {
             WorldPosition last = s.position();
             AreaMap map = requireWorld(s);
-            int[] tile = worldEvents.checkPosition(map, WorldObjects.collision(s, last.areaId(), map), last,
-                    clock.millis() - s.lastWorldEventMillis(), x, y);
+            Walk walk = checkWalk(s, map, x, y, walked, clock.millis());
             MapObject exit = map.object(exitId).filter(o -> o.type() == ObjectType.EXIT)
                     .orElseThrow(() -> new WorldEventRejectedException("There is no way out there.", last));
-            worldEvents.checkOnExit(exit, tile, last);
+            worldEvents.checkOnExit(exit, walk.tile(), last);
             String toArea = exit.property("toArea");
             World.Edge edge = world.edgeBetween(last.areaId(), toArea).orElseThrow();
             AreaMap target = world.maps().get(toArea);
             if ((edge.gateFlag() != null && s.flag(edge.gateFlag()) == 0) || target == null) {
                 throw new WorldEventRejectedException("The way is closed.", last);
             }
+            explore(s, walk);
             MapObject spawn = target.spawn(exit.property("toSpawn")).orElseThrow();
             WorldPosition arrival = WorldPosition.at(toArea, target, spawn);
             s.moveTo(new WorldPosition(toArea, arrival.x(), arrival.y(), facing), clock.millis());
@@ -307,19 +311,19 @@ public class GameEngine {
      * The player acted on an NPC or object, or walked into a trigger: after
      * checks 1–5 its dialogue opens. A once-only trigger never fires again.
      */
-    public SessionView interact(GameState s, String targetId, int x, int y, Facing facing) {
+    public SessionView interact(GameState s, String targetId, int x, int y, Facing facing, List<Cell> walked) {
         synchronized (s) {
             WorldPosition last = s.position();
             AreaMap map = requireWorld(s);
-            int[] tile = worldEvents.checkPosition(map, WorldObjects.collision(s, last.areaId(), map), last,
-                    clock.millis() - s.lastWorldEventMillis(), x, y);
+            Walk walk = checkWalk(s, map, x, y, walked, clock.millis());
             MapObject target = map.object(targetId)
                     .filter(o -> o.type().interactive() && WorldObjects.active(s, last.areaId(), o))
                     .orElseThrow(() -> new WorldEventRejectedException("There is nothing to do there.", last));
-            worldEvents.checkInRange(target, tile, last);
+            worldEvents.checkInRange(target, walk.tile(), last);
             if (target.type() == ObjectType.CHEST && s.flag(Chest.of(last.areaId(), target).flag()) != 0) {
                 throw new WorldEventRejectedException("The chest is empty.", last);
             }
+            explore(s, walk);
             s.moveTo(new WorldPosition(last.areaId(), x, y, facing), clock.millis());
             if (target.type() == ObjectType.TRIGGER && target.flag("once")) {
                 s.setFlag(WorldObjects.onceFlag(last.areaId(), target), 1);
@@ -403,6 +407,7 @@ public class GameEngine {
      * through Death like any creep battle (Lost Shards on the battle tile, waking at the last Lantern).
      */
     private void endBossBattle(GameState s, BattleState battle, BossTemplate boss, BattleOutcome outcome) {
+        s.playtest().bossFought(boss.id());
         switch (outcome) {
             case WON -> {
                 s.setFlag(boss.defeatFlag(), 1);
@@ -425,7 +430,7 @@ public class GameEngine {
      * named. The battle starts. Otherwise the refusal says why, and for a wary
      * creep when to ask again (P-71).
      */
-    public SessionView encounter(GameState s, String creepId, int x, int y, Facing facing) {
+    public SessionView encounter(GameState s, String creepId, int x, int y, Facing facing, List<Cell> walked) {
         synchronized (s) {
             WorldPosition last = s.position();
             if (s.mode() != Mode.WORLD) {
@@ -433,8 +438,8 @@ public class GameEngine {
             }
             AreaMap map = requireWorld(s);
             long now = clock.millis();
-            int[] tile = worldEvents.checkPosition(map, WorldObjects.collision(s, last.areaId(), map), last,
-                    now - s.lastWorldEventMillis(), x, y);
+            Walk walk = checkWalk(s, map, x, y, walked, now);
+            int[] tile = walk.tile();
             CreepSpawn creep = activeCreeps(s, map, last.areaId())
                     .filter(c -> c.name().equals(creepId) && c.distanceTo(tile[0], tile[1]) <= c.aggroRadius())
                     .findFirst()
@@ -450,6 +455,7 @@ public class GameEngine {
             if (!engagedCreep(s, map, last.areaId(), tile, now).map(c -> c.name().equals(creepId)).orElse(false)) {
                 throw refused(EncounterRefusal.OUT_OF_RANGE, null, "Something else attacks you there first.", last);
             }
+            explore(s, walk);
             s.moveTo(new WorldPosition(last.areaId(), x, y, facing), now);
             s.creeps().engage(key);
             CreepTemplate template = content.battle().creeps().get(creep.template());
@@ -493,6 +499,32 @@ public class GameEngine {
             throw new WorldEventRejectedException("You cannot walk around right now.", s.position());
         }
         return world.mapOf(s.position().areaId());
+    }
+
+    /** A walk the server accepts: the tile it ended on, and the cells it can have crossed (P-87). */
+    private record Walk(int[] tile, List<Cell> cells) { }
+
+    /** Checks 2–4 on the reported position; of the reported cells it keeps those within the same reach. */
+    private Walk checkWalk(GameState s, AreaMap map, int x, int y, List<Cell> walked, long now) {
+        WorldPosition last = s.position();
+        CollisionGrid grid = WorldObjects.collision(s, last.areaId(), map);
+        long elapsed = now - s.lastWorldEventMillis();
+        int[] tile = worldEvents.checkPosition(map, grid, last, elapsed, x, y);
+        return new Walk(tile, worldEvents.reachableCells(map, grid, last, elapsed, walked));
+    }
+
+    /** The event is accepted: the ground of its walk is on the player's map. */
+    private void explore(GameState s, Walk walk) {
+        String areaId = s.position().areaId();
+        walk.cells().forEach(cell -> s.explored().reveal(areaId, cell));
+        s.explored().reveal(areaId, Cell.ofTile(walk.tile()[0], walk.tile()[1], content.worldRules().cellTiles()));
+    }
+
+    /** The ground underfoot is on the map too, however the player came there: a new game, an arrival, a respawn. */
+    private void exploreUnderfoot(GameState s) {
+        WorldPosition at = s.position();
+        AreaMap map = world.mapOf(at.areaId());
+        s.explored().reveal(at.areaId(), Cell.ofTile(map.tileOf(at.x()), map.tileOf(at.y()), content.worldRules().cellTiles()));
     }
 
     // =====================================================================
@@ -609,6 +641,7 @@ public class GameEngine {
             if (outcome != BattleOutcome.ONGOING) {
                 s.setBattle(null);
                 s.setFinishedBattle(battle);
+                s.recordFoe(battle.enemy().template().id(), outcome == BattleOutcome.WON ? 1 : 0);
                 if (battle.enemy().boss() != null) {
                     endBossBattle(s, battle, battle.enemy().boss(), outcome);
                 } else if (battle.creepRef() != null) {
@@ -650,7 +683,10 @@ public class GameEngine {
         switch (outcome) {
             case WON -> s.creeps().markDefeated(creepRef);
             case FLED -> s.creeps().markFled(creepRef, clock.millis());
-            case LOST -> death.apply(s, clock.millis()).forEach(battle::close);   // read before Continue (P-62)
+            case LOST -> {
+                s.playtest().killedBy(battle.enemy().template().id());
+                death.apply(s, clock.millis()).forEach(battle::close);   // read before Continue (P-62)
+            }
             case ONGOING -> throw new IllegalStateException("The battle is still on");
         }
         s.setMode(Mode.WORLD);
@@ -786,17 +822,18 @@ public class GameEngine {
      * The player stepped within one tile of their Lost Shards (V2_SPEC §4.4, P-62): after checks
      * 1–4 the Shards come back.
      */
-    public SessionView recover(GameState s, int x, int y, Facing facing) {
+    public SessionView recover(GameState s, int x, int y, Facing facing, List<Cell> walked) {
         synchronized (s) {
             WorldPosition last = s.position();
             AreaMap map = requireWorld(s);
-            int[] tile = worldEvents.checkPosition(map, WorldObjects.collision(s, last.areaId(), map), last,
-                    clock.millis() - s.lastWorldEventMillis(), x, y);
+            Walk walk = checkWalk(s, map, x, y, walked, clock.millis());
+            int[] tile = walk.tile();
             LostShards lost = s.lostShards();
             if (lost == null || !lost.areaId().equals(last.areaId())
                     || Math.max(Math.abs(tile[0] - lost.tileX()), Math.abs(tile[1] - lost.tileY())) > 1) {
                 throw new WorldEventRejectedException("There is nothing to pick up there.", last);
             }
+            explore(s, walk);
             s.moveTo(new WorldPosition(last.areaId(), x, y, facing), clock.millis());
             s.setLostShards(null);
             Rewards.grantShards(s, s.bus(), lost.amount());
@@ -954,6 +991,7 @@ public class GameEngine {
         if (saves == null) {
             return;
         }
+        exploreUnderfoot(s);
         s.reseedForSave();
         SaveSnapshot snapshot = snapshots.save(s);
         String area = snapshots.areaOf(s);
@@ -1079,7 +1117,8 @@ public class GameEngine {
                 quests.add(new QuestStatusView(questId, s.questStatus(questId).name()));
             }
             return new InspectorView(s.currentNode(), s.mode().name(), s.rngSeed(), s.runVersion(),
-                    new HashMap<>(s.flagsView()), reputation, new HashMap<>(s.affinityView()), quests);
+                    new HashMap<>(s.flagsView()), reputation, new HashMap<>(s.affinityView()), quests,
+                    s.playtest().bossAttemptsView(), s.playtest().creepDeathsView());
         }
     }
 
@@ -1098,6 +1137,7 @@ public class GameEngine {
      * a reloaded run rolls exactly what this one would have rolled.
      */
     private void reseedAndPersist(GameState s) {
+        exploreUnderfoot(s);
         s.reseedForSave();
         rememberPendingKey(s, s.runVersion() + 1);
         if (runs != null) {
@@ -1106,6 +1146,7 @@ public class GameEngine {
     }
 
     private void storeAsNewRun(GameState s) {
+        exploreUnderfoot(s);
         rememberPendingKey(s, 1);
         if (runs != null) {
             s.setRunVersion(runs.replace(s.sessionId(), s.playerId(), snapshots.run(s)));

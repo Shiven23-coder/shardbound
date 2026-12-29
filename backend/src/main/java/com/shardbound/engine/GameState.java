@@ -9,6 +9,7 @@ import com.shardbound.item.ItemStack;
 import com.shardbound.model.Faction;
 import com.shardbound.model.Stats;
 import com.shardbound.quest.QuestStatus;
+import com.shardbound.world.ExploredCells;
 import com.shardbound.world.WorldPosition;
 import org.jspecify.annotations.Nullable;
 
@@ -75,6 +76,9 @@ public class GameState {
     private @Nullable String lastLantern;         // the Lantern the player last rested at (P-61)
     private @Nullable String cutscene;            // the cutscene playing; null outside CUTSCENE mode (P-68)
     private @Nullable LostShards lostShards;      // the Shards the last death dropped (P-62)
+    private final ExploredCells explored = new ExploredCells();         // the ground walked (P-87)
+    private final Map<String, Integer> bestiary = new HashMap<>();      // foe met → times defeated (P-87)
+    private final PlaytestCounters playtest = new PlaytestCounters();
     private final RecentActions recentActions = new RecentActions();
     private @Nullable ActionKey pendingKey;       // the key of the action being applied, remembered on write
     private long rngSeed;
@@ -128,6 +132,8 @@ public class GameState {
     public @Nullable String lastLantern() { return lastLantern; }
     public @Nullable String cutscene()    { return cutscene; }
     public @Nullable LostShards lostShards() { return lostShards; }
+    public ExploredCells explored() { return explored; }
+    public PlaytestCounters playtest() { return playtest; }
     public RecentActions recentActions() { return recentActions; }
     public long rngSeed()          { return rngSeed; }
     public Random rng()            { return rng; }
@@ -285,6 +291,11 @@ public class GameState {
         this.mode = Mode.SMITH;
     }
 
+    /** A foe was met in battle, and defeated {@code kills} more times (P-87). O(1). */
+    public void recordFoe(String foeId, int kills) {
+        bestiary.merge(foeId, kills, Integer::sum);
+    }
+
     /** Queues a toast for the next SessionView. O(1). */
     public void addToast(Toast toast) {
         pendingToasts.add(toast);
@@ -297,6 +308,7 @@ public class GameState {
     public Map<Faction, Integer> reputationView()    { return Collections.unmodifiableMap(reputation); }
     public Map<String, Integer> affinityView()       { return Collections.unmodifiableMap(affinity); }
     public Map<String, QuestStatus> questsView()     { return Collections.unmodifiableMap(quests); }
+    public Map<String, Integer> bestiaryView()       { return Collections.unmodifiableMap(bestiary); }
 
     /** History copied oldest-first (step 1 first) for saving (S7). Time O(n), space O(n). */
     public List<Step> historyOldestFirst() {

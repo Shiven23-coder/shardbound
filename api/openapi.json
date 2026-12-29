@@ -2300,6 +2300,14 @@
               "RIGHT"
             ]
           },
+          "walked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkedCell"
+            },
+            "maxItems": 256,
+            "minItems": 0
+          },
           "x": {
             "type": "integer",
             "format": "int32",
@@ -2391,6 +2399,14 @@
               "LEFT",
               "RIGHT"
             ]
+          },
+          "walked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkedCell"
+            },
+            "maxItems": 256,
+            "minItems": 0
           },
           "x": {
             "type": "integer",
@@ -2556,6 +2572,20 @@
               "format": "int32"
             }
           },
+          "bossAttempts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "creepDeaths": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
           "flags": {
             "type": "object",
             "additionalProperties": {
@@ -2593,6 +2623,8 @@
         },
         "required": [
           "affinity",
+          "bossAttempts",
+          "creepDeaths",
           "flags",
           "mode",
           "nodeId",
@@ -2618,6 +2650,14 @@
             "type": "string",
             "maxLength": 64,
             "minLength": 0
+          },
+          "walked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkedCell"
+            },
+            "maxItems": 256,
+            "minItems": 0
           },
           "x": {
             "type": "integer",
@@ -3310,6 +3350,14 @@
               "RIGHT"
             ]
           },
+          "walked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalkedCell"
+            },
+            "maxItems": 256,
+            "minItems": 0
+          },
           "x": {
             "type": "integer",
             "format": "int32",
@@ -3786,6 +3834,23 @@
           "kind",
           "text",
           "upgrade"
+        ]
+      },
+      "WalkedCell": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "x",
+          "y"
         ]
       },
       "WeaponView": {

@@ -1,0 +1,129 @@
+{
+  "currentNode" : null,
+  "world" : {
+    "area" : "eldmere_square",
+    "spawn" : null,
+    "x" : 24,
+    "y" : 184,
+    "facing" : "LEFT"
+  },
+  "hp" : 47,
+  "fp" : 30,
+  "gold" : 15,
+  "shards" : 1840,
+  "level" : 1,
+  "attributes" : {
+    "ENDURANCE" : 10,
+    "DEXTERITY" : 10,
+    "VIGOR" : 10,
+    "ARCANE" : 10,
+    "MIND" : 10,
+    "STRENGTH" : 10
+  },
+  "skills" : [ "rending_cut", "crystal_pulse" ],
+  "loadout" : [ "rending_cut", "crystal_pulse", null, null ],
+  "creeps" : {
+    "levels" : {
+      "eldmere_cottage_lane/meadow_creep_a" : 1,
+      "eldmere_mill_road/field_creep_b" : 2,
+      "eldmere_mill_road/field_creep_a" : 2,
+      "eldmere_old_ruins/ruins_creep_b" : 4,
+      "eldmere_old_ruins/ruins_creep_a" : 3,
+      "eldmere_cottage_lane/meadow_creep_b" : 1
+    },
+    "defeated" : [ "eldmere_cottage_lane/meadow_creep_a" ],
+    "fled" : { }
+  },
+  "inventory" : [ {
+    "itemId" : "rusty_shortsword",
+    "qty" : 1
+  }, {
+    "itemId" : "lantern_draught",
+    "qty" : 1
+  }, {
+    "itemId" : "heartshard",
+    "qty" : 1
+  }, {
+    "itemId" : "woodcutter_hatchet",
+    "qty" : 1
+  }, {
+    "itemId" : "iron_longsword",
+    "qty" : 1
+  }, {
+    "itemId" : "cinder_grit",
+    "qty" : 5
+  }, {
+    "itemId" : "energy_tonic",
+    "qty" : 1
+  } ],
+  "equipped" : "woodcutter_hatchet",
+  "flags" : {
+    "_seen_herald_epilogue" : 1,
+    "herald_defeated" : 1,
+    "_seen_herald_intro" : 1,
+    "lantern_lit_junction" : 1,
+    "storm_night" : 0,
+    "chest_ruins" : 1,
+    "lantern_lit_ruins" : 1,
+    "dawn" : 1,
+    "herald_risen" : 1
+  },
+  "reputation" : {
+    "CROWN" : 0,
+    "SYLVAN" : 0,
+    "ELDMERE" : 10,
+    "ASHEN" : 0
+  },
+  "affinity" : {
+    "maren" : 10
+  },
+  "quests" : {
+    "q_shard_one" : "LOCKED",
+    "q_shard_three" : "LOCKED",
+    "q_strange_light" : "ACTIVE",
+    "q_warden_trial" : "AVAILABLE",
+    "q_wolf_hunt" : "AVAILABLE",
+    "q_tournament" : "AVAILABLE",
+    "q_crystal_edge" : "LOCKED",
+    "q_side_vault" : "AVAILABLE",
+    "q_shard_two" : "LOCKED",
+    "q_hidden_boss" : "LOCKED",
+    "q_blacksmith" : "AVAILABLE",
+    "q_woodcutter" : "AVAILABLE"
+  },
+  "history" : [ {
+    "nodeId" : "p01",
+    "choiceId" : 88
+  }, {
+    "nodeId" : "p02",
+    "choiceId" : 31
+  }, {
+    "nodeId" : "toward_morning",
+    "choiceId" : 33
+  }, {
+    "nodeId" : "junction_kindle",
+    "choiceId" : 42
+  }, {
+    "nodeId" : "maren_shard",
+    "choiceId" : 44
+  }, {
+    "nodeId" : "p04e",
+    "choiceId" : 46
+  }, {
+    "nodeId" : "p11",
+    "choiceId" : 12
+  }, {
+    "nodeId" : "ruins_kindle",
+    "choiceId" : 84
+  } ],
+  "rngSeed" : 7367714208201418821,
+  "demoMode" : false,
+  "playSeconds" : 0,
+  "flaskCharges" : {
+    "lantern_draught" : 3
+  },
+  "lastLantern" : "ruins",
+  "lostShards" : null,
+  "weaponUpgrades" : { },
+  "quickSlots" : [ "lantern_draught", null, null, null ]
+}

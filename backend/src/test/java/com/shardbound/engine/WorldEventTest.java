@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -59,7 +60,7 @@ class WorldEventTest {
         GameState fresh = engine.newGame(0, false, 2L);               // still in the opening dialogue
         WorldPosition start = fresh.position();
         WorldEventRejectedException e = assertThrows(WorldEventRejectedException.class,
-                () -> engine.exit(fresh, "to_ruins", start.x(), start.y(), Facing.UP));
+                () -> engine.exit(fresh, "to_ruins", start.x(), start.y(), Facing.UP, List.of()));
         assertEquals(start, e.lastPosition());
     }
 
@@ -68,7 +69,7 @@ class WorldEventTest {
         WorldPosition before = state.position();
         int[] exit = centreOf(lane().object("to_ruins").orElseThrow());
         WorldEventRejectedException e = assertThrows(WorldEventRejectedException.class,
-                () -> engine.exit(state, "to_ruins", exit[0], exit[1], Facing.UP));   // no time has passed
+                () -> engine.exit(state, "to_ruins", exit[0], exit[1], Facing.UP, List.of()));   // no time has passed
         assertEquals(before, e.lastPosition());
         assertEquals(before, state.position(), "a rejected event changes nothing");
     }
@@ -77,7 +78,7 @@ class WorldEventTest {
     void theSameWalkIsAcceptedOnceEnoughTimeHasPassed() {
         int[] exit = centreOf(lane().object("to_ruins").orElseThrow());
         clock.advance(Duration.ofSeconds(10));
-        SessionView v = engine.exit(state, "to_ruins", exit[0], exit[1], Facing.UP);
+        SessionView v = engine.exit(state, "to_ruins", exit[0], exit[1], Facing.UP, List.of());
         assertEquals("eldmere_old_ruins", v.world().areaId());
     }
 
@@ -87,7 +88,7 @@ class WorldEventTest {
         clock.advance(Duration.ofMinutes(1));
         WorldPosition before = state.position();
         WorldEventRejectedException e = assertThrows(WorldEventRejectedException.class,
-                () -> engine.exit(state, "to_ruins", exit[0] + 3, exit[1], Facing.UP));
+                () -> engine.exit(state, "to_ruins", exit[0] + 3, exit[1], Facing.UP, List.of()));
         assertEquals(before, e.lastPosition());
     }
 
@@ -105,10 +106,10 @@ class WorldEventTest {
                 - rules.stepMs();
         clock.advance(Duration.ofMillis(tooSoon));
         assertThrows(WorldEventRejectedException.class,
-                () -> engine.exit(state, "to_ruins", lane().centre(exit.x()), lane().centre(exit.y()), Facing.UP));
+                () -> engine.exit(state, "to_ruins", lane().centre(exit.x()), lane().centre(exit.y()), Facing.UP, List.of()));
         // Walking it one step per stepMs is always accepted.
         clock.advance(Duration.ofMillis((long) tiles * rules.stepMs() - tooSoon));
-        SessionView v = engine.exit(state, "to_ruins", lane().centre(exit.x()), lane().centre(exit.y()), Facing.UP);
+        SessionView v = engine.exit(state, "to_ruins", lane().centre(exit.x()), lane().centre(exit.y()), Facing.UP, List.of());
         assertEquals("eldmere_old_ruins", v.world().areaId());
     }
 
@@ -116,7 +117,7 @@ class WorldEventTest {
     void standingInAWallIsRejected() {
         clock.advance(Duration.ofMinutes(1));
         assertThrows(WorldEventRejectedException.class,
-                () -> engine.exit(state, "to_ruins", 8, 8, Facing.UP));   // tile (0, 0) is forest
+                () -> engine.exit(state, "to_ruins", 8, 8, Facing.UP, List.of()));   // tile (0, 0) is forest
     }
 
     @Test
@@ -124,7 +125,7 @@ class WorldEventTest {
         clock.advance(Duration.ofMinutes(1));
         WorldPosition here = state.position();
         assertThrows(WorldEventRejectedException.class,
-                () -> engine.exit(state, "to_ruins", here.x(), here.y(), Facing.UP));
+                () -> engine.exit(state, "to_ruins", here.x(), here.y(), Facing.UP, List.of()));
     }
 
     @Test
@@ -212,7 +213,7 @@ class WorldEventTest {
         clock.advance(Duration.ofMinutes(1));
         WorldPosition here = state.position();                          // home, far from Corvin
         assertThrows(WorldEventRejectedException.class,
-                () -> engine.interact(state, "corvin", here.x(), here.y(), Facing.DOWN));
+                () -> engine.interact(state, "corvin", here.x(), here.y(), Facing.DOWN, List.of()));
     }
 
     @Test

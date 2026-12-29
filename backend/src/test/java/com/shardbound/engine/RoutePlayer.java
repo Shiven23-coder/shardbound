@@ -60,13 +60,13 @@ public final class RoutePlayer {
 
     public SessionView exit(String exitId) {
         int[] spot = spotFor(exitId);
-        view = engine.exit(state, exitId, spot[0], spot[1], state.position().facing());
+        view = engine.exit(state, exitId, spot[0], spot[1], state.position().facing(), List.of());
         return view;
     }
 
     public SessionView interact(String targetId) {
         int[] spot = spotFor(targetId);
-        view = engine.interact(state, targetId, spot[0], spot[1], state.position().facing());
+        view = engine.interact(state, targetId, spot[0], spot[1], state.position().facing(), List.of());
         return fight();
     }
 

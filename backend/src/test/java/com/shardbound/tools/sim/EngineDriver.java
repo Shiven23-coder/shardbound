@@ -7,13 +7,18 @@ import com.shardbound.engine.GameState;
 import com.shardbound.progression.Attribute;
 import com.shardbound.support.MutableClock;
 import com.shardbound.view.SessionView;
+import com.shardbound.world.Cell;
 import com.shardbound.world.Facing;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 /** Plays a new game in memory on the real engine, with a clock of its own: walking takes no time but is counted. */
 final class EngineDriver implements GameDriver, AutoCloseable {
+
+    /** The ground walked only fills the map (P-87), which this player does not look at. */
+    private static final List<Cell> NOT_REPORTED = List.of();
 
     private final MutableClock clock = new MutableClock();
     private final GameEngine engine;
@@ -45,22 +50,22 @@ final class EngineDriver implements GameDriver, AutoCloseable {
 
     @Override
     public SessionView exit(String exit, int x, int y) {
-        return engine.exit(state, exit, x, y, facing());
+        return engine.exit(state, exit, x, y, facing(), NOT_REPORTED);
     }
 
     @Override
     public SessionView interact(String target, int x, int y) {
-        return engine.interact(state, target, x, y, facing());
+        return engine.interact(state, target, x, y, facing(), NOT_REPORTED);
     }
 
     @Override
     public SessionView encounter(String creep, int x, int y) {
-        return engine.encounter(state, creep, x, y, facing());
+        return engine.encounter(state, creep, x, y, facing(), NOT_REPORTED);
     }
 
     @Override
     public SessionView recover(int x, int y) {
-        return engine.recover(state, x, y, facing());
+        return engine.recover(state, x, y, facing(), NOT_REPORTED);
     }
 
     @Override

@@ -11,6 +11,8 @@ import com.shardbound.world.AreaMap;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Profile;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -84,7 +86,7 @@ class RehearsalTest {
         player.exit("arena_way");
         AreaMap rise = engine.content().world().mapOf("eldmere_ash_rise");
         clock.advance(RoutePlayer.WALK);
-        SessionView intro = engine.interact(s, "herald_trigger", rise.centre(10), rise.centre(6), s.position().facing());
+        SessionView intro = engine.interact(s, "herald_trigger", rise.centre(10), rise.centre(6), s.position().facing(), List.of());
         assertEquals(Mode.CUTSCENE, intro.mode());
         assertEquals("herald_intro", intro.cutscene().id());
     }

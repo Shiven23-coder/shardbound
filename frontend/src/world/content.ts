@@ -151,3 +151,5 @@ export function lightingFor(regionId: string, stateId: string): { region?: Regio
 /** One tile per stepMs (P-51); the server's speed check uses the same number. */
 export const stepTiming = { stepMs: balance.world.stepMs, turnMs: balance.world.turnMs };
 export const interactRange = balance.world.interactRange;
+/** Tiles along each side of a map cell, the grain of the fog (P-87). */
+export const cellTiles = balance.world.cellTiles;

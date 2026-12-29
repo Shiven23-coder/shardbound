@@ -309,7 +309,9 @@ Bosses on the critical path: Ashen Herald (Eldmere) · Thornmother (Whispering W
 - **Quest markers:** the active quest's current step shows a marker on the map. In the world, an edge arrow points along the Dijkstra next hop.
 - **Journal:** quests (in topo order) with completed steps, and dialogue memory (last 30 entries).
 - **Map screen:** discovered areas, the edges between them, Lanterns, markers and the fast-travel route.
+- **What the map remembers (P-87):** the ground is divided into cells of `world.cellTiles` tiles a side (`balance.json`, 4). An area is **discovered** once the player has been in it; a cell is **explored** once they have stood in it. Both are saved per game (§4.12) and grow with world events (§4.11). The map screen that shows them comes later in V8.
 - **Bestiary:** a creep entry is created at first sight (`seen`). Its stats are revealed after the first battle, and its weakness row after the first battle **or** after hitting it with an element.
+- **Kills are counted (P-87)** where a battle ends, for creeps, bosses and foes met in a dialogue fight. The first finished battle with a foe records it, whatever the result; only a win counts as a kill.
 
 ### 4.9 Audio, settings and accessibility
 - **Audio:** one loop per region, a battle theme, a boss theme and a final-boss theme; SFX for steps, hits, crits, statuses, menus, Lantern and banner. CC0 or CC-BY only, all listed in CREDITS.md. **From V3 (P-42):** rain, footsteps, dialogue blips, UI clicks and the Eldmere track, starting after the first user interaction, within a CI audio size budget; each music track ships as OGG plus an AAC (`.m4a`) fallback for Safari (P-48); mute, music and effects volume in a small settings panel (stored in the browser until account settings arrive in V2a).
@@ -458,6 +460,7 @@ They are bound by `@ConfigurationProperties` from `application.yml` and can be o
   4. **speed check** (P-19): the BFS path length in tiles ≤ `speed × elapsed × speedTolerance + slack`, where `speed = 1000 / stepMs` is the walk speed in tiles per second (P-51), `elapsed` is the server time since the last validated event, and `slack` absorbs latency (both in `balance.json`);
   5. the target object or creep exists, is active (not opened, not defeated), and is **within range**: Chebyshev distance ≤ 1 tile for interactions, on the exit's rectangle for exits, ≤ `aggroRadius` for encounters.
 - **Accepted:** the position becomes the new last validated position, the event's effect runs, and the response is the updated `SessionView`.
+- **Ground walked (P-87):** the three bodies above and `POST /api/world/recover` may carry `walked`: up to 256 cells `{x, y}` (cell coordinates, §4.8) crossed since the last validated position. The server explores those holding a tile the player can have reached by checks 3 and 4, and silently drops the rest: a wrong cell never fails an event. The cell under an accepted position is always explored. A rejected event explores nothing, and the client sends its cells with the next one; a retry repeats the same cells, because they are part of the request hash (P-56).
 - **Rejected:** `409` `ProblemDetail` with `code = WORLD_EVENT_REJECTED` and the last validated position; the client moves the player back to it.
 - **Lost to an outage:** an event that never got an answer (network down, server restarting) shows "Reconnecting…" (P-30); once the game reconnects, the client moves the player to the position in the server's view, so stepping onto the exit or trigger again sends it again.
 - **The last validated position is what saves store.** It changes only on accepted events, area changes and respawns.
@@ -473,6 +476,8 @@ They are bound by `@ConfigurationProperties` from `application.yml` and can be o
 **Versioned upgrades.** `SaveUpgrader` holds a `SortedMap<Integer, SaveUpgrade>` of JSON-tree transforms, each taking a document from version N to N+1. On load, every upgrade above the saved version is applied in order, and the upgraded document is written back in the same transaction. Golden fixtures in `backend/src/test/resources/saves/v1/` pin each version. A save that names content ids the current content does not know is refused with 409 `SAVE_INCOMPATIBLE`.
 
 **Content id guard (P-28, from V2c).** CI compares every content id (nodes, items, quests, factions, encounters, endings, achievements, and later areas and creeps) with the last release's content and fails if an id is removed or renamed without a `SaveUpgrade` that maps it. The 409 on load stays as the last line of defence.
+
+**Format 6 (P-87)** adds `explored` (area id → rows of cells as text, `#` explored and `.` not; an area listed is discovered), `bestiary` (foe id → kills; a foe listed has been met) and `playtest` (`bossAttempts` and `creepDeaths`, per id). The playtest counters are for tuning: only the dev inspector shows them, never `SessionView` or another view a player gets. `NavigationUpgrade` (5 → 6) fills in what an older save proves. Explored areas and cells the content no longer has are dropped on load, never refused.
 
 There is no v1 → v2 conversion: v1 never ran in production, so no v1 saves exist (P-05).
 
@@ -654,7 +659,7 @@ The contract is `api/openapi.json`, generated by springdoc from the controllers 
 | GET/PUT | /api/account/settings | §4.9 |
 | GET | /api/game | SessionView (§8) |
 | POST | /api/game/new · /api/game/continue | new run (new `run_id`) / resume autosave |
-| POST | /api/world/exit · /interact · /encounter | §4.11; body carries the client position → SessionView; `interact` opens chests too (P-65) |
+| POST | /api/world/exit · /interact · /encounter · /recover | §4.11; body carries the client position and, optionally, the cells `walked` (P-87) → SessionView; `interact` opens chests too (P-65) |
 | POST | /api/inventory/equip | `{itemId}`, keyed, outside battle; the Bag's Compare shows the server's numbers first (P-65) |
 | POST | /api/battle/action | `{kind: STRIKE \| GUARD \| SKILL \| ITEM \| FLEE, slot?, itemId?, target?}` → BattleView |
 | POST | /api/dialogue/choose | `{choiceId}` → DialogueView or WorldView |
@@ -746,7 +751,7 @@ All content is JSON (plus Tiled `.tmj` maps) under `content/`, packaged into the
 - **skills.json:** `{id,name,element,power,fpCost,scaling,target,status?,statusChance?,unlock}`.
 - **dialogue/<id>.json:** `{id,npc?,start,entries?[{node,conditions[]}],nodes[{id,type?: TEXT|COMBAT|RESOLVER|ENDING,title,speaker?,text,encounter?,win?,lose?,flee?,choices[{label,to|end,conditions[],effects[],hiddenWhenLocked?}]}]}` (v1 condition/effect shape, `grp` OR-groups). A dialogue opens on its first entry whose conditions hold, else `start`; a choice goes `to` a node (in any dialogue) or `end`s the dialogue and returns to the world (P-37). Portrait moods arrive with the V7 portraits.
 - **cutscenes/<id>.json:** `{id,skippable:true,steps[{say|move|camera|music|wait|fade}]}`.
-- **balance.json:** every constant from §4 (the smith's costs and materials, the flask's most charges, curves as point lists, formulas' coefficients, flee, status values, step and turn times, speed-check tolerance and slack, budget targets).
+- **balance.json:** every constant from §4 (the smith's costs and materials, the flask's most charges, curves as point lists, formulas' coefficients, flee, status values, step and turn times, speed-check tolerance and slack, the size of a map cell, budget targets).
 
 ---
 
@@ -887,7 +892,7 @@ Creep fights: median 4 turns over the route (Mire Slime 3, Barrow Skull 5, the r
 | **S1** | Private staging | Container image; hosting (backend Mumbai/Singapore, frontend CDN proxying `/api`); managed Postgres with PITR or daily backups and a **tested restore**; Sentry (frontend + backend), JSON logs, Actuator health and metrics; **password-protected**; preview deployments per PR; content-id guard in CI: no id removed or renamed without a `SaveUpgrade` (P-28, P-66) |
 | **PLAYTEST 1** | Eldmere, private | Invited players on staging play Eldmere start → Ashen Herald on phone and desktop; in-game feedback button; Sentry clean; feedback triaged into issues (P-66) |
 | **WW** | Whispering Wood | 5 areas, 15 fights, Thornmother with both phases; expected level 9 at Thornmother (§10.2), checked with the V10a bot and simulator; removes the west road's in-world stop (P-66) |
-| **V8** | Navigation | Map, Dijkstra fast travel, quest markers + next hop, journal, bestiary |
+| **V8** | Navigation | Map, Dijkstra fast travel, quest markers + next hop, journal, bestiary; save format 6 with 0.6.0 fixtures. In several small PRs, before PLAYTEST 1 and WW (P-87) |
 | **V11a** | Hollow Deep | 5 areas, 18 fights, 2 bosses, Sealed Vault side chain; bot budget ≤ 22 min (+15 %), simulator targets met |
 | **V9** | Saves & slots | 3 slots + autosave UI, first real save upgrade, dev-only chapter select |
 | **PLAYTEST 2** | Through the Hollow Deep, private | Invited players play Eldmere, Whispering Wood and the Hollow Deep with save slots; feedback triaged (P-66) |
@@ -904,6 +909,8 @@ Creep fights: median 4 turns over the route (Mire Slime 3, Barrow Skull 5, the r
 The earlier V1 (Foundation) phase is closed: its useful parts (Flyway baseline, env config, Dijkstra, TypeScript port, Vitest, CI) are carried into P0.
 
 Order from V7 (P-66): V7 → V6b → V10a → S1 → **PLAYTEST 1** → WW → V8 → V11a → V9 → **PLAYTEST 2** → V11b → V11c → V11d → V2a → V2b → V10b → V12 → **PLAYTEST 3** → **LAUNCH 1.0**. Each phase is a `0.x` release; 1.0 is the launch.
+
+**Revised by P-87:** V8 moves before PLAYTEST 1 and WW, alongside V10a and S1; the rest of the order stands.
 
 ---
 

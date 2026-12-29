@@ -61,6 +61,8 @@ function InspectorBody({ data }: InspectorBodyProps) {
       <MapTable title="Flags" map={data.flags} />
       <MapTable title="Reputation" map={data.reputation} />
       <MapTable title="Affinity" map={data.affinity} />
+      <MapTable title="Boss attempts" map={data.bossAttempts} />
+      <MapTable title="Deaths to creeps" map={data.creepDeaths} />
       <h4>Quests (topological order)</h4>
       <ol className="inspector-list">
         {(data.quests ?? []).map((q) => (

@@ -103,7 +103,8 @@
         "turnMs",
         "speedTolerance",
         "speedSlackTiles",
-        "interactRange"
+        "interactRange",
+        "cellTiles"
       ],
       "additionalProperties": false,
       "properties": {
@@ -133,6 +134,10 @@
           "description": "Chebyshev distance in tiles for interactions.",
           "type": "integer",
           "minimum": 1
+        },
+        "cellTiles": {
+          "description": "Tiles along each side of a cell, the grain of the map's fog (P-87). Saves count in cells, so another value needs a save upgrade.",
+          "const": 4
         }
       }
     },

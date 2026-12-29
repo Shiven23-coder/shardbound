@@ -22,6 +22,7 @@ import com.shardbound.quest.QuestStatus;
 import com.shardbound.save.RunSnapshot;
 import com.shardbound.save.SaveSnapshot;
 import com.shardbound.save.SaveSnapshot.ItemEntry;
+import com.shardbound.save.SaveSnapshot.PlaytestEntry;
 import com.shardbound.save.SaveSnapshot.StepEntry;
 import com.shardbound.save.SaveSnapshot.WorldEntry;
 import com.shardbound.world.AreaMap;
@@ -86,7 +87,8 @@ final class GameSnapshots {
                 s.knownSkills(), s.loadout(), roster, inventory, s.inventory().equippedWeaponId(), s.flagsView(),
                 reputation, s.affinityView(), quests, history, s.rngSeed(), s.demoMode(), s.playSeconds(),
                 s.flaskChargesView(), s.lastLantern(), lostShards(s.lostShards()),
-                s.inventory().upgradesView(), s.quickSlots());
+                s.inventory().upgradesView(), s.quickSlots(), s.explored().rowsView(), s.bestiaryView(),
+                new PlaytestEntry(s.playtest().bossAttemptsView(), s.playtest().creepDeathsView()));
     }
 
     private static SaveSnapshot.@Nullable LostShardsEntry lostShards(@Nullable LostShards lost) {
@@ -130,6 +132,26 @@ final class GameSnapshots {
             }
             s.setLostShards(new LostShards(lost.area(), lost.x(), lost.y(), lost.amount()));
         }
+    }
+
+    /**
+     * The ground walked, the foes met and the playtest counters (format 6, P-87). The map is only a record: an
+     * area or a cell the maps no longer have is left out, where anything else unknown refuses the save.
+     */
+    private void restoreNavigation(GameState s, SaveSnapshot d) {
+        d.explored().forEach((areaId, rows) -> {
+            AreaMap map = content.world().maps().get(areaId);
+            if (map != null) {
+                s.explored().restore(areaId, rows, map, content.worldRules().cellTiles());
+            }
+        });
+        d.bestiary().forEach((foeId, kills) -> {
+            if (!content.battle().creeps().containsKey(foeId) && !content.battle().bosses().containsKey(foeId)) {
+                throw incompatible("foe", foeId);
+            }
+            s.recordFoe(foeId, kills);
+        });
+        s.playtest().restore(d.playtest().bossAttempts(), d.playtest().creepDeaths());
     }
 
     GameState restoreSave(SaveSnapshot d, String sessionId, int playerId) {
@@ -186,6 +208,7 @@ final class GameSnapshots {
         s.setQuickSlots(d.quickSlots());
         restoreCreeps(s, d.creeps());
         restoreProgress(s, d);
+        restoreNavigation(s, d);
         content.questManager().initialStates(s);                // quests added to content since the save
         for (Map.Entry<String, String> quest : d.quests().entrySet()) {
             if (content.questManager().quest(quest.getKey()) == null) {
