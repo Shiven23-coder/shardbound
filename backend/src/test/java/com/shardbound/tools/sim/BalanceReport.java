@@ -2,12 +2,18 @@ package com.shardbound.tools.sim;
 
 import com.shardbound.tools.sim.RegionRoute.Target;
 import com.shardbound.tools.sim.Summary.Spread;
-import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.DoubleSummaryStatistics;
+import java.util.IntSummaryStatistics;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -28,7 +34,10 @@ final class BalanceReport {
         AS_DESCRIBED("as described"),
         ERRS_HALF("errs half as often"),
         ERRS_HALF_AGAIN("errs half as often again"),
-        IGNORES_CREEPS("guards only against the boss");
+        IGNORES_CREEPS("guards only against the boss"),
+        DRINKS_EARLIER("drinks earlier, halfway to the perfect player"),
+        FORGETS_LESS("forgets to drink half as often"),
+        DRINKS_EARLIER_FORGETS_LESS("drinks earlier and forgets half as often");
 
         final String label;
 
@@ -40,31 +49,38 @@ final class BalanceReport {
     /** One player, played many times. */
     record Row(String build, String pace, String profile, Variant variant, Summary summary) { }
 
-    /** A target against what was measured; {@code hit} is null if its row was not played. */
-    record Verdict(Target target, String measured, @Nullable Boolean hit, boolean close) {
+    /** Where a measured value stands to its target's band, from best to worst. */
+    enum Result { HIT, WITHIN_ERROR, MISSED, NOT_PLAYED }
+
+    /**
+     * A target against what was measured. It is missed only when the whole 95 % range lies past the limit (P-78);
+     * a value past it whose range reaches back into the band is within the error.
+     *
+     * @param close whether the range reaches over a limit, so that other seeds could land on its other side
+     */
+    record Verdict(Target target, String measured, Result result, boolean close) {
 
         boolean failsTheGate() {
-            return target.gates() && Boolean.FALSE.equals(hit);
+            return target.gates() && result == Result.MISSED;
         }
 
         String words() {
-            if (hit == null) {
-                return "not played";
-            }
-            String verdict = hit ? "hit" : target.gates() ? "**MISSED**" : "missed";
-            return close ? verdict + ", too close to call" : verdict;
+            return switch (result) {
+                case HIT -> close ? "hit, close to the limit" : "hit";
+                case WITHIN_ERROR -> "past the limit, within the error";
+                case MISSED -> target.gates() ? "**MISSED**" : "missed";
+                case NOT_PLAYED -> "not played";
+            };
         }
     }
 
     private final RegionRoute route;
-    private final int seeds;
     private final Map<String, SkillProfile> profiles;
     private final List<Row> rows;
     private final List<Verdict> verdicts;
 
-    BalanceReport(RegionRoute route, int seeds, Map<String, SkillProfile> profiles, List<Row> rows) {
+    BalanceReport(RegionRoute route, Map<String, SkillProfile> profiles, List<Row> rows) {
         this.route = route;
-        this.seeds = seeds;
         this.profiles = profiles;
         this.rows = List.copyOf(rows);
         this.verdicts = route.targets().stream().map(this::judge).toList();
@@ -81,21 +97,17 @@ final class BalanceReport {
     private Verdict judge(Target target) {
         Summary s = find(target.build(), target.pace(), target.profile(), Variant.AS_DESCRIBED).map(Row::summary).orElse(null);
         if (s == null) {
-            return new Verdict(target, "—", null, false);
+            return new Verdict(target, "—", Result.NOT_PLAYED, false);
         }
         return switch (target.measure()) {
             case "firstAttemptPct" -> judge(target, s.firstAttempt(), s.firstAttempt().percent());
             case "bossAttempts" -> judge(target, s.attempts(), s.attempts().number());
             case "creepDeaths" -> judge(target, s.creepDeaths(), s.creepDeaths().number());
-            case "bossTurns" -> judge(target, exact(s.bossTurns()), String.valueOf(s.bossTurns()));
-            case "levelAtBoss" -> judge(target, exact(s.level()), String.valueOf(s.level()));
-            case "creepTurnsOverall" -> judge(target, exact(s.creepTurnsOverall()), String.valueOf(s.creepTurnsOverall()));
-            case "minutes" -> judge(target, exact(s.minutes().median()), one(s.minutes().median()));
-            case "creepTurns" -> {
-                double least = s.creepTurns().values().stream().mapToDouble(Spread::median).min().orElseThrow();
-                double most = s.creepTurns().values().stream().mapToDouble(Spread::median).max().orElseThrow();
-                yield new Verdict(target, whole(least) + "–" + whole(most), inBand(target, least) && inBand(target, most), false);
-            }
+            case "bossTurns" -> judge(target, s.bossTurns(), s.bossTurns().middle(0));
+            case "levelAtBoss" -> judge(target, s.level(), s.level().middle(0));
+            case "creepTurnsOverall" -> judge(target, s.creepTurnsOverall(), s.creepTurnsOverall().middle(0));
+            case "minutes" -> judge(target, s.minutes().middle(), s.minutes().middle().middle(1));
+            case "creepTurns" -> judgeEach(target, s.creepTurns().values());
             default -> throw new IllegalArgumentException("unknown measure " + target.measure());
         };
     }
@@ -103,15 +115,25 @@ final class BalanceReport {
     private static Verdict judge(Target target, Interval measured, String words) {
         boolean close = target.min() != null && measured.straddles(target.min())
                 || target.max() != null && measured.straddles(target.max());
-        return new Verdict(target, words, inBand(target, measured.value()), close);
+        return new Verdict(target, words, result(target, measured), close);
     }
 
-    private static Interval exact(double value) {
-        return new Interval(value, value, value);
+    /** Every creep has to be in the band, so the worst one decides. */
+    private static Verdict judgeEach(Target target, Collection<Spread> creeps) {
+        List<Verdict> each = creeps.stream().map(turns -> judge(target, turns.middle(), "")).toList();
+        DoubleSummaryStatistics medians = creeps.stream().mapToDouble(Spread::median).summaryStatistics();
+        return new Verdict(target, whole(medians.getMin()) + "–" + whole(medians.getMax()),
+                each.stream().map(Verdict::result).max(Comparator.naturalOrder()).orElseThrow(),
+                each.stream().anyMatch(Verdict::close));
     }
 
-    private static boolean inBand(Target target, double value) {
-        return (target.min() == null || value >= target.min()) && (target.max() == null || value <= target.max());
+    private static Result result(Target target, Interval measured) {
+        double min = target.min() == null ? Double.NEGATIVE_INFINITY : target.min();
+        double max = target.max() == null ? Double.POSITIVE_INFINITY : target.max();
+        if (measured.value() >= min && measured.value() <= max) {
+            return Result.HIT;
+        }
+        return measured.high() < min || measured.low() > max ? Result.MISSED : Result.WITHIN_ERROR;
     }
 
     private static String band(Target target) {
@@ -134,7 +156,7 @@ final class BalanceReport {
         String firstPace = route.paces().keySet().iterator().next();
         String firstProfile = profiles.keySet().iterator().next();
         out.add("# Balance: " + route.region());
-        out.add(String.format(Locale.ROOT, "%,d seeds per row. Ranges in brackets hold the true value with 95 %% confidence.", seeds));
+        out.add(seeds() + " seeds per row. Ranges in brackets hold the true value with 95 % confidence.");
 
         find(build, firstPace, firstProfile, Variant.AS_DESCRIBED).ifPresent(headline -> {
             out.add("## Headline: " + route.paces().get(firstPace));
@@ -153,6 +175,8 @@ final class BalanceReport {
             out.add(buildTable(build));
         }
         out.add("## Targets (V2_SPEC §10.3)");
+        out.add("A target is missed only when the whole 95 % range lies past its limit. For a median that is the range of the"
+                + " middle value.");
         out.add(targetTable());
         out.add("## Creep fights");
         out.add("Turns, median and the value nine in ten stay below, for the " + route.builds().get(build).about() + ", "
@@ -186,7 +210,7 @@ final class BalanceReport {
         for (Row row : played(r -> r.build().equals(build) && r.variant() == Variant.AS_DESCRIBED)) {
             Summary s = row.summary();
             table.add(List.of(route.paces().get(row.pace()), row.profile(), s.firstAttempt().percent(), s.attempts().number(),
-                    levels(s), whole(s.shards()), s.creepDeaths().number(), s.bossTurns() + " · " + s.bossDraughts()));
+                    levels(s), whole(s.shards()), s.creepDeaths().number(), whole(s.bossTurns().value()) + " · " + s.bossDraughts()));
         }
         return table(List.of("Fights", "Player", "Boss won at the first attempt", "Attempts", "Level at the boss",
                 "Shards earned", "Creep deaths", "First fight: turns · draughts"), table);
@@ -289,16 +313,16 @@ final class BalanceReport {
 
     String json(JsonMapper json) {
         ObjectNode root = json.createObjectNode();
-        root.put("region", route.region()).put("seeds", seeds);
+        root.put("region", route.region());
         ArrayNode rowNodes = root.putArray("rows");
         for (Row row : rows) {
             Summary s = row.summary();
             ObjectNode node = rowNodes.addObject();
             node.put("build", row.build()).put("pace", row.pace()).put("profile", row.profile())
-                    .put("variant", row.variant().name());
+                    .put("variant", row.variant().name()).put("seeds", s.runs());
             interval(node.putObject("firstAttemptPct"), s.firstAttempt());
             interval(node.putObject("bossAttempts"), s.attempts());
-            node.put("neverPct", rounded(s.never())).put("bossTurns", s.bossTurns()).put("bossDraughts", s.bossDraughts());
+            node.put("neverPct", rounded(s.never())).put("bossTurns", (int) s.bossTurns().value()).put("bossDraughts", s.bossDraughts());
             interval(node.putObject("creepDeaths"), s.creepDeaths());
             ObjectNode levels = node.putObject("levels");
             s.levels().forEach((level, runs) -> levels.put(String.valueOf(level), runs));
@@ -316,9 +340,16 @@ final class BalanceReport {
         for (Verdict v : verdicts) {
             targetNodes.addObject().put("what", v.target().what()).put("build", v.target().build()).put("pace", v.target().pace())
                     .put("profile", v.target().profile()).put("band", band(v.target())).put("measured", v.measured())
-                    .put("hit", v.hit()).put("tooCloseToCall", v.close()).put("gates", v.target().gates());
+                    .put("result", v.result().name()).put("closeToTheLimit", v.close()).put("gates", v.target().gates());
         }
         return json.writerWithDefaultPrettyPrinter().writeValueAsString(root).replace("\r\n", "\n") + "\n";
+    }
+
+    /** Both forms, named after the region. */
+    void write(JsonMapper json, Path folder) throws IOException {
+        Files.createDirectories(folder);
+        Files.writeString(folder.resolve(route.region() + ".md"), markdown());
+        Files.writeString(folder.resolve(route.region() + ".json"), json(json));
     }
 
     private static void interval(ObjectNode node, Interval i) {
@@ -338,10 +369,17 @@ final class BalanceReport {
                 && r.variant() == variant).findFirst();
     }
 
+    /** For example "1,000", or "300 to 1,000" when some rows have fewer. */
+    private String seeds() {
+        IntSummaryStatistics runs = rows.stream().mapToInt(row -> row.summary().runs()).summaryStatistics();
+        String most = String.format(Locale.ROOT, "%,d", runs.getMax());
+        return runs.getMin() == runs.getMax() ? most : String.format(Locale.ROOT, "%,d to %s", runs.getMin(), most);
+    }
+
     /** The level all runs share, or the share of each: "3 (87 %), 4 (13 %)". */
     private static String levels(Summary s) {
         if (s.levels().size() == 1) {
-            return String.valueOf(s.level());
+            return whole(s.level().value());
         }
         return s.levels().entrySet().stream()
                 .map(e -> String.format(Locale.ROOT, "%d (%.0f %%)", e.getKey(), 100.0 * e.getValue() / s.runs()))

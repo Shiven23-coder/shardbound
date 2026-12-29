@@ -47,6 +47,18 @@ record SkillProfile(String id, double missesGuardPct, double drinksBelowPct, dou
                 scaled(randomAttackPct, factor), learnsPct);
     }
 
+    /** The same player drinking halfway between its own HP limit and {@code other}'s. */
+    SkillProfile drinkingHalfwayTo(SkillProfile other) {
+        return new SkillProfile(id, missesGuardPct, (drinksBelowPct + other.drinksBelowPct) / 2, forgetsDrinkPct,
+                randomAttackPct, learnsPct);
+    }
+
+    /** The same player forgetting to drink {@code factor} times as often. */
+    SkillProfile forgetting(double factor) {
+        return new SkillProfile(id, missesGuardPct, drinksBelowPct, scaled(forgetsDrinkPct, factor), randomAttackPct,
+                learnsPct);
+    }
+
     private static double scaled(double pct, double factor) {
         return Math.min(100, pct * factor);
     }

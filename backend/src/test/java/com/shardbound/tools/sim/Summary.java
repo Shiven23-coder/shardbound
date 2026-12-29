@@ -23,17 +23,21 @@ import java.util.stream.Collectors;
  * @param creepTurns   turns of the creep fights won, by enemy
  * @param shardsAfter  Shards earned after each fight of the first lap (median)
  */
-record Summary(int runs, Interval firstAttempt, Interval attempts, double never, int bossTurns, int bossDraughts,
-               Interval creepDeaths, Map<Integer, Integer> levels, int level, int upgrade, String weapon, double shards,
+record Summary(int runs, Interval firstAttempt, Interval attempts, double never, Interval bossTurns, int bossDraughts,
+               Interval creepDeaths, Map<Integer, Integer> levels, Interval level, int upgrade, String weapon, double shards,
                double refights, double fightsInTheWay, Spread minutes, double walking, double fighting, double reading,
-               Map<String, Spread> creepTurns, int creepTurnsOverall, Map<String, Integer> shardsAfter) {
+               Map<String, Spread> creepTurns, Interval creepTurnsOverall, Map<String, Integer> shardsAfter) {
 
     /** The middle value and the one nine in ten stay below. */
-    record Spread(double median, double p90) {
+    record Spread(Interval middle, double p90) {
+        double median() {
+            return middle.value();
+        }
+
         static Spread of(double[] values) {
             double[] sorted = values.clone();
             Arrays.sort(sorted);
-            return new Spread(sorted[sorted.length / 2], sorted[Math.min(sorted.length - 1, sorted.length * 9 / 10)]);
+            return new Spread(Interval.median(sorted), sorted[Math.min(sorted.length - 1, sorted.length * 9 / 10)]);
         }
     }
 
@@ -52,14 +56,14 @@ record Summary(int runs, Interval firstAttempt, Interval attempts, double never,
                 Interval.share(runs.stream().filter(RunResult::firstAttempt).count(), runs.size()),
                 Interval.mean(numbers(runs, r -> r.bossFell ? r.bossBattles : RegionPlayer.MAX_BATTLES)),
                 100.0 * runs.stream().filter(r -> !r.bossFell).count() / runs.size(),
-                median(runs, r -> r.firstBossTurns), median(runs, r -> r.firstBossDraughts),
+                Interval.median(numbers(runs, r -> r.firstBossTurns)), median(runs, r -> r.firstBossDraughts),
                 Interval.mean(numbers(runs, r -> r.creepDeaths)),
                 runs.stream().collect(Collectors.toMap(r -> r.levelAtBoss, r -> 1, Integer::sum, TreeMap::new)),
-                median(runs, r -> r.levelAtBoss), median(runs, r -> r.upgradeAtBoss), mostHeld(runs),
+                Interval.median(numbers(runs, r -> r.levelAtBoss)), median(runs, r -> r.upgradeAtBoss), mostHeld(runs),
                 mean(runs, r -> r.shardsAtBoss), mean(runs, r -> r.refights), mean(runs, r -> r.fightsInTheWay),
                 Spread.of(numbers(runs, RunResult::minutes)), mean(runs, RunResult::walkingMinutes),
                 mean(runs, RunResult::fightingMinutes), mean(runs, RunResult::readingMinutes),
-                creepTurns, turns.isEmpty() ? 0 : (int) spread(turns.values().stream().flatMap(List::stream).toList()).median(),
+                creepTurns, turns.isEmpty() ? new Interval(0, 0, 0) : Interval.median(turns.values().stream().flatMap(List::stream).mapToDouble(v -> v).toArray()),
                 medianShards);
     }
 

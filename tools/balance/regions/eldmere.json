@@ -128,12 +128,14 @@
     { "what": "Turns over every creep fight (median)", "measure": "creepTurnsOverall", "build": "strength", "pace": "level-4", "profile": "perfect", "min": 4, "max": 4, "gates": true },
     { "what": "Creep deaths per run", "measure": "creepDeaths", "build": "strength", "pace": "level-4", "profile": "perfect", "max": 0.25, "gates": true },
     { "what": "Level at the Herald (median)", "measure": "levelAtBoss", "build": "strength", "pace": "level-4", "profile": "perfect", "min": 4, "max": 4, "gates": true },
-    { "what": "Level at the Herald without fighting again (median)", "measure": "levelAtBoss", "build": "strength", "pace": "one-lap", "profile": "perfect", "min": 4, "max": 4, "gates": false },
+    { "what": "Level at the Herald without fighting again (median)", "measure": "levelAtBoss", "build": "strength", "pace": "one-lap", "profile": "perfect", "min": 3, "max": 3, "gates": false },
     { "what": "Without Brann's lesson, never guarding", "measure": "firstAttemptPct", "build": "untempered", "pace": "level-4", "profile": "never-guards", "min": 30, "gates": true },
     { "what": "The secret longbow does not trivialise the Herald", "measure": "firstAttemptPct", "build": "dexterity", "pace": "level-4", "profile": "perfect", "max": 90, "gates": true },
     { "what": "Turns per creep fight with the longbow (median of each creep)", "measure": "creepTurns", "build": "dexterity", "pace": "level-4", "profile": "perfect", "min": 3, "gates": true },
     { "what": "The strongest build still has to fight", "measure": "firstAttemptPct", "build": "strongest", "pace": "level-4", "profile": "perfect", "max": 95, "gates": true },
     { "what": "Two levels and an upgrade short, the Herald can still be beaten", "measure": "firstAttemptPct", "build": "underlevelled", "pace": "one-lap", "profile": "perfect", "min": 40, "gates": false },
-    { "what": "Minutes to the end of the region (median, budget + 15 %)", "measure": "minutes", "build": "strength", "pace": "one-lap", "profile": "average", "max": 13.8, "gates": false }
+    { "what": "Minutes to the end of the region (median, budget + 15 %)", "measure": "minutes", "build": "strength", "pace": "one-lap", "profile": "average", "max": 13.8, "gates": false },
+    { "what": "Provisional until PLAYTEST 1: an average player at the first attempt", "measure": "firstAttemptPct", "build": "strength", "pace": "one-lap", "profile": "average", "min": 40, "gates": false },
+    { "what": "Provisional until PLAYTEST 1: a novice's attempts", "measure": "bossAttempts", "build": "strength", "pace": "one-lap", "profile": "novice", "max": 4, "gates": false }
   ]
 }

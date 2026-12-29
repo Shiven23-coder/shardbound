@@ -4,8 +4,6 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import com.shardbound.content.ContentLoader;
 import com.shardbound.content.GameContent;
-import com.shardbound.tools.sim.BalanceReport.Row;
-import com.shardbound.tools.sim.BalanceReport.Variant;
 import com.shardbound.tools.sim.BalanceReport.Verdict;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.LoggerFactory;
@@ -19,125 +17,87 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** {@code npm run balance -- <region> [--seeds 1000] [--skill <profile>] [--build <build>]}, run from {@code backend/}. */
+/**
+ * {@code npm run balance [-- <region>] [--seeds 1000] [--skill <player>] [--build <build>]}, run from
+ * {@code backend/}. Without a region it plays every one that has a route.
+ */
 public final class BalanceCli {
 
     private static final Path REPORTS = Path.of("../reports/balance");
     private static final int DEFAULT_SEEDS = 1000;
 
-    private final GameContent content;
-    private final RegionRoute route;
-    private final Map<String, SkillProfile> profiles;
-    private final int seeds;
-    private final @Nullable String onlySkill;
-    private final @Nullable String onlyBuild;
+    /** What the command line asks for; null means all of them. */
+    private record Wanted(@Nullable String region, @Nullable String skill, @Nullable String build, int seeds) {
 
-    private BalanceCli(GameContent content, RegionRoute route, Map<String, SkillProfile> profiles, int seeds,
-                       @Nullable String onlySkill, @Nullable String onlyBuild) {
-        this.content = content;
-        this.route = route;
-        this.profiles = profiles;
-        this.seeds = seeds;
-        this.onlySkill = onlySkill;
-        this.onlyBuild = onlyBuild;
+        static @Nullable Wanted parse(String[] args) {
+            String region = null;
+            String skill = null;
+            String build = null;
+            int seeds = DEFAULT_SEEDS;
+            for (int i = 0; i < args.length; i++) {
+                if (!args[i].startsWith("--") && region == null) {
+                    region = args[i];
+                } else if (Set.of("--seeds", "--skill", "--build").contains(args[i]) && i + 1 < args.length) {
+                    switch (args[i]) {
+                        case "--seeds" -> seeds = Integer.parseInt(args[i + 1]);
+                        case "--skill" -> skill = args[i + 1];
+                        default -> build = args[i + 1];
+                    }
+                    i++;
+                } else {
+                    return null;
+                }
+            }
+            return seeds < 1 ? null : new Wanted(region, skill, build, seeds);
+        }
+
+        boolean includes(Build b, SkillProfile p) {
+            return (build == null || build.equals(b.id())) && (skill == null || skill.equals(p.id()));
+        }
+    }
+
+    private BalanceCli() {
     }
 
     public static void main(String[] args) throws IOException {
         System.exit(run(args));
     }
 
-    /** The exit code is 1 when a gating target is missed or the route does not fit the content. */
+    /** The exit code is 1 when a gating target is missed or a route does not fit the content. */
     private static int run(String[] args) throws IOException {
-        String region = null;
-        String skill = null;
-        String build = null;
-        int seeds = DEFAULT_SEEDS;
-        for (int i = 0; i < args.length; i++) {
-            if (!args[i].startsWith("--") && region == null) {
-                region = args[i];
-            } else if (Set.of("--seeds", "--skill", "--build").contains(args[i]) && i + 1 < args.length) {
-                switch (args[i]) {
-                    case "--seeds" -> seeds = Integer.parseInt(args[i + 1]);
-                    case "--skill" -> skill = args[i + 1];
-                    default -> build = args[i + 1];
-                }
-                i++;
-            } else {
-                return usage();
-            }
+        Wanted wanted = Wanted.parse(args);
+        if (wanted == null) {
+            System.out.println("Usage: npm run balance [-- <region>] [--seeds 1000] [--skill <player>] [--build <build>]");
+            return 1;
         }
-        if (region == null || seeds < 1) {
-            return usage();
-        }
-
         ((Logger) LoggerFactory.getLogger("com.shardbound")).setLevel(Level.ERROR);      // the report is the output
         JsonMapper json = JsonMapper.builder().build();
         GameContent content = ContentLoader.fromDirectory(Path.of("../content"));
+        boolean passed = true;
+        for (String region : wanted.region() == null ? RegionRoute.regions() : List.of(wanted.region())) {
+            passed &= report(json, content, region, wanted);
+        }
+        return passed ? 0 : 1;
+    }
+
+    private static boolean report(JsonMapper json, GameContent content, String region, Wanted wanted) throws IOException {
         RegionRoute route = RegionRoute.read(json, region);
         Map<String, SkillProfile> profiles = SkillProfile.read(json, SkillProfile.FILE);
         List<String> problems = new ArrayList<>(route.problems(content.world(), profiles.keySet()));
-        if (skill != null && !profiles.containsKey(skill)) {
-            problems.add("there is no player " + skill + "; there are " + String.join(", ", profiles.keySet()));
+        if (wanted.skill() != null && !profiles.containsKey(wanted.skill())) {
+            problems.add("there is no player " + wanted.skill() + "; there are " + String.join(", ", profiles.keySet()));
         }
-        if (build != null && !route.builds().containsKey(build)) {
-            problems.add("there is no build " + build + "; there are " + String.join(", ", route.builds().keySet()));
+        if (wanted.build() != null && !route.builds().containsKey(wanted.build())) {
+            problems.add("there is no build " + wanted.build() + "; there are " + String.join(", ", route.builds().keySet()));
         }
         if (!problems.isEmpty()) {
             problems.forEach(System.out::println);
-            return 1;
+            return false;
         }
-
-        List<Row> rows = new BalanceCli(content, route, profiles, seeds, skill, build).play();
-        BalanceReport report = new BalanceReport(route, seeds, profiles, rows);
-        String markdown = report.markdown();
-        System.out.println(markdown);
-        Files.createDirectories(REPORTS);
-        Files.writeString(REPORTS.resolve(region + ".md"), markdown);
-        Files.writeString(REPORTS.resolve(region + ".json"), report.json(json));
-        return report.verdicts().stream().anyMatch(Verdict::failsTheGate) ? 1 : 0;
-    }
-
-    private static int usage() {
-        System.out.println("Usage: npm run balance -- <region> [--seeds 1000] [--skill <player>] [--build <build>]");
-        return 1;
-    }
-
-    /** Every build and player at every pace, then how much the assumptions about the first build's players matter. */
-    private List<Row> play() {
-        List<Row> rows = new ArrayList<>();
-        Simulator simulator = new Simulator(content, route);
-        for (Build build : route.builds().values()) {
-            for (String pace : route.paces().keySet()) {
-                for (SkillProfile profile : profiles.values()) {
-                    if (wanted(build, profile) && route.plays(build, pace)) {
-                        rows.add(row(simulator, build, pace, profile, Variant.AS_DESCRIBED));
-                    }
-                }
-            }
-        }
-        Build first = route.builds().values().iterator().next();
-        String pace = route.paces().keySet().iterator().next();
-        Simulator bossOnly = new Simulator(content, route, false);
-        for (SkillProfile profile : profiles.values()) {
-            if (!wanted(first, profile)) {
-                continue;
-            }
-            if (profile.errs() && profile.missesGuardPct() < 100) {
-                rows.add(row(simulator, first, pace, profile.erring(0.5), Variant.ERRS_HALF));
-                rows.add(row(simulator, first, pace, profile.erring(1.5), Variant.ERRS_HALF_AGAIN));
-            }
-            if (profile.missesGuardPct() < 100) {
-                rows.add(row(bossOnly, first, pace, profile, Variant.IGNORES_CREEPS));
-            }
-        }
-        return rows;
-    }
-
-    private boolean wanted(Build build, SkillProfile profile) {
-        return (onlyBuild == null || onlyBuild.equals(build.id())) && (onlySkill == null || onlySkill.equals(profile.id()));
-    }
-
-    private Row row(Simulator simulator, Build build, String pace, SkillProfile profile, Variant variant) {
-        return new Row(build.id(), pace, profile.id(), variant, Summary.of(simulator.runs(build, pace, profile, seeds)));
+        BalanceReport report = new BalanceReport(route, profiles,
+                new BalanceRuns(content, route, profiles).all(wanted.seeds(), wanted::includes));
+        System.out.println(report.markdown());
+        report.write(json, REPORTS);
+        return report.verdicts().stream().noneMatch(Verdict::failsTheGate);
     }
 }

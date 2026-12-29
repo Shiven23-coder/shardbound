@@ -1,5 +1,6 @@
 package com.shardbound.tools.sim;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 /** A measured value and the range the true one lies in with 95 % confidence. */
@@ -30,6 +31,16 @@ record Interval(double value, double low, double high) {
         return new Interval(mean, mean - half, mean + half);
     }
 
+    /** The middle value, with the order statistics around it: half the values lie below it, give or take their chance. */
+    static Interval median(double[] values) {
+        double[] sorted = values.clone();
+        Arrays.sort(sorted);
+        int middle = sorted.length / 2;
+        double half = Z * Math.sqrt(sorted.length) / 2;
+        return new Interval(sorted[middle], sorted[Math.max(0, (int) Math.floor(sorted.length / 2.0 - half))],
+                sorted[Math.min(sorted.length - 1, (int) Math.ceil(sorted.length / 2.0 + half))]);
+    }
+
     /** Whether the range reaches over a border, so that these runs cannot say on which side the truth lies. */
     boolean straddles(double border) {
         return low < border && border < high;
@@ -38,6 +49,15 @@ record Interval(double value, double low, double high) {
     /** For example "78.4 % (75.8–80.8)". */
     String percent() {
         return String.format(Locale.ROOT, "%.1f %% (%.1f–%.1f)", value, low, high);
+    }
+
+    /** For example "11", or "11 (10–11)" when the middle value is not certain; {@code digits} after the point. */
+    String middle(int digits) {
+        String format = "%." + digits + "f";
+        String middle = String.format(Locale.ROOT, format, value);
+        String from = String.format(Locale.ROOT, format, low);
+        String to = String.format(Locale.ROOT, format, high);
+        return from.equals(to) ? middle : middle + " (" + from + "–" + to + ")";
     }
 
     /** For example "1.28 (1.24–1.32)". */

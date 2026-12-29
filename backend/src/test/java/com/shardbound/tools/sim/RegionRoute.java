@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * How a region is played (P-78), from tools/balance/regions/: the steps, who plays them and how thoroughly, what is
@@ -32,6 +33,7 @@ record RegionRoute(String region, int targetLevel, double budgetMinutes, Map<Str
                    Map<String, String> paces, List<Step> steps, List<Skipped> skipped, List<Target> targets) {
 
     static final Path FOLDER = Path.of("../tools/balance/regions");
+    private static final String SCHEMA = "route.schema.json";
 
     /** One thing the player does; only the listed builds and paces do it, everybody when the list is empty. */
     sealed interface Step {
@@ -66,13 +68,24 @@ record RegionRoute(String region, int targetLevel, double budgetMinutes, Map<Str
 
     record Skipped(String area, String object, String why) { }
 
-    /** A band of §10.3; {@code min} or {@code max} may be missing. Only a gating one can fail the check. */
+    /** A band of §10.3; {@code min} or {@code max} may be missing. Only a gating one can fail the build. */
     record Target(String what, String measure, String build, String pace, String profile, @Nullable Double min,
                   @Nullable Double max, boolean gates) { }
 
     // ---------------------------------------------------------------------
     // reading
     // ---------------------------------------------------------------------
+
+    /** The regions that have a route, by name. */
+    static List<String> regions() {
+        try (Stream<Path> files = Files.list(FOLDER)) {
+            return files.map(file -> file.getFileName().toString())
+                    .filter(file -> file.endsWith(".json") && !file.equals(SCHEMA))
+                    .map(file -> file.substring(0, file.length() - ".json".length())).sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     /** Reads and validates a region's route. */
     static RegionRoute read(JsonMapper json, String region) {
@@ -109,7 +122,7 @@ record RegionRoute(String region, int targetLevel, double budgetMinutes, Map<Str
     private static Schema schema() {
         try {
             return SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-                    .getSchema(Files.readString(FOLDER.resolve("route.schema.json")));
+                    .getSchema(Files.readString(FOLDER.resolve(SCHEMA)));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
