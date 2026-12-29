@@ -83,7 +83,7 @@ describe('requests', () => {
 
   it('sends an encounter with the creep and the player position', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(makeView()));
-    await api.worldEncounter('meadow_creep_b', 152, 264, 'DOWN', 'key-8');
+    await api.worldEncounter('meadow_creep_b', 152, 264, 'DOWN', [], 'key-8');
     const sent = await sentRequest(0);
     expect(sent.path).toBe('/api/world/encounter');
     expect(sent.headers.get('Idempotency-Key')).toBe('key-8');
@@ -113,8 +113,8 @@ describe('requests', () => {
 
   it('sends world events with the player position and dialogue choices to their endpoints', async () => {
     fetchMock.mockImplementation(async () => jsonResponse(makeView()));
-    await api.worldExit('to_ruins', 312, 8, 'UP', 'key-4');
-    await api.worldInteract('maren', 120, 120, 'DOWN', 'key-5');
+    await api.worldExit('to_ruins', 312, 8, 'UP', [], 'key-4');
+    await api.worldInteract('maren', 120, 120, 'DOWN', [], 'key-5');
     await api.choose(4, 'key-6');
 
     const exit = await sentRequest(0);
@@ -124,6 +124,12 @@ describe('requests', () => {
     expect(interact.path).toBe('/api/world/interact');
     expect(JSON.parse(interact.body)).toEqual({ targetId: 'maren', x: 120, y: 120, facing: 'DOWN' });
     expect((await sentRequest(2)).path).toBe('/api/dialogue/choose');
+  });
+
+  it('sends the cells walked with a world event (P-87)', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(makeView()));
+    await api.worldRecover(120, 120, 'DOWN', [{ x: 1, y: 2 }], 'key-14');
+    expect(JSON.parse((await sentRequest(0)).body)).toEqual({ x: 120, y: 120, facing: 'DOWN', walked: [{ x: 1, y: 2 }] });
   });
 
   it('treats 204 No Content as success', async () => {
@@ -156,7 +162,7 @@ describe('errors', () => {
       409,
       'application/problem+json',
     ));
-    const err = await apiErrorFrom(api.worldExit('to_ruins', 312, 8, 'UP', 'key-11'));
+    const err = await apiErrorFrom(api.worldExit('to_ruins', 312, 8, 'UP', [], 'key-11'));
 
     expect(err.code).toBe('WORLD_EVENT_REJECTED');
     expect(err.lastPosition).toEqual({ areaId: 'eldmere_cottage_lane', x: 120, y: 168, facing: 'DOWN' });
@@ -171,7 +177,7 @@ describe('errors', () => {
       409,
       'application/problem+json',
     ));
-    const err = await apiErrorFrom(api.worldEncounter('meadow_creep_b', 120, 168, 'DOWN', 'key-12'));
+    const err = await apiErrorFrom(api.worldEncounter('meadow_creep_b', 120, 168, 'DOWN', [], 'key-12'));
 
     expect(err.refusal).toEqual({ reason: 'CREEP_WARY', retryAfterMs: 640 });
     expect(err.lastPosition).toEqual({ areaId: 'eldmere_cottage_lane', x: 120, y: 168, facing: 'DOWN' });
@@ -183,7 +189,7 @@ describe('errors', () => {
       409,
       'application/problem+json',
     ));
-    const err = await apiErrorFrom(api.worldExit('to_ruins', 312, 8, 'UP', 'key-13'));
+    const err = await apiErrorFrom(api.worldExit('to_ruins', 312, 8, 'UP', [], 'key-13'));
     expect(err.refusal).toBeUndefined();
   });
 
@@ -193,7 +199,7 @@ describe('errors', () => {
       409,
       'application/problem+json',
     ));
-    const err = await apiErrorFrom(api.worldExit('to_ruins', 312, 8, 'UP', 'key-11'));
+    const err = await apiErrorFrom(api.worldExit('to_ruins', 312, 8, 'UP', [], 'key-11'));
     expect(err.lastPosition).toBeUndefined();
   });
 

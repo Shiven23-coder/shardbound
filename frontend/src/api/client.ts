@@ -18,6 +18,7 @@ import type {
   Raises,
   SessionView,
   SlotView,
+  WalkedCell,
 } from './types';
 
 const SESSION_KEY = 'shardbound.sessionId';
@@ -148,6 +149,8 @@ const byPlayer = (playerId: number) => ({ params: { query: { playerId } } });
 
 /** The idempotency key header of a state-changing request (P-56). */
 const header = (key: string) => ({ [IDEMPOTENCY_HEADER]: key });
+/** The cells a world event reports, left out when there are none (P-87). */
+const withWalked = (walked: WalkedCell[]) => (walked.length > 0 ? { walked } : {});
 const keyed = (key: string) => ({ params: { header: header(key) } });
 
 export const api = {
@@ -158,12 +161,12 @@ export const api = {
   getGame: (): Promise<SessionView> => game(() => client.GET('/api/game')),
   choose: (choiceId: number, key: string): Promise<SessionView> =>
     game(() => client.POST('/api/dialogue/choose', { body: { choiceId }, ...keyed(key) })),
-  worldExit: (exitId: string, x: number, y: number, facing: Facing, key: string): Promise<SessionView> =>
-    game(() => client.POST('/api/world/exit', { body: { exitId, x, y, facing }, ...keyed(key) })),
-  worldInteract: (targetId: string, x: number, y: number, facing: Facing, key: string): Promise<SessionView> =>
-    game(() => client.POST('/api/world/interact', { body: { targetId, x, y, facing }, ...keyed(key) })),
-  worldEncounter: (creepId: string, x: number, y: number, facing: Facing, key: string): Promise<SessionView> =>
-    game(() => client.POST('/api/world/encounter', { body: { creepId, x, y, facing }, ...keyed(key) })),
+  worldExit: (exitId: string, x: number, y: number, facing: Facing, walked: WalkedCell[], key: string): Promise<SessionView> =>
+    game(() => client.POST('/api/world/exit', { body: { exitId, x, y, facing, ...withWalked(walked) }, ...keyed(key) })),
+  worldInteract: (targetId: string, x: number, y: number, facing: Facing, walked: WalkedCell[], key: string): Promise<SessionView> =>
+    game(() => client.POST('/api/world/interact', { body: { targetId, x, y, facing, ...withWalked(walked) }, ...keyed(key) })),
+  worldEncounter: (creepId: string, x: number, y: number, facing: Facing, walked: WalkedCell[], key: string): Promise<SessionView> =>
+    game(() => client.POST('/api/world/encounter', { body: { creepId, x, y, facing, ...withWalked(walked) }, ...keyed(key) })),
   battleAction: (action: BattleRequest, key: string): Promise<SessionView> =>
     game(() => client.POST('/api/battle/action', { body: action, ...keyed(key) })),
   equip: (itemId: string, key: string): Promise<SessionView> =>
@@ -180,8 +183,8 @@ export const api = {
     game(() => client.POST('/api/smith/leave', keyed(key))),
   finishCutscene: (cutsceneId: string, key: string): Promise<SessionView> =>
     game(() => client.POST('/api/cutscene/finish', { body: { cutsceneId }, ...keyed(key) })),
-  worldRecover: (x: number, y: number, facing: Facing, key: string): Promise<SessionView> =>
-    game(() => client.POST('/api/world/recover', { body: { x, y, facing }, ...keyed(key) })),
+  worldRecover: (x: number, y: number, facing: Facing, walked: WalkedCell[], key: string): Promise<SessionView> =>
+    game(() => client.POST('/api/world/recover', { body: { x, y, facing, ...withWalked(walked) }, ...keyed(key) })),
   /** What these raises would cost and change; read-only, so no idempotency key (P-61). */
   lanternPreview: (raises: Raises, signal?: AbortSignal): Promise<LevelPreviewView> =>
     call(() => client.POST('/api/lantern/levelup/preview', { body: { raises }, signal })),
