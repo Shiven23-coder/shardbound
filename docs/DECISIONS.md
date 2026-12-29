@@ -991,24 +991,6 @@ Recorded with Phase P0 (2026-11-18). Shardbound became a public game and portfol
 
 ---
 
-## P-37 — How the prologue became a walkable world (V3)
-
-**Problem.** The V3 plan turned the v1 story graph into dialogues with new effects (`START_ENCOUNTER`, `GOTO`, `END_GAME`, `RESOLVE_ENDING`) and the alley bodyguard into a `creep_spawn` with `/api/world/encounter`. Building it showed simpler shapes that keep the same behaviour.
-
-**Decision.**
-- Dialogue nodes keep the v1 node types (`TEXT`, `COMBAT` with `encounter`/`win`/`lose`, `RESOLVER`, `ENDING`); a choice either goes `to` a node or `end`s the dialogue. A dialogue opens on its first matching `entries` node, else `start`.
-- The Hired Blade fight starts from the alley dialogue (a `COMBAT` node). `creep_spawn` objects and `/api/world/encounter` arrive with creeps in V4.
-- The structural quick-route length check leaves `DialogueValidator`, because the route now crosses the world; the merchant route is played end to end by `GameEngineTest` and `QuickRouteApiIT` through world events.
-- A new game opens with the start dialogue from `regions.json`. Once-only triggers, `showIf`/`hideIf` and the light state are all driven by flags, and gates live only on `regions.json` edges.
-- Night lighting, light radii, the player light and rain are tuned in `content/art/grades.json` (presentation); walking constants stay in `balance.json`.
-- The v1 "Eldmere burning" red tint is dropped; the burning is told in the dialogue.
-
-**Why.** The existing node engine and combat routing were proven by tests; reusing them kept every v1 path and ending reachable while the world was added around them.
-
-**Spec.** §8, §9; V3 in §12.
-
----
-
 ## P-38 — The nightly frame budget measures CPU time per frame
 
 **Problem.** §4.13 measured the p95 time between frames. CI browsers have no GPU, so Chrome draws WebGL in software and paces frames at about 33 ms even without CPU throttling (measured: p95 33.4 ms unthrottled, 50 ms at 4×). The check would fail every night whatever the game costs.
