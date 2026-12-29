@@ -95,14 +95,23 @@ jobs:
           mkdir -p e2e/perf/baseline
           node tools/ci/perf-baseline.mjs e2e/perf/baseline/perf.json "${files[@]}"
       - name: Playwright
+        id: playwright
         if: steps.changes.outputs.docs-only != 'true'
         run: npx playwright test -c e2e
+      # P-77: apart from the tests, so the nightly can tell a time over its limit from a failed test.
+      - name: Compare the performance numbers with the green nightlies
+        if: inputs.perf && !cancelled() && steps.playwright.outcome != 'skipped'
+        env:
+          PLAYWRIGHT_OUTCOME: ${{ steps.playwright.outcome }}
+        run: node tools/ci/perf-compare.mjs e2e/perf/perf.json e2e/perf/baseline/perf.json e2e/perf/night.json
       - name: Keep this run's performance numbers
         if: always() && inputs.perf
         uses: actions/upload-artifact@v7
         with:
           name: perf-numbers
-          path: e2e/perf/perf.json
+          path: |
+            e2e/perf/perf.json
+            e2e/perf/night.json
           if-no-files-found: warn
           retention-days: 90
       - name: Keep traces of failures

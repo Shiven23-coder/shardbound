@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { regressionLimit, runnerFactor } from '../../tools/ci/perf-limits.mjs';
+import { runnerFactor } from '../../tools/ci/perf-limits.mjs';
 import * as backend from '../support/backend';
 import { measureRunner, PERF_RESULT } from '../support/perf';
 import { choose, fleeBattle, inArea, newGame, toTheRuinsLanternAfterTheAshFalls, walkTo, walkToTile } from '../support/world';
@@ -26,15 +26,12 @@ import { choose, fleeBattle, inArea, newGame, toTheRuinsLanternAfterTheAshFalls,
 //
 // Nightly and before releases only (P-36): set PERF=1 to run it. Each run
 // writes its numbers to e2e/perf/perf.json (the nightly keeps it as an
-// artifact). When a baseline is at PERF_BASELINE (on CI, the median of the last
-// five green main nightlies, P-72), the run also fails if a number is more than
-// budgets.performance.maxRegression worse, for a runner as fast as this one: a
-// fixed benchmark runs first, and the limits are scaled by it (P-76,
-// tools/ci/perf-limits.mjs).
+// artifact), with how fast this machine is: a fixed benchmark runs first (P-76).
+// This file checks the absolute budgets only. Comparing the numbers with the
+// green nightlies is a step of its own, tools/ci/perf-compare.mjs (P-77).
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const budget = JSON.parse(readFileSync(path.join(ROOT, 'content', 'balance.json'), 'utf8')).budgets.performance;
-const BASELINE = process.env.PERF_BASELINE ?? path.join(ROOT, 'e2e', 'perf', 'baseline', 'perf.json');
 
 /** The numbers one run stores for the next one to compare with; each test adds its own. */
 interface PerfNumbers {
@@ -45,10 +42,7 @@ interface PerfNumbers {
   commit: string | null; date: string;
 }
 
-/** Each number's median over the last green nightlies, at reference speed (tools/ci/perf-baseline.mjs, P-72, P-76), and those runs. */
-type Baseline = Pick<PerfNumbers, 'p95FrameCpuMs' | 'battleStartColdMs' | 'battleStartWarmP95Ms'> & { runs?: unknown[] };
-
-/** On CI the absolute battle start budgets give way to the green nightlies' numbers (§4.13). */
+/** On CI the absolute battle start budgets give way to the comparison with the green nightlies (§4.13). */
 const ON_CI = Boolean(process.env.CI);
 
 /** This run's numbers so far. */
@@ -60,21 +54,6 @@ function recorded(): PerfNumbers {
 function record(numbers: Partial<PerfNumbers>): void {
   mkdirSync(path.dirname(PERF_RESULT), { recursive: true });
   writeFileSync(PERF_RESULT, `${JSON.stringify({ ...recorded(), ...numbers, commit: process.env.GITHUB_SHA ?? null, date: new Date().toISOString() }, null, 2)}\n`);
-}
-
-/** The baseline to compare with. The nightly always has one: without it the comparison would pass unseen. */
-function baseline(): Baseline | null {
-  if (existsSync(BASELINE)) return JSON.parse(readFileSync(BASELINE, 'utf8'));
-  if (ON_CI) throw new Error(`No performance baseline at ${BASELINE} (tools/ci/perf-baseline.mjs)`);
-  return null;
-}
-
-/** Fails the test, but lets it go on to its other checks, if this run's `field` is a regression on this runner (P-76). */
-function expectNoRegression(field: 'p95FrameCpuMs' | 'battleStartColdMs' | 'battleStartWarmP95Ms', value: number, last: Baseline): void {
-  const factor = recorded().runnerFactor;
-  const limit = regressionLimit(field, last[field], factor, budget.maxRegression);
-  expect.soft(value, `${field} against the green nightlies' median (${last[field]?.toFixed(1)} ms at reference speed; this runner's factor is ${factor?.toFixed(2)})`)
-    .toBeLessThanOrEqual(limit);
 }
 
 /** The value at the 95th percentile by nearest rank. */
@@ -146,17 +125,14 @@ test('walking every Eldmere area stays within the frame CPU and heap budgets', a
   const metrics = (await cdp.send('Performance.getMetrics')).metrics;
   const heapMb = (metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? Infinity) / (1024 * 1024);
   record({ p95FrameCpuMs: Number(p95.toFixed(2)), jsHeapMb: Number(heapMb.toFixed(1)), frames: frames.length });
-  const last = baseline();
   test.info().annotations.push({
     type: 'perf',
     description: `${frames.length} frames, p95 CPU ${p95.toFixed(1)} ms per frame, heap ${heapMb.toFixed(1)} MB; `
-      + `runner factor ${recorded().runnerFactor}; `
-      + (last ? `green nightlies' median p95 at reference speed ${last.p95FrameCpuMs} ms (${last.runs?.length ?? 1} runs)` : 'no baseline'),
+      + `runner factor ${recorded().runnerFactor}`,
   });
 
   expect(p95, '95th-percentile CPU time per frame (ms)').toBeLessThanOrEqual(budget.p95FrameCpuMs);
   expect(heapMb, 'JS heap (MB)').toBeLessThanOrEqual(budget.jsHeapMb);
-  if (last) expectNoRegression('p95FrameCpuMs', p95, last);
 });
 
 /** The Mire Slime's spot in the meadow (aggro 1) and a tile well out of its reach: past aggro + flee.ignoreTiles. */
@@ -239,21 +215,16 @@ test('battle start: three cold battles and seven warm ones stay within budget', 
     battleStartWarmP95Ms: Math.round(percentile95(warm)),
   };
   record({ ...numbers, battleStartColdSamplesMs: cold.map(Math.round), battleStartWarmSamplesMs: warm.map(Math.round) });
-  const last = baseline();
   test.info().annotations.push({
     type: 'perf',
     description: `battle start: cold ${numbers.battleStartColdMs} ms, warm median ${numbers.battleStartWarmMedianMs} ms, `
       + `warm p95 ${numbers.battleStartWarmP95Ms} ms (cold: ${cold.map(Math.round).join(', ')}; warm: ${warm.map(Math.round).join(', ')}); `
-      + `runner factor ${recorded().runnerFactor}; `
-      + (last ? `green nightlies' median at reference speed: cold ${last.battleStartColdMs} ms, warm p95 ${last.battleStartWarmP95Ms} ms` : 'no baseline'),
+      + `runner factor ${recorded().runnerFactor}`,
   });
 
   if (!ON_CI) {
     expect(numbers.battleStartColdMs, 'cold battle start (ms)').toBeLessThanOrEqual(budget.battleStartColdMs);
     expect(numbers.battleStartWarmP95Ms, 'warm battle start p95 (ms)').toBeLessThanOrEqual(budget.battleStartWarmP95Ms);
-  } else if (last) {
-    expectNoRegression('battleStartColdMs', numbers.battleStartColdMs, last);
-    expectNoRegression('battleStartWarmP95Ms', numbers.battleStartWarmP95Ms, last);
   }
 });
 
