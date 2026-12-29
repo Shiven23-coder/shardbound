@@ -2,11 +2,30 @@
   "$schema": "../schema/dialogue.schema.json",
   "id": "ford_sign",
   "start": "ford_sign",
+  "entries": [
+    {
+      "node": "ford_sign_dawn",
+      "conditions": [
+        { "type": "FLAG", "key": "dawn", "op": ">=", "value": 1 }
+      ]
+    }
+  ],
   "nodes": [
     {
       "id": "ford_sign",
       "title": "The Ford",
       "text": "The ford is under fast brown water. Nobody is crossing to the forest until it falls.",
+      "choices": [
+        {
+          "label": "Turn back",
+          "end": true
+        }
+      ]
+    },
+    {
+      "id": "ford_sign_dawn",
+      "title": "The Ford",
+      "text": "The ford is under fast brown water. Nobody is crossing to the forest until it falls. [page] Someone has scratched a line below the warning: \"The miller's children crossed upstream, by the stones, before the flood.\"",
       "choices": [
         {
           "label": "Turn back",

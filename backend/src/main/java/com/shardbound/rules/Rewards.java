@@ -79,10 +79,8 @@ public final class Rewards {
     public static void grantItem(GameState state, EventBus bus, Item item, int qty) {
         try {
             if (state.inventory().add(item, qty)) {
-                String text = qty > 1 && item.isStackable()
-                        ? "Obtained: " + item.name() + " × " + qty
-                        : "Obtained: " + item.name();
-                bus.publish(GameEvent.of(EventType.ITEM_GAINED, text, "itemId", item.id()));
+                bus.publish(GameEvent.of(EventType.ITEM_GAINED, "Obtained: " + item.amount(item.isStackable() ? qty : 1),
+                        "itemId", item.id()));
             }
         } catch (InventoryFullException full) {
             bus.publish(GameEvent.of(EventType.ITEM_LOST,

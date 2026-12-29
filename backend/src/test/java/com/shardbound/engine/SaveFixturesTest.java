@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,6 +73,50 @@ class SaveFixturesTest {
         assertTrue(s.creeps().isDefeated(CreepRoster.key("eldmere_cottage_lane", "meadow_creep_a")));
     }
 
+    /** Written by 0.5.0's own code: the Rise after the Herald, the hatchet in hand and Brann's longsword won. */
+    @Test
+    void aSaveFromV050KeepsItsGearAndProgress() throws IOException {
+        GameState s = snapshots().restoreSave(fixture("v4/rise-after-herald.json", 4), "session", 7);
+        assertEquals(Mode.WORLD, s.mode());
+        assertEquals("eldmere_ash_rise", s.position().areaId());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+        assertEquals(1, s.inventory().count("iron_longsword"), "the Herald's reward");
+        assertEquals(1, s.flag("herald_defeated"));
+        assertEquals("ruins", s.lastLantern());
+        assertEquals(2, s.flaskCharges("lantern_draught"));
+        assertEquals(4, s.stats().level());
+        assertEquals(2002, s.stats().shards());
+        assertEquals(0, s.inventory().equippedUpgrade(), "format 5 starts every weapon at +0 (P-73)");
+        assertEquals(Arrays.asList("lantern_draught", null, null, null), s.quickSlots(), "and binds the draught (P-74)");
+    }
+
+    /** Also written by 0.5.0: a run stored in the middle of the Herald fight, two rounds in. */
+    @Test
+    void aRunFromV050ResumesInTheMiddleOfTheHeraldFight() throws IOException {
+        String json = Files.readString(Path.of("src/test/resources/saves/v4/run-herald-fight.json"));
+        GameState s = snapshots().restoreRun(SaveCodec.standard().readRun(json, 4), "session", 7);
+        assertEquals(Mode.BATTLE, s.mode());
+        assertEquals("Ashen Herald", s.battle().enemy().boss().name());
+        assertEquals(3, s.battle().round());
+        assertEquals(166, s.battle().enemy().hp());
+        assertEquals("lantern_draught", s.quickSlots().getFirst());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+    }
+
+    /** Written in format 5 (V6b): after Brann's lesson, the chests and caches on the way, and a rest that planted the seed. */
+    @Test
+    void aFormat5SaveKeepsItsTemperedWeaponSlotsAndPlantedSeed() throws IOException {
+        GameState s = snapshots().restoreSave(fixture("v5/lane-smith-plus-one.json", 5), "session", 7);
+        assertEquals(Mode.WORLD, s.mode());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+        assertEquals(1, s.inventory().equippedUpgrade());
+        assertEquals(0, s.inventory().upgrade("rusty_shortsword"));
+        assertEquals(3, s.inventory().count("cinder_grit"));
+        assertEquals(1, s.flag("brann_lesson"), "the free lesson is used");
+        assertEquals(4, s.flaskCharges("lantern_draught"), "the Glimmer Seed's fourth draught");
+        assertEquals(Arrays.asList(null, "lantern_draught", null, null), s.quickSlots(), "slots the player emptied stay empty");
+    }
+
     @Test
     void restoringASnapshotLosesNothing() throws IOException {
         GameSnapshots snapshots = snapshots();
@@ -86,7 +131,7 @@ class SaveFixturesTest {
         return new SaveSnapshot(s.currentNode(), s.world(), s.hp(), s.fp(), s.gold(), s.shards(), s.level(),
                 s.attributes(), s.skills(), s.loadout(), s.creeps(), s.inventory(), s.equipped(), s.flags(),
                 s.reputation(), s.affinity(), s.quests(), s.history(), s.rngSeed(), s.demoMode(), 0,
-                s.flaskCharges(), s.lastLantern(), s.lostShards());
+                s.flaskCharges(), s.lastLantern(), s.lostShards(), s.weaponUpgrades(), s.quickSlots());
     }
 
     @Test
@@ -96,7 +141,8 @@ class SaveFixturesTest {
                 original.shards(), original.level(), original.attributes(), original.skills(), original.loadout(),
                 original.creeps(), original.inventory(), original.equipped(), original.flags(), original.reputation(),
                 original.affinity(), original.quests(), original.history(), original.rngSeed(), original.demoMode(),
-                original.playSeconds(), original.flaskCharges(), original.lastLantern(), original.lostShards());
+                original.playSeconds(), original.flaskCharges(), original.lastLantern(), original.lostShards(),
+                original.weaponUpgrades(), original.quickSlots());
         assertThrows(SaveIncompatibleException.class, () -> snapshots().restoreSave(gone, "s", 7));
     }
 
@@ -108,7 +154,8 @@ class SaveFixturesTest {
                 original.gold(), original.shards(), original.level(), original.attributes(), original.skills(),
                 original.loadout(), original.creeps(), original.inventory(), original.equipped(), original.flags(),
                 original.reputation(), original.affinity(), original.quests(), original.history(), original.rngSeed(),
-                original.demoMode(), original.playSeconds(), original.flaskCharges(), original.lastLantern(), original.lostShards());
+                original.demoMode(), original.playSeconds(), original.flaskCharges(), original.lastLantern(),
+                original.lostShards(), original.weaponUpgrades(), original.quickSlots());
         assertThrows(SaveIncompatibleException.class, () -> snapshots().restoreSave(gone, "s", 7));
     }
 }

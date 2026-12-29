@@ -10,6 +10,7 @@ import com.shardbound.engine.Objective;
 import com.shardbound.item.Item;
 import com.shardbound.model.Npc;
 import com.shardbound.quest.QuestManager;
+import com.shardbound.progression.GearRules;
 import com.shardbound.progression.ProgressionRules;
 import com.shardbound.world.World;
 import com.shardbound.world.WorldRules;
@@ -36,6 +37,7 @@ public record GameContent(
         WorldRules worldRules,
         BattleContent battle,
         ProgressionRules progression,
+        GearRules gear,
         Map<String, Cutscene> cutscenes) {
 
     /** Must run once at startup: computes the quest log order with Kahn's algorithm (spec §6.5). */

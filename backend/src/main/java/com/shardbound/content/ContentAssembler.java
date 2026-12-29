@@ -20,6 +20,7 @@ import com.shardbound.item.Consumable;
 import com.shardbound.item.Flask;
 import com.shardbound.item.Item;
 import com.shardbound.item.KeyItem;
+import com.shardbound.item.Material;
 import com.shardbound.item.Weapon;
 import com.shardbound.model.Faction;
 import com.shardbound.model.Npc;
@@ -32,7 +33,9 @@ import com.shardbound.dialogue.Dialogue;
 import com.shardbound.dialogue.DialogueGraph;
 import com.shardbound.dialogue.DialogueNode;
 import com.shardbound.dialogue.NodeType;
+import com.shardbound.progression.GearRules;
 import com.shardbound.progression.ProgressionRules;
+import com.shardbound.progression.SmithRules;
 import com.shardbound.world.World;
 import com.shardbound.world.WorldRules;
 
@@ -55,24 +58,27 @@ import java.util.Set;
 public class ContentAssembler {
 
     public GameContent assemble(RawContent raw, World world, WorldRules worldRules, BattleContent battle,
-                                ProgressionRules progression) {
-        return assemble(raw, world, worldRules, battle, progression, List.of());
+                                ProgressionRules progression, GearRules gear) {
+        return assemble(raw, world, worldRules, battle, progression, gear, List.of());
     }
 
     /** As above, with the cutscenes read from {@code cutscenes/*.json} (P-68). */
     public GameContent assemble(RawContent raw, World world, WorldRules worldRules, BattleContent battle,
-                                ProgressionRules progression, List<CutsceneReader.RawCutscene> cutscenes) {
+                                ProgressionRules progression, GearRules gear,
+                                List<CutsceneReader.RawCutscene> cutscenes) {
         checkFactions(raw);
         Map<String, Npc> npcs = buildNpcs(raw);
         Map<String, Item> items = buildItems(raw);
         checkDrops(battle, items);
         checkKit(world.start().kit(), items, battle);
+        checkGear(gear, items);
         Map<String, Encounter> encounters = buildEncounters(raw, battle);
         Map<String, Quest> quests = buildQuests(raw);
         Map<String, Achievement> achievements = buildAchievements(raw);
 
         QuestManager questManager = new QuestManager(quests, items);
-        RuleFactory rules = new RuleFactory(items, npcs, quests, questManager, raw.affinityCues(), battle.skills());
+        RuleFactory rules = new RuleFactory(items, npcs, quests, questManager, raw.affinityCues(), battle.skills(),
+                gear.smith());
 
         Map<String, DialogueNode> nodes = buildNodes(raw);
         List<Choice> choices = buildChoices(raw, rules, nodes);
@@ -81,7 +87,7 @@ public class ContentAssembler {
 
         return new GameContent(freeze(npcs), freeze(items), freeze(encounters), freeze(achievements),
                 List.copyOf(endings), buildObjectives(raw, rules), questManager, graph, world, worldRules, battle,
-                progression, CutsceneReader.build(cutscenes, rules));
+                progression, gear, CutsceneReader.build(cutscenes, rules));
     }
 
     // ---------------------------------------------------------------------
@@ -139,6 +145,9 @@ public class ContentAssembler {
             case "KEY" -> {
                 return new KeyItem(d.id(), d.name(), d.description(), d.price());
             }
+            case "MATERIAL" -> {
+                return new Material(d.id(), d.name(), d.description(), d.price());
+            }
             case "FLASK" -> {
                 if (d.flask() == null) {
                     throw new ContentValidationException("Flask " + d.id() + " has no charges/heal values");
@@ -176,6 +185,20 @@ public class ContentAssembler {
             if (!(items.get(itemId) instanceof Consumable) && !(items.get(itemId) instanceof Flask)) {
                 throw new ContentValidationException("Starting bag item " + itemId + " is not a consumable or a flask");
             }
+        }
+    }
+
+    /** What a smith takes and what a flask grows from are materials (P-73, P-75). */
+    private void checkGear(GearRules gear, Map<String, Item> items) {
+        for (SmithRules.Step step : gear.smith().steps()) {
+            checkMaterial("smith step", step.materialId(), items);
+        }
+        checkMaterial("flask seed", gear.flask().seedItem(), items);
+    }
+
+    private static void checkMaterial(String use, String itemId, Map<String, Item> items) {
+        if (!(items.get(itemId) instanceof Material)) {
+            throw new ContentValidationException("balance.json " + use + " item " + itemId + " is not a material");
         }
     }
 

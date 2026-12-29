@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,7 @@ public class Inventory {
                       .thenComparing(Comparator.comparingInt(Weapon::base).reversed());
 
     private final LinkedHashMap<String, ItemStack<Item>> stacks = new LinkedHashMap<>();
+    private final Map<String, Integer> upgrades = new HashMap<>();   // owned weapon id → +N, +0 left out (P-73)
     private String equippedWeaponId;   // null = nothing equipped
 
     /**
@@ -72,6 +74,7 @@ public class Inventory {
         int removed = stack.remove(qty);
         if (stack.isEmpty()) {
             stacks.remove(itemId);
+            upgrades.remove(itemId);
             if (itemId.equals(equippedWeaponId)) {
                 equippedWeaponId = null;
             }
@@ -115,6 +118,33 @@ public class Inventory {
             return null;
         }
         return (Weapon) get(equippedWeaponId);
+    }
+
+    /** The upgrade level of an owned weapon, 0 for one never tempered (P-73). O(1) average. */
+    public int upgrade(String weaponId) {
+        return upgrades.getOrDefault(weaponId, 0);
+    }
+
+    /** The equipped weapon's upgrade level; 0 with bare hands. */
+    public int equippedUpgrade() {
+        return equippedWeaponId == null ? 0 : upgrade(equippedWeaponId);
+    }
+
+    /** Sets an owned weapon's upgrade level (a smith, or a loaded save). */
+    public void setUpgrade(String weaponId, int level) {
+        if (!(get(weaponId) instanceof Weapon) || level < 0) {
+            throw new IllegalArgumentException("Cannot set " + weaponId + " to +" + level);
+        }
+        if (level == 0) {
+            upgrades.remove(weaponId);
+        } else {
+            upgrades.put(weaponId, level);
+        }
+    }
+
+    /** Upgraded weapons and their levels, for snapshots. */
+    public Map<String, Integer> upgradesView() {
+        return Collections.unmodifiableMap(upgrades);
     }
 
     public String equippedWeaponId() {
@@ -168,6 +198,7 @@ public class Inventory {
         for (Map.Entry<String, ItemStack<Item>> entry : stacks.entrySet()) {
             copy.stacks.put(entry.getKey(), entry.getValue().copy());
         }
+        copy.upgrades.putAll(upgrades);
         copy.equippedWeaponId = equippedWeaponId;
         return copy;
     }

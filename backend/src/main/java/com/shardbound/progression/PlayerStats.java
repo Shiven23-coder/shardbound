@@ -64,14 +64,14 @@ public final class PlayerStats {
 
     /**
      * Attack rating: {@code base · tier · (1 + 0.08u) + Σ base · grade(a) · (1 + 0.03u) · sat(a)} over
-     * Strength, Dexterity and Arcane (V2_SPEC §4.6). Bare hands count as base 1. Upgrade levels u
-     * arrive with Smiths in V6; until then every weapon is +0.
+     * Strength, Dexterity and Arcane (V2_SPEC §4.6). Bare hands count as base 1.
+     *
+     * @param u the weapon's upgrade level, +0 to +10 (P-73)
      */
-    public double attackRating(@Nullable Weapon weapon) {
+    public double attackRating(@Nullable Weapon weapon, int u) {
         if (weapon == null) {
             return 1;
         }
-        int u = 0;
         double rating = weapon.base() * weapon.tier().multiplier * (1 + rules.upgradeBase() * u);
         rating += scalingPart(weapon, Attribute.STRENGTH, weapon.strGrade(), u);
         rating += scalingPart(weapon, Attribute.DEXTERITY, weapon.dexGrade(), u);

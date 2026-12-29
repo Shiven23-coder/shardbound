@@ -1663,7 +1663,7 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 - **The boss** (`content/bosses.json`): the **Ashen Herald**, level 5, family Ashen (Fire and Burn immune, Crystal resisted, Bleed works), drawn with the pack's **Red Tengu** (its transformation plays at phase 2). Final stats: **base HP 132, ATK 15, DEF 8, SPD 7**.
   - **Cadence:** every n-th of its moves is the phase's telegraph, which takes two of its turns (announced, then landed), so it is announced every (n + 1)-th round. (A first version announced it every n-th round; with n = 2 the second phase never struck an ordinary blow, so Guarding every other round made it harmless. Found by the balance run and fixed with a failing test.)
   - Phase 1: weighted Cinder Lash, Ash Veil (Bleed) and, every 3rd move, the telegraphed **Cinderfall** (×1.6).
-  - Phase 2 at HP ≤ 50 %: a transition line, Stun immunity for 1 turn, speed +1; Searing Wing (Burn), Cinder Lash and, every 2nd move, the telegraphed **Pyre Descent** (×1.9).
+  - Phase 2 at HP ≤ 50 %: a transition line, Stun immunity for 1 turn, speed +1; Searing Wing (Burn), Cinder Lash and, every 2nd move (every 3rd since P-73), the telegraphed **Pyre Descent** (×1.9).
   - Flee is disabled, status chances are halved, and a Stun gives 3 turns of Stun immunity (§4.5). The phase is derived from HP, so nothing new is saved for it.
 - **The mechanic, "Guard the fall":** Guarding a telegraphed blow cuts it to ×0.25 (as for creeps) and, against the Herald, **cracks its ash mantle**: the Herald is **Exposed** (DEF −50 %) for 2 turns. Only a guarded telegraph exposes it; a guarded ordinary blow does not. It works because Guard goes first (P-69): seeing the warning and choosing Guard always braces the blow. Data: `bosses.json` `onGuardedTelegraph`, status `EXPOSED`.
 - **Teaching it:** while a telegraph is pending (the server's `brace` cue, strings from content: `bosses.json` for the Herald, `balance.json` `battle.brace` for creeps):
@@ -1688,7 +1688,7 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
   | Longbow, Dex, guarding | **84 %** (asserted ≤ 90 %) | 1.19 | 11, 2 |
   | Rusty Shortsword only, guarding | 33 % (reported) | 2.62 | 17, 3 |
 
-  The rusty-sword route never wins in six fights in 7 % of runs: the fight sends a player who skipped the main-path chest back for it. Getting both policies into their bands needed the telegraphs weaker and the ordinary blows harder than the first draft: base HP 196 → 132, ATK 13 → 15, DEF 10 → 8, Cinderfall ×2.0 → ×1.6, Pyre Descent ×2.4 → ×1.9. Creep deaths per run are 0.00 (hatchet) and 0.06 (rusty), under §10.3's ~0.1, because the bot never misplays: PLAYTEST 1 checks it. Creep fights keep a median of 3 turns (the Barrow Skull 5), unchanged by P-69.
+  The rusty-sword route never wins in six fights in 7 % of runs: the fight sends a player who skipped the main-path chest back for it. **P-73 re-tuned the fight for a +1 weapon** and moved Pyre Descent to every 3rd move; these numbers are V7's. Getting both policies into their bands needed the telegraphs weaker and the ordinary blows harder than the first draft: base HP 196 → 132, ATK 13 → 15, DEF 10 → 8, Cinderfall ×2.0 → ×1.6, Pyre Descent ×2.4 → ×1.9. Creep deaths per run are 0.00 (hatchet) and 0.06 (rusty), under §10.3's ~0.1, because the bot never misplays: PLAYTEST 1 checks it. Creep fights keep a median of 3 turns (the Barrow Skull 5), unchanged by P-69.
 - **Save:** no format bump. The slot document's shape does not change (boss defeat, seen cutscenes and the Ruins Lantern are flags; Exposed is a status); the active run gains an optional `cutscene` id that older runs read as null.
 - **e2e:** an `e2e` Spring profile (off in production and dev) adds `POST /api/debug/ready-for-the-herald` (keyed): an engine *rehearsal* that leaves the run where the elder's path does (its flags, quest, standing and the Heartshard, matched against the played route by `RehearsalTest`), at the Ruins Lantern, level 4 with the hatchet and Ember. Only the win test (and the on-demand screenshots) use it; the skip, loss and retry test plays the elder's path through the UI. `ProductionProfileIT` proves the `prod` profile answers 404 for it and for the dev routes, and the bundle grep keeps its path out of the frontend.
 
@@ -1791,4 +1791,215 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 
 **Amends** P-38 and P-70 (what the nightly compares with).
 
+**Revised by P-76:** the nights are compared at the speed of one reference runner.
+
 **Spec.** §4.13, §12.
+
+---
+
+## P-73 — Smithing and upgrade materials
+
+**Problem.** §4.6 sketched smith upgrades with a first step of 150 Shards. A player of median skill reaches the Ashen Herald with 88 Shards to spare, so nobody on the main path would have met the system before the first boss. Its material names were placeholders.
+
+**Decision.**
+- **The smith.** Brann (Eldmere Square) tempers weapons one step at a time, +0 to +10. His dialogue effect `OPEN_SMITH` puts the run in `SMITH` mode, a server-owned menu like the Lantern's. The Royal Armourer (Valdren) reuses it through the same effect.
+- **Requests:** keyed `POST /api/smith/temper {itemId}` and `POST /api/smith/leave`. Tempering takes the Shards and the material and raises the weapon in one run write: all of it or nothing. A refusal is `409 SMITH_REFUSED` with a `reason`: `NOT_IN_SMITH`, `NOT_OWNED`, `MAX_LEVEL`, `NOT_ENOUGH_SHARDS`, `NOT_ENOUGH_MATERIAL` or `NOT_ENOUGH_SHARDS_OR_MATERIAL`; when both are short, the message names both.
+- **Tempering asks first.** "Temper to +N for X Shards and Y Grit?" with Confirm and Cancel; only Confirm sends the request. Confirm takes a key or a button only after 300 ms without a press, so mashing E through Brann's dialogue never tempers; a tap on the button itself does not wait.
+- **Cost** (`balance.json` `smith`): `round(100 · (u+1)²)` Shards, and a material per step.
+
+  | Step | Shards | Material |
+  |---|---|---|
+  | +0→+1 · +1→+2 · +2→+3 | 100 · 400 · 900 | Cinder Grit × 2 · 4 · 6 |
+  | +3→+4 · +4→+5 · +5→+6 | 1,600 · 2,500 · 3,600 | Emberglass × 2 · 3 · 4 |
+  | +6→+7 · +7→+8 · +8→+9 | 4,900 · 6,400 · 8,100 | Duskiron × 2 · 3 · 4 |
+  | +9→+10 | 10,000 | Lantern Core × 1 (side content only) |
+
+- **No smith caps; the materials gate.** Any smith can reach +10 with the right material, so nobody walks back to Valdren. What a region hands out decides the highest level there: Eldmere only has Cinder Grit, so +3.
+- **Brann's lesson.** The first time the player talks to Brann carrying enough Grit for a +0 weapon in hand, he offers to temper it to +1 for the Grit alone: `smith.firstStepShards` (0). It is used once per run. Declined, he offers it again at every talk ("Changed your mind about that lesson?") until it is taken, and his other business stays open meanwhile; it waits while the weapon in hand is already tempered (`STAT weapon_upgrade`), so it never pays for a later step. The Square chest holds three Grit, so +1 at the Herald is the expected state on the main path.
+- **What +N does:** the attack rating's existing upgrade terms, 8 % of the base part and 3 % of the scaling part per level. The level belongs to the weapon, not the hand holding it, and is saved with the run.
+- **How +N shows:** after the weapon's name, in the text colour, never a tier colour; nothing at +0. Tiers stay fixed. Every number comes from the server.
+- **Materials** are a new item type, `MATERIAL`: they stack and cannot be used. Eldmere's Cinder Grit:
+
+  | Source | Grit |
+  |---|---|
+  | The Square chest (main path, P-75) | 3 |
+  | Two caches (P-75) | 2 and 1 |
+  | Storm Rat, Ash Wisp | 1, 40 % of the time |
+  | Mire Slime, Furrow Mole, Hedge Adder, Barrow Skull | 1, 15 % of the time |
+  | The Ashen Herald | 4, with the Iron Longsword |
+
+- **Balance at +1** (`EldmereProgressionTest`, 1,000 seeds). Creep HP rose one creep at a time, only where the median was 3 turns or fewer, until a fight takes about four:
+
+  | Creep | Base HP | Median turns at +1 (+0) |
+  |---|---|---|
+  | Mire Slime | 58 → 66 | 3 (3) |
+  | Storm Rat | 50 → 60 | 4 (4) |
+  | Hired Blade | 70 → 86 | 4 (4) |
+  | Furrow Mole | 92 → 118 | 4 (4) |
+  | Hedge Adder | 92 → 118 | 4 (4) |
+  | Ash Wisp | 55 → 70 | 4 (5) |
+  | Barrow Skull | 60, unchanged | 5 (5) |
+
+- **The Herald changes in one place:** in phase 2 every 3rd move is telegraphed, no longer every 2nd (revises P-67's cadence). Its HP, ATK, DEF, SPD and the power of its blows stay as they were. The numbers that decided it: first-attempt wins at level 4, 1,000 seeds, creeps already tuned as above.
+
+  | Phase 2 cadence | Herald base HP | +1 guarding (70–85 %) | +1 never guarding (35–50 %) | +0 never guarding (≥ 30 %) | Longbow +3, four draughts (≤ 95 %) |
+  |---|---|---|---|---|---|
+  | Every 2nd (P-67) | 132 | 82 % | **53 %** | 45 % | **98 %** |
+  | Every 2nd | 138 | 82 % | 50 % | **24 %** | **98 %** |
+  | Every 2nd | 143 | 80 % | 41 % | **17 %** | **96 %** |
+  | Every 2nd | 148 | 78 % | **26 %** | **12 %** | 91 % |
+  | **Every 3rd (chosen)** | **132** | 78 % | 38 % | 33 % | 90 % |
+
+  Bold percentages miss their target.
+  - **HP alone cannot do it.** By the time the longbow is under 95 %, the player who declined the lesson and never guards wins 12 %.
+  - **Nor can its other stats.** A grid of ATK 13–17 by HP 120–156 has no answer, and SPD 5–13 changes nothing. Weakening the telegraphs to about ×0.70 of their power hits every target, but then ignoring the warning barely hurts, and the fight stops teaching Guard.
+  - **The cadence does.** One more ordinary blow between Pyre Descents is damage no upgrade and no Guard avoids, and one fewer Exposed window slows the strongest builds most. It is not a knife's edge: these targets, and the longbow at +1 (≤ 90 %), all hold from HP 126 to 134.
+
+  The result:
+
+  | Route (level 4) | First-attempt wins | First fight: median turns, draughts |
+  |---|---|---|
+  | Hatchet +1, guarding | **78 %** (asserted 70–85 %) | 11, 2 (asserted 8–12 turns) |
+  | Hatchet +1, never guarding | **38 %** (asserted 35–50 %) | 7, 1 |
+  | Hatchet +0 (lesson declined), guarding | 74 % (reported) | 11, 2 |
+  | Hatchet +0, never guarding | **33 %** (asserted ≥ 30 %) | 8, 1 |
+  | Longbow +1, Dex, guarding | **86 %** (asserted ≤ 90 %) | 9, 1 |
+  | Longbow +3, Dex, four draughts, guarding: the strongest in Eldmere | **90 %** (asserted ≤ 95 %) | 9, 1 |
+  | Rusty Shortsword +1, guarding | 39 % (reported) | 16, 3 |
+
+**Why.** A system taught on the main path, for free, by the character it belongs to, needs no tutorial text; and once +1 is the expected state, the Herald can be tuned for it. Material gates scale with the regions and need no extra rule.
+
+**Revises** P-67 (phase 2 telegraphs every 3rd move), §4.6 (cost base 150 → 100; material names and counts now data) and §7 (`/api/smith/upgrade` → `/api/smith/temper`).
+
+**Spec.** §4.6, §4.7, §7, §8, §9, §10.3.
+
+---
+
+## P-74 — Quick slots
+
+**Problem.** Drinking a draught while walking took four steps through the Bag. §4.6 promised four quick slots, but the battle keys 1–4 already pick menu options, and a strip in the upright battle deck would cost the arena 56 px.
+
+**Decision.**
+- **Four slots** holding a flask or a consumable. Weapons, key items and materials are refused. An item sits in one slot at a time. A new game, and an upgraded save, start with the Lantern Draught in slot 1.
+- **Binding** in the Bag, outside battle: keyed `POST /api/inventory/quick-slots {slots: [id | null × 4]}`, checked by the server. A slot whose stack ran out keeps its item, shown as ×0 and disabled, and works again when the item comes back.
+- **In the world** a strip shows the slots in all three layouts; a tap, a click or keys 1–4 use one, through the existing keyed `/api/inventory/use`.
+- **Keys 1–4 fire slots only in free roam:** `WORLD` mode with no dialogue, menu or overlay open. Everywhere else they keep their meaning.
+- **In battle there is no strip**, in any layout. The BAG page lists the quick-slotted items first, in slot order. Using one is the ordinary item action: it takes the turn and follows speed order; only Guard goes first (P-69).
+- **Nothing is wasted.** An item that would do nothing, a heal at full HP or FP at full FP, is refused with `409 ITEM_REFUSED` and a `reason` (`FULL_HP`, `FULL_FP`), in the world and in battle; it spends nothing and, in battle, takes no turn. The views carry the same `refusal`, so the Bag, the quick slots and the BAG page show the item disabled with "Full HP" or "Full FP", and the BAG page opens on the first item that helps, else on Back.
+- **One overlay at a time:** opening the Bag, the menu, a Lantern or a smith dismisses the area title card, and the objective and hints wait until the panel closes (extends P-49).
+
+**Why.** In the world a quick slot saves four steps; in battle it would save one tap and cost the arena space the fight is read from. Putting the slotted items first gives the same result with nothing new to learn.
+
+**Spec.** §4.6, §7, §8.
+
+---
+
+## P-75 — The Square and stream chests, caches, and the Glimmer Seed
+
+**Decision.** P-65's rules hold: from dawn, keyed, never empty, contents hidden until opened.
+
+| Object | Where | Holds |
+|---|---|---|
+| `square_chest` (main path) | the nook by Maren's house, Eldmere Square (3, 4) | Cinder Grit × 3 |
+| `stream_chest` (secret) | Mill Road, a pocket of the far bank upstream of the ford | a Glimmer Seed |
+| `crater_cache` | the crater's rim, Old Ruins | Cinder Grit × 2 |
+| `millstone_cache` | beside the millstone, Mill Road | Cinder Grit × 1 |
+
+- **A cache** is a chest object with `look: "cache"`: the same server path, flag and toast, drawn as a glint on the ground that is gone once taken, and never in the way.
+- **The stream chest's tells**, all optional: its glint shows across the water from the ford; stepping stones cross the stream; from dawn the ford's sign adds "The miller's children crossed upstream, by the stones, before the flood."
+- **The Square nook** opens through a gap in Maren's fence, beside where she stands. People and chests stop the player, so the map check at startup now goes around both: nothing may lie behind one in the only way.
+- The pocket is closed off from the south road, so the stones never bypass the flooded ford (P-45). The reserved spot was on the near bank; the chest moved across the water so the stones lead somewhere.
+- **The Glimmer Seed** raises the Lantern Draught's charges by one, from 3 up to 8 (`balance.json` `flask.maxCharges`). It is planted by itself at the next rest, so it can never be forgotten in the bag; the Lantern menu says so ("The Glimmer Seed takes root — Lantern Draught now holds 4.") and the new maximum shows at once; the engine flag `_glimmer_seeds` counts them. Seeds stack, so a second one found before a rest is kept, and the chest needs no fallback.
+
+**Why.** A fourth draught changes how a fight is played, which a few more Shards do not; it is the reward for reading the map.
+
+**Spec.** §4.6, §9.
+
+---
+
+## P-76 — The nightly's limits allow for the runner's speed
+
+**Problem.** The nightly was red on 23 and 25 December 2026 with no change to the game. GitHub's shared runners are several CPU models that differ in speed by up to two times. The baselines came mostly from fast runners, and both red nights ran on a slow one: their 11 ordinary desktop tests took as long as on an AMD EPYC 7763, the slowest model we met. Cold battle start was also a single sample.
+
+**Evidence.** On 25 December the nightly's desktop tests ran on 20 runners with the game code of main, 6 of them with a real 30 % slowdown built into the game. A fixed benchmark ran first on each.
+
+| CPU | Runs | Benchmark (ms) | Cold (ms) | Warm p95 (ms) | Frame p95 (ms) |
+|---|---|---|---|---|---|
+| AMD EPYC 9V45 | 2 | 25 | 230–234 | 233–235 | 6.6–8.2 |
+| Intel Xeon 6973P / 6975P | 3 | 32–34 | 238–255 | 247–287 | 4.7–6.7 |
+| AMD EPYC 9V74 | 2 | 40 | 318–326 | 308–312 | 6.2–6.7 |
+| Intel Xeon 8573C | 1 | 47 | 417 | 361 | 7.9 |
+| AMD EPYC 7763 | 6 | 48–49 | 435–463 | 450–494 | 7.5–8.9 |
+
+Battle start follows the benchmark almost one to one (r = 0.92–0.94, slope 1.1). Frame CPU follows it weakly: slope 0.39 ± 0.12 over these runs and 15 December nights.
+
+The first full nightly with this decision, run on its branch the same day, drew a runner of factor 1.22: cold 465 ms, warm p95 506 ms, frame p95 8.7 ms. The old limits would have failed all three; it passed.
+
+**Decision.**
+- Each performance run first times a **fixed benchmark** in the browser (`e2e/support/perf.ts`), before the backend starts. Its time over 40 ms is the run's **runner factor**, kept in `perf.json` with the calibration time.
+- **Baselines are kept at reference speed:** each night's times are divided by its own factor before the median is taken, and the limit is multiplied by tonight's. Battle start uses the factor itself, frame CPU its **square root**. The reason is below.
+- **The limit is the larger of 25 % and a smallest increase**, at reference speed: 1.5 ms for frame CPU, 45 ms for cold and warm battle start. 45 ms is below 30 % of the lowest baseline measured on any machine (163 ms warm p95 on a desktop, so 49 ms); a first try of 60 ms hid a real 30 % slowdown there. At the nightly's own baselines the 25 % is always the larger. The 25 % is unchanged, and so are the absolute budgets of §4.13.
+- **Cold battle start is the median of three**, each in a browser context of its own with no other game page open. All samples are kept in `perf.json`.
+- **A missing factor never passes a check.** A run without one fails. Nights from before this decision have none and are left out of the baseline; until five nights have one, the median of the 14 unslowed runs above (`tools/ci/perf-first-runs.json`) stands in for each missing night.
+- A red night **keeps its numbers**. A failed test restarts Playwright's worker, whose `beforeAll` used to delete them. The three checks are also reported together, not only the first that fails.
+
+**Why the square root for frame CPU.** The limit should follow the runner as strongly as the number does. Over 29 runs (14 in the experiment, 15 December nights) frame CPU rises with the benchmark to the power 0.39 ± 0.12: close to a square root (0.5), far from the factor itself (1). Replaying the 14 unslowed experiment runs, each against the median of every five others:
+
+| Frame CPU limit scaled by | Red with no slowdown |
+|---|---|
+| the full factor | 15 % |
+| its square root | 9 % |
+
+The full factor makes the limit too tight on fast runners and too loose on slow ones: on 25 December's it would be 11.1 ms, which lets a 30 % slowdown (10.6 ms) pass; with the root it is 9.4 ms. With the root, all three checks together, over all 20 runs:
+
+| Per night | Before P-76 | With P-76 |
+|---|---|---|
+| Red with no slowdown | 38 % | 12 % |
+| A real 30 % slowdown is caught | 52 % | 74 % |
+
+**Left out.** Going red only when a regression repeats the next night: added by P-77.
+
+**Known limits.**
+- One night is not proof, as the table shows. False reds come mostly from frame CPU, which varies by up to 40 % between runs on one CPU model; a 30 % slowdown is missed on one night in four because it is close to the 25 % limit. 20 runs is a small sample.
+- Under a baseline of 5.0 ms the 1.5 ms increase would hide a 30 % frame CPU slowdown; under 150 ms the 45 ms would for battle start. The baselines are 7.4 ms and about 360 ms at reference speed.
+- As in P-72, a drift of under 25 % across nights passes.
+
+**Revised by P-77:** the comparison is a step of its own, after the tests.
+
+**Tests.** `tools/ci/perf-limits.test.mjs` replays the December nights (times measured, factors estimated from the length of the ordinary tests) and `perf-baseline.test.mjs` covers the baseline.
+
+**Amends** P-70 (one cold battle) and P-72 (what the median is taken of).
+
+**Spec.** §4.13.
+
+---
+
+## P-77 — One red night for a time is a warning, two are a regression
+
+**Problem.** With P-76 a night with no slowdown is still red about 1 time in 8, because one measurement on a shared runner is noisy. The issue it opened looked the same as for a broken game.
+
+**Decision.**
+- The first red night for a time (cold battle start, warm battle start p95 or frame CPU p95) opens or updates the `nightly-red` issue as a **warning** (`nightly-warning`).
+- The **same check** red on the next night marks the issue as **confirmed** (`nightly-confirmed`). A different check is a second warning. A confirmed issue stays confirmed until a green night.
+- A **green night** closes the issue and counts in the baseline as usual.
+- Anything else that fails is **confirmed on its first night**, as before: a test, an absolute budget of §4.13, a missing runner factor, or times that could not be compared. That is not noise.
+- The **run stays red on a warning.** The baseline takes green runs only, so a warned night never enters it.
+- **The night before** is the last finished run of the nightly on `main` that compared its times. A cancelled run, or one that failed before the comparison, is skipped: it neither confirms nor clears a warning. A run by hand on `main` counts as a night, as it does for the baseline. A third red night in a row stays confirmed.
+- The night before is read from the runs and their `perf-numbers` artifacts (`night.json`), never from the issue, where anyone can write. The job gains read access to the runs and the code, nothing more.
+- The comparison moves out of `perf.spec.ts` into its own step, `tools/ci/perf-compare.mjs`, so a failed step says whether a test or a time failed. The limits are the same.
+
+**What it costs.** Replaying the 20 runs of P-76 with P-76's limits. Two nights are any two different runs of the same kind, against the same baseline: the median of every five of the 14 unslowed runs, never the runs being judged.
+
+| | No slowdown | A real 30 % slowdown |
+|---|---|---|
+| Red on one night | 12 % | 74 % |
+| Warned at least once in two nights | 22 % | 96 % |
+| Confirmed in two nights (same check) | 1 % | 47 % |
+
+So a false confirmation is rare, but a 30 % slowdown is confirmed within two nights only about half the time, less often than one red night used to show it. The warning is what to look at; the confirmation says it is certain. The sample is small: 14 unslowed and 6 slowed runs, all from one day.
+
+**Tests.** `nightly-verdict.test.mjs` (warning, confirmed, a different check, green after a warning, a failed test, cancelled and missing nights, three in a row) and `perf-compare.test.mjs`.
+
+**Amends** P-70 (the nightly-red issue) and P-76 (where the comparison runs).
+
+**Spec.** §4.13.

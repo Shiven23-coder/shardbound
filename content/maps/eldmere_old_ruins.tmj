@@ -10,7 +10,7 @@
  "tileheight": 16,
  "infinite": false,
  "nextlayerid": 9,
- "nextobjectid": 17,
+ "nextobjectid": 18,
  "properties": [
   {
    "name": "area",
@@ -4412,6 +4412,49 @@
     },
     {
      "id": 15,
+     "name": "crater_cache",
+     "type": "chest",
+     "x": 160,
+     "y": 144,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "cinder_grit"
+      },
+      {
+       "name": "qty",
+       "type": "float",
+       "value": 2
+      },
+      {
+       "name": "flag",
+       "type": "string",
+       "value": "cache_crater"
+      },
+      {
+       "name": "look",
+       "type": "string",
+       "value": "cache"
+      },
+      {
+       "name": "showIf",
+       "type": "string",
+       "value": "dawn"
+      },
+      {
+       "name": "hideIf",
+       "type": "string",
+       "value": "cache_crater"
+      }
+     ]
+    },
+    {
+     "id": 16,
      "name": "watchtower_4_4",
      "type": "building",
      "x": 64,
@@ -4423,7 +4466,7 @@
      "properties": []
     },
     {
-     "id": 16,
+     "id": 17,
      "name": "ruinedHouse_19_13",
      "type": "building",
      "x": 304,
@@ -4533,12 +4576,12 @@
    "firstgid": 2636,
    "name": "props",
    "image": "../art/shardbound/props.png",
-   "imagewidth": 112,
+   "imagewidth": 144,
    "imageheight": 16,
    "tilewidth": 16,
    "tileheight": 16,
-   "columns": 7,
-   "tilecount": 7,
+   "columns": 9,
+   "tilecount": 9,
    "margin": 0,
    "spacing": 0
   }

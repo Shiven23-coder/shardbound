@@ -9,9 +9,12 @@ import com.shardbound.view.ChoiceView;
 import com.shardbound.view.SessionView;
 import com.shardbound.view.ToastView;
 import com.shardbound.view.WorldView;
+import com.shardbound.world.AreaMap;
+import com.shardbound.world.MapObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.BitSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -133,6 +136,60 @@ class ChestTest {
 
         assertTrue(state().inventory().has("hunter_longbow"));
         assertEquals(1, state().flag("chest_clearing"));
+    }
+
+    @Test
+    void theSquareChestHoldsEnoughGritForBrannsLesson() {
+        dawn();
+        player.exit("to_lane");
+        player.exit("to_square");
+        player.interact("square_chest");
+        assertEquals("Found: Cinder Grit × 3", loot(player.view()).text());
+        assertTrue(state().inventory().count("cinder_grit")
+                >= engine.content().gear().smith().lessonCost().materialQty());
+    }
+
+    @Test
+    void aCacheIsAGlintThatIsGoneOnceTaken() {
+        assertTrue(player.view().world().hiddenObjects().contains("crater_cache"), "from dawn only");
+        dawn();
+        assertTrue(chest(player.view(), "crater_cache").cache());
+        assertFalse(chest(player.view(), RUINS_CHEST).cache());
+
+        SessionView v = player.interact("crater_cache");
+
+        assertEquals("Found: Cinder Grit × 2", loot(v).text());
+        assertEquals(2, state().inventory().count("cinder_grit"));
+        assertTrue(v.world().hiddenObjects().contains("crater_cache"));
+        assertTrue(v.world().chests().stream().noneMatch(c -> c.id().equals("crater_cache")));
+        assertThrows(WorldEventRejectedException.class, () -> player.interact("crater_cache"));
+    }
+
+    @Test
+    void theStreamChestWaitsAcrossTheSteppingStonesAndTheSignTellsOfThem() {
+        dawn();
+        player.exit("to_lane");
+        player.exit("to_square");
+        player.exit("to_mill");
+        assertTrue(player.interact("ford_sign").dialogue().text().contains("upstream, by the stones"));
+        player.choose("Turn back");
+
+        player.interact("millstone_cache");
+        SessionView v = player.interact("stream_chest");
+
+        assertEquals("Found: Glimmer Seed", loot(v).text());
+        assertEquals(1, state().inventory().count("glimmer_seed"));
+        assertEquals(1, state().inventory().count("cinder_grit"));
+    }
+
+    /** The stones lead to the chest and nowhere else: the flood still closes the road south (P-45, P-75). */
+    @Test
+    void theSteppingStonesDoNotBypassTheFloodedFord() {
+        AreaMap mill = engine.content().world().mapOf("eldmere_mill_road");
+        MapObject start = mill.mainSpawn().orElseThrow();
+        BitSet reachable = mill.collisionWith(o -> true).reachableFrom(start.x(), start.y());
+        assertTrue(reachable.get(17 * mill.width() + 6), "the pocket by the chest");
+        assertFalse(reachable.get(18 * mill.width() + 13), "the road south of the ford");
     }
 
     private static List<String> labels(SessionView v) {
