@@ -4,6 +4,8 @@
 // this file imports no Phaser, so it stays in the small initial bundle.
 import type { BattleView, CutsceneActorView, CutsceneStepView, Facing, LastPosition, WorldView } from '../api/types';
 import type { InputDevice } from '../input/inputMode';
+import { cellTiles } from './content';
+import { WalkedCells } from './walkedCells';
 
 export type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 
@@ -103,6 +105,8 @@ export class Channel<Events> {
 export class WorldBridge {
   readonly toScene = new Channel<ReactCommands>();
   readonly toReact = new Channel<SceneEvents>();
+  /** The ground the scene has walked since the last world event (P-87). */
+  readonly walked = new WalkedCells(cellTiles);
   /** The direction held on the touch D-pad, or null. */
   direction: Direction | null = null;
   /** The last view sent, for a scene that starts after it was sent. */
@@ -125,6 +129,7 @@ export class WorldBridge {
 
   sendView(view: WorldView): void {
     this.latestView = view;
+    this.walked.follow(view);
     this.toScene.emit('view', view);
   }
 

@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { useGame } from '../state/GameContext';
 import type { LastPosition, SessionView } from '../api/types';
 import { WorldBridge } from '../world/bridge';
+import { sendWithWalk } from '../world/walkedCells';
 import WorldCanvas from '../world/WorldCanvas';
 import { useInputState } from '../input/inputMode';
 import { audio, audioPacks } from '../audio/audio';
@@ -228,24 +229,28 @@ export default function WorldScreen() {
     bossesNear.split(' ').filter(Boolean).forEach((id) => audio.loadBoss(id));
   }, [bossesNear]);
 
-  // World events from the scene go to the server; a rejection puts the player back (§4.11).
+  // World events from the scene go to the server with the cells walked (P-87); a rejection puts the player back (§4.11).
   // An event lost to an outage is sent again with its key once the game reconnects (P-56).
   useEffect(() => {
     const snapBack = { onRejected: (position: LastPosition) => bridge.toScene.emit('snapBack', position) };
     const offs = [
       bridge.toReact.on('exit', ({ exitId, x, y, facing }) =>
-        void run((key) => api.worldExit(exitId, x, y, facing, key), snapBack)),
+        void sendWithWalk(bridge.walked, (walked, key) => api.worldExit(exitId, x, y, facing, walked, key),
+          (action) => run(action, snapBack))),
       bridge.toReact.on('interact', ({ targetId, x, y, facing }) =>
-        void run((key) => api.worldInteract(targetId, x, y, facing, key), snapBack)),
+        void sendWithWalk(bridge.walked, (walked, key) => api.worldInteract(targetId, x, y, facing, walked, key),
+          (action) => run(action, snapBack))),
       bridge.toReact.on('recover', ({ x, y, facing }) =>
-        void run((key) => api.worldRecover(x, y, facing, key), snapBack)),
+        void sendWithWalk(bridge.walked, (walked, key) => api.worldRecover(x, y, facing, walked, key),
+          (action) => run(action, snapBack))),
       bridge.toReact.on('encounter', ({ creepId, x, y, facing }) =>
-        void run((key) => api.worldEncounter(creepId, x, y, facing, key), {
-          onRejected: (position, error) => {
-            bridge.toScene.emit('encounterRefused', { creepId, retryAfterMs: error.refusal?.retryAfterMs });
-            bridge.toScene.emit('snapBack', position);
-          },
-        })),
+        void sendWithWalk(bridge.walked, (walked, key) => api.worldEncounter(creepId, x, y, facing, walked, key),
+          (action) => run(action, {
+            onRejected: (position, error) => {
+              bridge.toScene.emit('encounterRefused', { creepId, retryAfterMs: error.refusal?.retryAfterMs });
+              bridge.toScene.emit('snapBack', position);
+            },
+          }))),
       bridge.toReact.on('creepNear', () => audio.loadBattle()),
       bridge.toReact.on('hudCovered', setHudCovered),
       bridge.toReact.on('slotsCovered', setSlotsCovered),

@@ -33,5 +33,6 @@ public final class MetaViews {
     /** Dev-profile debugging aid: the raw state behind the current screen. */
     public record InspectorView(String nodeId, String mode, long rngSeed, long runVersion,
                                 Map<String, Integer> flags, Map<String, Integer> reputation,
-                                Map<String, Integer> affinity, List<QuestStatusView> quests) { }
+                                Map<String, Integer> affinity, List<QuestStatusView> quests,
+                                Map<String, Integer> bossAttempts, Map<String, Integer> creepDeaths) { }
 }

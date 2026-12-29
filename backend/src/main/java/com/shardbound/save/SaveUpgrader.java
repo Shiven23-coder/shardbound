@@ -30,7 +30,7 @@ public class SaveUpgrader {
     /** The upgrader this server uses. */
     public static SaveUpgrader standard() {
         return new SaveUpgrader(SaveFormat.CURRENT_VERSION, List.of(new WorldPositionUpgrade(), new BattleStatsUpgrade(),
-                new LanternUpgrade(), new GearTwoUpgrade()));
+                new LanternUpgrade(), new GearTwoUpgrade(), new NavigationUpgrade()));
     }
 
     public int currentVersion() {

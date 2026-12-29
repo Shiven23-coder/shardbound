@@ -7,8 +7,10 @@ package com.shardbound.world;
  * @param speedTolerance  multiplier on the distance the player could have walked
  * @param speedSlackTiles extra tiles that absorb network latency
  * @param interactRange   Chebyshev distance in tiles for interactions
+ * @param cellTiles       tiles along each side of a {@link Cell}; saves count in cells, so a change needs a save upgrade (P-87)
  */
-public record WorldRules(int stepMs, double speedTolerance, double speedSlackTiles, int interactRange) {
+public record WorldRules(int stepMs, double speedTolerance, double speedSlackTiles, int interactRange,
+                         int cellTiles) {
 
     /** The walking speed in tiles per second. */
     public double tilesPerSecond() {

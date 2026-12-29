@@ -1,13 +1,19 @@
 package com.shardbound.engine;
 
+import com.shardbound.battle.BattleAction;
 import com.shardbound.battle.BattleEngine;
 import com.shardbound.content.GameContent;
+import com.shardbound.event.EventBus;
 import com.shardbound.exception.SaveIncompatibleException;
 import com.shardbound.model.Faction;
 import com.shardbound.quest.QuestStatus;
 import com.shardbound.save.SaveCodec;
 import com.shardbound.save.SaveSnapshot;
+import com.shardbound.support.MutableClock;
+import com.shardbound.web.IdempotencyKeys;
+import com.shardbound.web.Requests;
 import com.shardbound.world.AreaMap;
+import com.shardbound.world.Facing;
 import com.shardbound.world.WorldPosition;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -117,6 +124,64 @@ class SaveFixturesTest {
         assertEquals(Arrays.asList(null, "lantern_draught", null, null), s.quickSlots(), "slots the player emptied stay empty");
     }
 
+    /** Written by 0.6.0's own code: the Herald beaten, both Lanterns lit, a rat down on the way back to the Square. */
+    @Test
+    void aSaveFromV060KeepsTheHeraldsFallAndBothLanterns() throws IOException {
+        GameState s = snapshots().restoreSave(fixture("v5/square-after-herald.json", 5), "session", 7);
+        assertEquals(Mode.WORLD, s.mode());
+        assertEquals("eldmere_square", s.position().areaId());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+        assertEquals(5, s.inventory().count("cinder_grit"));
+        assertEquals(1, s.flag("herald_defeated"));
+        assertEquals(1, s.flag("lantern_lit_junction"));
+        assertEquals(1, s.flag("lantern_lit_ruins"));
+        assertEquals("ruins", s.lastLantern());
+        assertEquals(1840, s.stats().shards());
+        assertTrue(s.creeps().isDefeated(CreepRoster.key("eldmere_cottage_lane", "meadow_creep_a")));
+        assertEquals(Map.of("eldmere_cottage_lane", List.of(), "eldmere_old_ruins", List.of(), "eldmere_square", List.of(),
+                "eldmere_ash_rise", List.of()), s.explored().rowsView(),
+                "format 6 knows the areas from the story and leaves the ground fogged (P-87); Mill Road was never visited");
+        assertEquals(Map.of("ashen_herald", 1), s.bestiaryView(), "the one kill an older save records");
+        assertEquals(Map.of(), s.playtest().bossAttemptsView(), "the counters start at zero, not at a guess from the flags");
+        assertEquals(Map.of(), s.playtest().creepDeathsView());
+    }
+
+    /** Also written by 0.6.0: a run stored one round into a creep fight, the encounter's key still remembered. */
+    @Test
+    void aRunFromV060ResumesInTheMiddleOfTheCreepFight() throws IOException {
+        GameState s = runFromV060();
+        assertEquals(Mode.BATTLE, s.mode());
+        assertEquals("storm_rat", s.battle().enemy().template().id());
+        assertEquals(2, s.battle().round());
+        assertEquals("eldmere_cottage_lane", s.position().areaId());
+        assertEquals("woodcutter_hatchet", s.inventory().equippedWeaponId());
+        assertEquals(Map.of("eldmere_cottage_lane", List.of(), "eldmere_old_ruins", List.of()), s.explored().rowsView());
+        assertEquals(Map.of(), s.bestiaryView(), "the rat counts once this battle is over");
+        GameEngine engine = TestEngines.inMemory(new MutableClock());
+        s.setBus(new EventBus(s));
+        while (s.mode() == Mode.BATTLE) {
+            engine.battleAction(s, BattleAction.of(BattleAction.Kind.STRIKE));
+        }
+        assertEquals(Map.of("storm_rat", 1), s.bestiaryView());
+    }
+
+    /**
+     * An encounter 0.6.0 applied whose answer was lost while the server moved to this version: the client's retry,
+     * same key and no cells, must still be recognised (P-56), so the new field may not change an old request's hash.
+     */
+    @Test
+    void aRequestAnsweredByV060IsStillRecognisedAsARepeat() throws IOException {
+        GameState s = runFromV060();
+        var body = new Requests.EncounterRequest("meadow_creep_a", s.position().x(), s.position().y(), Facing.LEFT, null);
+        ActionKey retry = IdempotencyKeys.of("world/encounter", s.recentActions().entries().getFirst().key(), body);
+        assertEquals(RecentActions.Match.REPEAT, s.recentActions().match(retry));
+    }
+
+    private static GameState runFromV060() throws IOException {
+        String json = Files.readString(Path.of("src/test/resources/saves/v5/run-creep-fight.json"));
+        return snapshots().restoreRun(SaveCodec.standard().readRun(json, 5), "session", 7);
+    }
+
     @Test
     void restoringASnapshotLosesNothing() throws IOException {
         GameSnapshots snapshots = snapshots();
@@ -131,7 +196,8 @@ class SaveFixturesTest {
         return new SaveSnapshot(s.currentNode(), s.world(), s.hp(), s.fp(), s.gold(), s.shards(), s.level(),
                 s.attributes(), s.skills(), s.loadout(), s.creeps(), s.inventory(), s.equipped(), s.flags(),
                 s.reputation(), s.affinity(), s.quests(), s.history(), s.rngSeed(), s.demoMode(), 0,
-                s.flaskCharges(), s.lastLantern(), s.lostShards(), s.weaponUpgrades(), s.quickSlots());
+                s.flaskCharges(), s.lastLantern(), s.lostShards(), s.weaponUpgrades(), s.quickSlots(),
+                s.explored(), s.bestiary(), s.playtest());
     }
 
     @Test
@@ -142,7 +208,8 @@ class SaveFixturesTest {
                 original.creeps(), original.inventory(), original.equipped(), original.flags(), original.reputation(),
                 original.affinity(), original.quests(), original.history(), original.rngSeed(), original.demoMode(),
                 original.playSeconds(), original.flaskCharges(), original.lastLantern(), original.lostShards(),
-                original.weaponUpgrades(), original.quickSlots());
+                original.weaponUpgrades(), original.quickSlots(),
+                original.explored(), original.bestiary(), original.playtest());
         assertThrows(SaveIncompatibleException.class, () -> snapshots().restoreSave(gone, "s", 7));
     }
 
@@ -155,7 +222,8 @@ class SaveFixturesTest {
                 original.loadout(), original.creeps(), original.inventory(), original.equipped(), original.flags(),
                 original.reputation(), original.affinity(), original.quests(), original.history(), original.rngSeed(),
                 original.demoMode(), original.playSeconds(), original.flaskCharges(), original.lastLantern(),
-                original.lostShards(), original.weaponUpgrades(), original.quickSlots());
+                original.lostShards(), original.weaponUpgrades(), original.quickSlots(),
+                original.explored(), original.bestiary(), original.playtest());
         assertThrows(SaveIncompatibleException.class, () -> snapshots().restoreSave(gone, "s", 7));
     }
 }

@@ -108,7 +108,10 @@ export class WorldScene extends Phaser.Scene {
   private stepper!: Stepper;
   private readonly stepWorld: StepWorld = {
     blocked: (tile) => this.blocked(tile),
-    arrived: (tile) => this.checkStandingOn(tile) || this.checkLostShards(tile) || this.checkAggro(tile),
+    arrived: (tile) => {
+      this.bridge.walked.add(tile);
+      return this.checkStandingOn(tile) || this.checkLostShards(tile) || this.checkAggro(tile);
+    },
     stepStarted: () => this.stepStarted(),
   };
   private npcs = new Map<string, Actor>();

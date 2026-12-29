@@ -54,6 +54,8 @@ export type SlotView = Schemas['SlotView'];
 export type AchievementView = Schemas['AchievementView'];
 export type EndingInfoView = Schemas['EndingInfoView'];
 export type LeaderboardView = Schemas['LeaderboardView'];
+/** A map cell the player walked, reported with a world event (P-87). */
+export type WalkedCell = Schemas['WalkedCell'];
 export type InspectorView = Schemas['InspectorView'];
 
 export type BattleRequest = Schemas['BattleRequest'];

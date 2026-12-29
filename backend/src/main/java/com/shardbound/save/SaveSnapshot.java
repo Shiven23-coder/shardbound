@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Everything a save slot stores, as plain ids and numbers (no content
@@ -26,6 +27,9 @@ import java.util.Map;
  * @param lostShards   the Shards the last death dropped, or null (P-62)
  * @param weaponUpgrades weapon id → upgrade level, +0 left out (P-73)
  * @param quickSlots   the item in each of the four quick slots, null where empty (P-74)
+ * @param explored     discovered area → the rows of its cells, "#" where walked (P-87, {@code ExploredCells})
+ * @param bestiary     foe met (creep or boss id) → times defeated (P-87)
+ * @param playtest     counts for the playtest, never shown to the player (P-87)
  */
 public record SaveSnapshot(
         @Nullable String currentNode,
@@ -53,7 +57,10 @@ public record SaveSnapshot(
         @Nullable String lastLantern,
         @Nullable LostShardsEntry lostShards,
         Map<String, Integer> weaponUpgrades,
-        List<@Nullable String> quickSlots) {
+        List<@Nullable String> quickSlots,
+        Map<String, List<String>> explored,
+        Map<String, Integer> bestiary,
+        PlaytestEntry playtest) {
 
     public SaveSnapshot {
         inventory = List.copyOf(inventory);
@@ -68,6 +75,10 @@ public record SaveSnapshot(
         flaskCharges = flaskCharges == null ? Map.of() : Map.copyOf(flaskCharges);
         weaponUpgrades = weaponUpgrades == null ? Map.of() : Map.copyOf(weaponUpgrades);
         quickSlots = quickSlots == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(quickSlots));
+        explored = explored == null ? Map.of() : explored.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, area -> List.copyOf(area.getValue())));
+        bestiary = bestiary == null ? Map.of() : Map.copyOf(bestiary);
+        playtest = playtest == null ? new PlaytestEntry(Map.of(), Map.of()) : playtest;
     }
 
     /** Lost Shards: the area, the tile and the amount. */
@@ -88,6 +99,14 @@ public record SaveSnapshot(
             levels = Map.copyOf(levels);
             defeated = List.copyOf(defeated);
             fled = Map.copyOf(fled);
+        }
+    }
+
+    /** Boss id → battles fought to an end, and creep id → times it killed the player. */
+    public record PlaytestEntry(Map<String, Integer> bossAttempts, Map<String, Integer> creepDeaths) {
+        public PlaytestEntry {
+            bossAttempts = Map.copyOf(bossAttempts);
+            creepDeaths = Map.copyOf(creepDeaths);
         }
     }
 
