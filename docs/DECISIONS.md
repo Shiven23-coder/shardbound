@@ -1547,6 +1547,8 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 
 **Revises** P-54 (meadow levels) and P-59 (shared region effects).
 
+**Revised by P-79:** the route without the Hired Blade, which reaches level 3 after one lap.
+
 **Spec.** §4.2, §4.3, §10.
 
 ## P-65 — V6 split; the gear slice (chests, tier colours, compare and equip)
@@ -1679,6 +1681,8 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 **Why.** Eldmere gets a real ending that teaches its last lesson, without an end screen, and the region's routes all converge on it while the merchant's secret stays secret.
 
 **Supersedes** D3 (the raid folds into the resolver) and V3's interim finale; amends P-61 (a Lantern may kindle without the Heartshard).
+
+**Revised by P-79:** measured on the elder's path; the build called "Vig/Str" above raised Strength first and bought no Vigor.
 
 **Spec.** §4.7, §8, §9, §10, §12.
 
@@ -1855,6 +1859,8 @@ The audio engine fetches a pack's files when its moment comes and decodes each e
 
 **Revises** P-67 (phase 2 telegraphs every 3rd move), §4.6 (cost base 150 → 100; material names and counts now data) and §7 (`/api/smith/upgrade` → `/api/smith/temper`).
 
+**Revised by P-79:** measured on the elder's path, with a player who raises Strength first.
+
 **Spec.** §4.6, §4.7, §7, §8, §9, §10.3.
 
 ---
@@ -1987,6 +1993,112 @@ So a false confirmation is rare, but a 30 % slowdown is confirmed within two nig
 **Amends** P-70 (the nightly-red issue) and P-76 (where the comparison runs).
 
 **Spec.** §4.13.
+
+---
+
+## P-78 — The balance simulator: regions are played, targets judged by their range
+
+**Problem.** The only simulator was one test with Eldmere's route written into it. It rebuilt rest, death and the smith beside the engine, its player never erred, and a second region would have meant a second copy. §4.14 and §10.3 also set different targets for the same fights.
+
+**Decision.**
+- **A region is a file.** `tools/balance/regions/<region>.json` (its schema beside it) lists what a player does: go, talk, fight, open, rest, temper, repeat, boss. It names the builds, how much each player fights again (the paces) and the targets. Levels, creeps, chests and costs always come from `content/`. Every creep, chest, Lantern and boss of the region is in the route or in its `skipped` list with a reason, or the tool refuses to run.
+- **The real engine plays it.** `RegionPlayer` presses the buttons a person has and decides only from the view the client gets. It walks around creeps, recovers its Lost Shards, rests, buys levels and tries the boss again. The same seed always gives the same run.
+- **Players err** (`tools/balance/profiles.json`), on dice of their own that never touch the game's:
+
+  | Player | Misses a guard | Drinks below | Forgets to drink, per turn | Random attack |
+  |---|---|---|---|---|
+  | perfect | 0 % | 40 % HP | 0 % | 0 % |
+  | average | 25 % | 30 % HP | 15 % | 20 % |
+  | novice | 60 % | 20 % HP | 30 % | 45 % |
+  | never-guards (the old naive bot) | 100 % | 35 % HP | 0 % | 0 % |
+
+  Average and novice miss 25 % fewer guards after each loss to the same boss. **These rates are assumptions** until PLAYTEST 1 measures them, and the report shows how far the results move when they change.
+- **`npm run balance [-- <region>]`** writes the report as Markdown and JSON to `reports/balance/` (not committed). Its headline is the player who fights every creep once, since most players do.
+- **§10.3 is the only source of targets.** §4.14's (bosses won 40–70 %, creep fights averaging 4 turns or fewer) are gone.
+- **Every gate uses the 95 % range.** A target is missed only when the whole range lies past its limit: above a maximum, or below a minimum. A value past the limit whose range reaches back over it is "past the limit, within the error" and passes.
+  - Rates use Wilson's interval, and means (attempts, deaths) the normal one.
+  - Medians (turns, levels, minutes) use the range of their middle value. At 1,000 seeds that is nearly always one number, so they are as strict as an exact check.
+  - Where every creep must be in the band, the worst one decides.
+  - Fewer seeds would make every gate looser, so CI never plays a gate with fewer than 1,000.
+- **What gates now:** the perfect and the never-guarding player with the build the Herald was tuned for. **After PLAYTEST 1 the gates move to the average player**, once the error rates are measured. Provisional targets to confirm there, shown but not gating: average at least 40 % at the first attempt, novice at most 4 attempts.
+- **The tools live in the test tree** (`backend/src/test/java/com/shardbound/tools/`), so the jar holds no bot. ArchUnit keeps the game from depending on them.
+
+**Why.** A balance number is worth what its route is worth. When the region is data and the engine does the playing, a new region costs a file, and nothing can be measured that a player could not do. The range keeps a gate from turning red on a tenth of a point that other seeds would undo (the longbow of P-79).
+
+**Known limits.** The player takes the shortest way, explores nothing and never hesitates, so its minutes are a floor. It knows the route.
+
+**Tests.** `SimulatorTest`, `RegionRouteTest`, `SkillProfileTest`, `BalanceReportTest`; a made-up region proves that nothing is Eldmere's own.
+
+**Revises** §4.14's targets. **Spec.** §3, §4.14, §10.2, §10.3, §12.
+
+---
+
+## P-79 — Eldmere measured on a route players can take
+
+**Problem.** The Herald was tuned on a run that beats the Hired Blade first. No player can do that: beating him ends the game on the merchant's path, and losing to him leads on to the Herald. His Shards also took the bot to level 4.
+
+**Decision.** Eldmere is measured on the elder's path, without him. Nothing in the game changes in V10a.
+
+| Hatchet +1, Strength first (1,000 seeds) | Level at the Herald | perfect | average | novice | never guards |
+|---|---|---|---|---|---|
+| **Every creep once (the headline)** | 3 (87 %), 4 (13 %) | **77.7 %** | 35.3 % | 9.9 % | 35.9 % |
+| And the Mire Slime once more | 3 (87 %), 4 (13 %) | 79.1 % | 35.9 % | 10.3 % | 40.0 % |
+| And the ruins again until level 4 (the gate) | 4 | 76.8 % | 33.4 % | 8.9 % | 36.4 % |
+
+First-attempt wins; at 1,000 seeds a range is about 3 points either way.
+
+- **The bands hold at level 4:** 76.8 % guarding (70–85), 36.4 % never guarding (35–50), 31.9 % without Brann's lesson and never guarding (≥ 30), 92.6 % for the strongest build (≤ 95).
+- **The secret longbow at +1** wins 90.2 % (88.2–91.9) at level 4 against a limit of 90 %, and 90.1 % over 40,000 seeds. The limit stays; the miss is within the error (P-78). After one lap it wins 80.7 %.
+- **One lap ends at level 3, not 4.** §10.2 now says level 3 after one lap, 4 with a refight. It makes no difference to the hatchet's player, who gains nothing from the fourth level (below).
+- **The old build never bought Vigor.** Its order was written "Vigor, Strength, Endurance, Dexterity" but read one place late, so it bought Strength, Endurance, Dexterity, and no Vigor before the fifth level. The tables of P-67 and P-73 called it "Vig/Str"; it is **Strength first**, and stays the gate because the Herald was tuned against it.
+- **Vigor first is reported without a limit:** 86.9 % after one lap and 87.4 % at level 4 guarding, 57.0 % and 58.5 % never guarding, both above the bands. Which attribute players raise is a question for PLAYTEST 1.
+- **Two levels and an upgrade short** (level 2, +0), a perfect player still wins 70.9 %, above the 40 % §10.2 asks for.
+- **Time:** 6.8 to 8.1 minutes at the median, against a budget of 12.
+- **Drinking late costs the most.** Of a perfect player's single flaws, drinking only below 20 % HP costs most (78 → 37 %), more than missing every fourth guard (→ 69 %).
+
+**The simulator and the old bot agree.** The old test's own code, without the Hired Blade, gives the same numbers: at most 1.0 point apart over 21 rows of 20,000 seeds.
+
+**The tests moved.** `RegionBalanceTest` replaces `EldmereProgressionTest` and holds its assertions, on the new route and by P-78's rule. One had to be written anew: "every run beats the Herald within six attempts" was luck, since about one run in 10,000 needs more, and one of the new 1,000 does. Now every run must win, and at most 3 in 1,000 may need more than six. The print-out of the FP-after-victory variants (P-63) is gone.
+
+**Revises** the measurements of P-64, P-67 and P-73. **Spec.** §10.2, §10.3.
+
+---
+
+## P-80 — Checking and drawing the content
+
+**Problem.** The server stops at the first stage of checks that fails and names no line, so an author fixes one error per start. Nothing noticed content that no player can ever reach. Five of the seven startup warnings were false alarms, which taught everybody to ignore them.
+
+**Decision.**
+- **`npm run content:check`** runs every stage it can and names each problem with its file and line. Exit code 1 on an error.
+- **It checks more than the server does:**
+  - dialogue pages the player cannot leave: a loop without a way out, or choices that can all be locked at once;
+  - an entry that an earlier one always hides;
+  - **story reach**: from the start, everything that can be walked to, opened, talked to, given and set is added until nothing new turns up. What is left over, no player can reach. It assumes too much rather than too little, so what it reports is certain.
+- **Content that waits for a later phase** is listed in `tools/content/parked.json` with its phase and reason. Once it can be reached, its entry must go, or the check fails.
+- **`npm run content:graph`** draws each dialogue as a Mermaid chart, and an overview of who starts which, into `reports/dialogue/` (not committed).
+- **The startup checks know the engine's flags.** Flags only the engine sets or reads no longer warn. `met_wardens` and `used_dark_power` still do.
+- The extra checks run in the tool and in the unit tests, not when the server starts.
+
+**Why.** Whispering Wood is written next; its mistakes should cost seconds.
+
+**Tests.** `ContentCheckTest` breaks the real content once per rule and expects the file, the line and the message; `DialogueMermaidTest` finds every page and choice of every dialogue in its chart.
+
+**Spec.** §3, §12.
+
+---
+
+## P-81 — Balance in CI, and the playtest bot over HTTP
+
+**Decision.**
+- **Every pull request:** `RegionBalanceTest` plays the headline and every row a target names, 1,000 seeds each, inside the backend job, and the report is shown in the job's summary. The content check is a unit test too.
+- **Every night (`balance.yml`):** every region, build, pace and player at 5,000 seeds. The report is kept for 90 days. A red night on `main` opens a `balance-red` issue, and the next green one closes it. The seeds are fixed, so a night is red because something was merged, not by chance.
+- **It is not part of the nightly:** a red balance night there would drop out of the performance baseline (P-72).
+- **The playtest bot** is the simulator's player with another driver. `RestDriver` presses the same buttons over HTTP, against the full server and its database, from the first page to the boss's fall. `PlaytestBotIT` plays each region as a perfect player, who must finish within the region's budget plus 15 % (§4.14), and as an average one, who dies more. Once per pull request, 20 times a night.
+- **No bypass.** The server under test has a clock the bot moves on by the time each walk takes, so the speed check of §4.11 judges it like a person.
+
+**Why.** The simulator proves the numbers and the bot proves that the server lets a person get there. One player for both means a route is written once.
+
+**Revises** §4.14: the bot runs against the integration tests' server, not one started with the `dev` profile. **Spec.** §4.14, §12.
 
 ---
 

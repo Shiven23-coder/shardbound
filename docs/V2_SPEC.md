@@ -99,13 +99,13 @@ backend/src/main/java/com/shardbound/
   dialogue/    DialogueGraph, DialogueEngine (reuses rules.ConditionGroup / Effect)
   cutscene/    Cutscene, CutsceneStep (sealed), CutscenePlayer
   telemetry/   TelemetryRecorder, TelemetryEvent
-  tools/       GraphExporter, BalanceSimulator, PlaytestBot
   (kept from v1: combat, quest, rules, story, item, model, ds, event, achievement, exception)
 backend/src/main/resources/
   application.yml (profiles dev, test, prod)
   db/migration/V1__baseline.sql …   (Flyway; hand-written SQL)
   email/       verify.html|txt, reset.html|txt, email_changed.html|txt, account_exists.html|txt (V2b)
 backend/src/test/resources/saves/v1/   golden save fixtures for SaveUpgrader
+backend/src/test/java/com/shardbound/tools/   sim (balance simulator, playtest bot), content (check, graph); never in the jar (P-78)
 backend/Dockerfile                     container image (V2c)
 content/
   schema/*.schema.json (JSON Schema 2020-12; every content file names its "$schema")
@@ -117,7 +117,8 @@ frontend/src/
   react/ (hud/, menus/, dialogue/, auth/, pages/privacy|terms)  phaser/ (BootScene, WorldScene, BattleScene)
   assets/ (atlases per region, audio)  settings/  pwa/ (service worker, V2c)
 frontend/public/manifest.webmanifest (V2c)
-tools/balance/progression.mjs (progression model, §10.2)
+tools/balance/progression.mjs (progression model, §10.2)  tools/balance/regions/*.json, profiles.json (routes and players, P-78)
+tools/content/parked.json (content that waits for a later phase, P-80)  scripts/tool.mjs (starts the tools)
 .github/workflows/ci.yml  .github/dependabot.yml  release-please config  CHANGELOG.md  CREDITS.md
 ```
 
@@ -529,11 +530,15 @@ There is no v1 → v2 conversion: v1 never ran in production, so no v1 saves exi
   - `v_time_per_area` (`LEAD(at) OVER (PARTITION BY run_id ORDER BY at)` minus `at` for AREA_ENTER rows);
   - `v_fights_per_level` (`ROW_NUMBER()`, `SUM() OVER` running totals);
   - `mv_balance_summary`, a **materialized view** per area (death rate, median fights, `percentile_cont(0.5)` entry level), `REFRESH MATERIALIZED VIEW CONCURRENTLY` with a unique index.
-- **Balance simulator** (`tools.BalanceSimulator`): runs thousands of seeded headless battles with the real `BattleEngine` for each creep/boss × player level × build (Str/Dex/Mind/Arcane presets).
-  - It reports win rate, mean turns and HP lost, and checks them against `balance.json` targets: creeps at their region's expected level ≥ 95 % win, average ≤ 4 turns; bosses on the first try 40–70 %.
-- **Playtest bot** (`tools.PlaytestBot`): starts a guest run over the **real REST API** (the generated contract) and plays the critical path. It runs **only against the `dev` profile**: Turnstile test keys, normal rate limits, no bypass (V-34).
-  - Within a map: BFS on the collision grid. It sends world events (§4.11) along the path, paced so the speed check passes; there is no speed-check bypass. Between areas: Dijkstra. Dialogue: a per-region route script. Battle policy: weakness skill > Strike; draught when HP < 40 %.
-  - It estimates human time as `steps × 0.125 s + battle turns × 2.5 s + dialogue words ÷ 200 wpm`, and fails if any region exceeds its §10 budget by more than 15 %.
+- **Balance simulator** (`npm run balance`, P-78): plays each region that has a route file (`tools/balance/regions/*.json`) through the real `GameEngine`, 1,000 seeds for every build, player and pace, and reports wins, attempts, turns, deaths, Shards, levels and minutes against **§10.3's targets, the only ones**.
+  - Players: perfect, average, novice and never-guards (`tools/balance/profiles.json`). Their error rates are assumptions until PLAYTEST 1.
+  - A gate fails only when the whole 95 % range lies past its limit. The gates move to the average player after PLAYTEST 1.
+- **Playtest bot** (`PlaytestBotIT`, P-81): the same player over the **real REST API** against a full test server and its database, from the first page to the boss's fall.
+  - It finds its way within a map with BFS on the collision grid, around creeps, and between areas with Dijkstra. Dialogue choices come from the route file.
+  - The server's clock moves on by the time each walk takes, so the speed check (§4.11) applies; nothing bypasses it, nor Turnstile and the rate limits once they exist (V-34).
+- **Human time** is estimated as `steps × world.stepMs + battle turns × 2.5 s + words ÷ 200 wpm`. The bot fails if a region takes more than its §10 budget plus 15 %.
+- **When they run (P-81):** the targets at 1,000 seeds and one bot run on every PR; everything at 5,000 seeds and 20 bot runs a night (`balance.yml`).
+- **Content tools (P-80):** `npm run content:check` names every problem with its file and line and finds content no player can reach; `npm run content:graph` draws the dialogues.
 
 ### 4.15 Ops: local dev, CI, release, deploy
 **Local development**
@@ -803,18 +808,19 @@ Side content (+2–3 h): the Sealed Vault puzzle chain, the Dragonbone Revenant,
 
 **Why the levels don't move:** the player rests and spends just before each boss, so a boss death drops only the small remainder, and the carried balance absorbs the loss.
 
-The harsher case (dying mid-region with a full purse, or under-levelled) is covered by the V10 simulator check: **every boss beatable at target − 2 with the weapon one upgrade lower**.
+The harsher case (dying mid-region with a full purse, or under-levelled) is covered by the simulator: **every boss beatable at target − 2 with the weapon one upgrade lower**, at the first attempt in at least 40 % of a perfect player's runs. It is reported, not gated (Eldmere: 71 %, P-79).
 
 - **First level-up:** at the first Lantern after fight 3, as required.
 - **Carry** is the balance after each region's boss reward; it pays for the next region's first levels.
 - +10 (Heartstone) and the S/SS/SSS weapons come from side content, so a completionist is stronger than the table, which is intentional.
 - Boss targets are the **player level** expected on a first attempt; each boss's own level is one higher (§10.1).
+- **Eldmere, as measured (P-79): level 3 after one lap, 4 with a refight** (about one more fight in the ruins). The model above counts eight fights; the elder's path, which leads to the Herald, has six.
 
-**Measured in V5 (P-64):** `balance/EldmereProgressionTest` plays Eldmere's real route (storm night, kindle and rest, Ember at dawn, Mill Road, the Hired Blade, the ruins, rests and greedy level-ups) over 1,000 seeds with the real battle engine: the first level-up is affordable after fight 3 and not before, the median level before the boss is **4**, creep fights take a median of 3–6 turns, and the boss stand-in (the Hired Blade template at level 5 with **HP ×1.8**) is won on the first attempt in **84 %** of runs, inside the 70–85 % band. ×1.8 is the starting point for the Ashen Herald in V7.
+**Measured in V5 (P-64)**, on a route that beat the Hired Blade, which no player who meets the Herald can do (P-79 replaces it): `balance/EldmereProgressionTest` played Eldmere's real route (storm night, kindle and rest, Ember at dawn, Mill Road, the Hired Blade, the ruins, rests and greedy level-ups) over 1,000 seeds with the real battle engine: the first level-up is affordable after fight 3 and not before, the median level before the boss is **4**, creep fights take a median of 3–6 turns, and the boss stand-in (the Hired Blade template at level 5 with **HP ×1.8**) is won on the first attempt in **84 %** of runs, inside the 70–85 % band. ×1.8 is the starting point for the Ashen Herald in V7.
 
 ### 10.3 Difficulty curve (P-67)
 
-Targets per region, measured by the balance runner (and from V10a by the simulator and the playtest bot). Creep deaths count every creep battle lost on the way; boss attempts count the tries until the boss falls.
+Targets per region, measured by the balance simulator (§4.14) with a perfect player, at the expected level of §10.2. Creep deaths count every creep battle lost on the way; boss attempts count the tries until the boss falls.
 
 | Region | Expected weapon: creeps → boss (P-73) | Creep deaths per run | Boss first-attempt win | Boss attempts per run |
 |---|---|---|---|---|
@@ -825,14 +831,27 @@ Targets per region, measured by the balance runner (and from V10a by the simulat
 | Ashen Wastes | set with the region | ~0.4 | 55–70 % | ~1.5–1.9 |
 | Crystal Spire | set with the region | ~0.4 | 50–65 % | ~1.6–2.0 |
 
+A gate fails only when the whole 95 % range lies past its limit (P-78). **Provisional, to confirm at PLAYTEST 1** and not gating yet: an average player wins at least 40 % at the first attempt, a novice needs at most 4. After PLAYTEST 1 the gates move to the average player.
+
+**Measured in V10a (P-79), and valid now:** Eldmere on the elder's path, without the Hired Blade. The hatchet at +1, raising Strength first; 1,000 seeds; first-attempt wins:
+
+| Fights before the Herald | Level | perfect | average | novice | never guards |
+|---|---|---|---|---|---|
+| **Every creep once** (what most players do) | 3 (87 %), 4 (13 %) | **78 %** | 35 % | 10 % | 36 % |
+| Until level 4 (the gate) | 4 | 77 % | 33 % | 9 % | 36 % |
+
+Also at level 4: +0 never guarding 32 % (≥ 30), longbow +1 90 % (≤ 90), longbow +3 with four draughts 93 % (≤ 95). Reported without a limit: the hatchet raising Vigor first, 87 % guarding and 58 % never guarding. Average and novice rest on assumed error rates.
+
+The tables below were measured on the earlier route, with the Hired Blade.
+
 **Measured in V6a (P-65):** with the Woodcutter's Hatchet from the ruins chest the route still ends at level 4 (creep fights at a median of 3–5 turns); the ×1.8 stand-in is won 99 %, and the 70–85 % band returns at **HP ×2.8** (81 %), V7's new starting point. The secret Hunter's Longbow (base 26) wins 87 % at ×2.8.
 
 **Measured in V7 (P-67, P-69)** with the real Ashen Herald (base HP 132, ATK 15, DEF 8; Cinderfall ×1.6, Pyre Descent ×1.9), 1,000 seeds at level 4. The guarding bot Guards a pending telegraph and drinks below 40 %; the naive bot never Guards and drinks below 35 %; a loss rests at the Ruins Lantern and retries.
 
 | Route | First-attempt wins | Attempts per run | First fight: median turns · draughts |
 |---|---|---|---|
-| Hatchet, Vig/Str, guarding | 79 % | 1.26 | 11 · 2 |
-| Hatchet, Vig/Str, never guarding | 43 % | 2.21 | 9 · 2 |
+| Hatchet, Strength first, guarding | 79 % | 1.26 | 11 · 2 |
+| Hatchet, Strength first, never guarding | 43 % | 2.21 | 9 · 2 |
 | Longbow, Dex, guarding | 84 % | 1.19 | 11 · 2 |
 | Rusty Shortsword only, guarding | 33 % | 2.62 | 17 · 3 |
 
@@ -854,8 +873,8 @@ All four, and the longbow at +1 (≤ 90 %), hold with the new cadence from HP 12
 
 | Route | First-attempt wins | Attempts per run | First fight: median turns · draughts |
 |---|---|---|---|
-| Hatchet +1, Vig/Str, guarding | 78 % | 1.28 | 11 · 2 |
-| Hatchet +1, Vig/Str, never guarding | 38 % | 2.49 | 7 · 1 |
+| Hatchet +1, Strength first, guarding | 78 % | 1.28 | 11 · 2 |
+| Hatchet +1, Strength first, never guarding | 38 % | 2.49 | 7 · 1 |
 | Hatchet +0 (lesson declined), guarding | 74 % | 1.34 | 11 · 2 |
 | Hatchet +0, never guarding | 33 % | 2.80 | 8 · 1 |
 | Longbow +1, Dex, guarding | 86 % | 1.16 | 9 · 1 |
@@ -888,7 +907,7 @@ Creep fights: median 4 turns over the route (Mire Slime 3, Barrow Skull 5, the r
 | **V6a** | Gear slice | Chests `chest{item,qty,flag}` opened through the keyed interact, never empty (a duplicate unique item gives its fallback), never lost to a full bag (P-65); the Woodcutter's Hatchet on the main path (Old Ruins, from dawn) and the Hunter's Longbow in Cottage Lane's secret clearing with its optional tells; weapon cards with server AR, grades, crit and colours for every tier; Compare and Equip in the Bag (keyboard, gamepad, touch; three layouts); `EldmereProgressionTest` with the hatchet (creep fights 3–6 turns; stand-in rate reported for V7) |
 | **V7** | Eldmere boss | Ashen Herald: phases, telegraphs, Guard, skippable intro, FOE VANQUISHED, boss bar; tuned for the main-path weapon (P-65). After victory an epilogue, then free roam with the post-boss state saved; the west road opens to an in-world stop until WW (P-66) |
 | **V6b** | Gear II | Brann tempers weapons +0..+10 with Shards and materials, after a confirmation, all or nothing (P-73); his free first lesson on the main path; quick slots in the world, first on the BAG page in battle (P-74); the Square and stream chests, two caches, the Glimmer Seed (P-75); save format 5 with a 0.5.0 fixture; creep fights at a median of 3–6 turns and the Herald inside §10.3's bands at +1 |
-| **V10a** | Content tools | Playtest bot over REST, per-region balance simulator (every boss ≥ 40 % at target − 2, §10.2), content tooling; Eldmere checked with them (P-66) |
+| **V10a** | Content tools | Playtest bot over REST, per-region balance simulator (every boss ≥ 40 % at target − 2, §10.2), content check and dialogue charts; Eldmere checked with them (P-66, P-78 to P-81) |
 | **S1** | Private staging | Container image; hosting (backend Mumbai/Singapore, frontend CDN proxying `/api`); managed Postgres with PITR or daily backups and a **tested restore**; Sentry (frontend + backend), JSON logs, Actuator health and metrics; **password-protected**; preview deployments per PR; content-id guard in CI: no id removed or renamed without a `SaveUpgrade` (P-28, P-66) |
 | **PLAYTEST 1** | Eldmere, private | Invited players on staging play Eldmere start → Ashen Herald on phone and desktop; in-game feedback button; Sentry clean; feedback triaged into issues (P-66) |
 | **WW** | Whispering Wood | 5 areas, 15 fights, Thornmother with both phases; expected level 9 at Thornmother (§10.2), checked with the V10a bot and simulator; removes the west road's in-world stop (P-66) |

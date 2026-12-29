@@ -112,6 +112,8 @@ sequenceDiagram
 | `world` | maps, `CollisionGrid` (BFS), `MapValidator`, `WorldEventValidator`, the area graph | none |
 | `dialogue`, `ds`, `rules`, `model`, `item`, `quest`, `combat`, `event`, `achievement`, `exception` | game rules and data | none |
 
+The content tools are test code, in `backend/src/test/java/com/shardbound/tools/`, and never in the jar: `content` checks and draws the content (P-80), `sim` plays regions in memory and over HTTP and reports the balance (P-78, P-81). They use the server's own packages; ArchUnit forbids the reverse.
+
 ArchUnit fails the build if a framework-free package imports Spring, `jakarta.*` or `java.sql`. Class detail: `diagrams/class-diagram-v2.md`. Tables: `diagrams/er-diagram-v2.md`.
 
 ---
