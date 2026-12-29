@@ -68,5 +68,25 @@ docker compose up -d
 - **Merging without asking:** once all checks are green, you may merge Dependabot minor/patch PRs and test-only, CI-only or docs-only PRs. Report each merge in your next status.
 - **Ask me first** before merging anything that changes gameplay, `content/`, saves, the API, security or repo settings, and every major version bump.
 
+## Parallel streams
+Three phases run at the same time, each in its own session, branch and worktree. This revises P-66's order: V8 starts before PLAYTEST 1. For these three, small PRs replace rule 9's one PR per phase. Everything else above still applies: start in plan mode and wait for my OK, and ask me first before the merges listed under Workflow.
+
+| Stream (session) | Branch | Worktree | Decisions | May change | Must not change |
+|---|---|---|---|---|---|
+| **A (Tools): V10a content tools** | `v10a-content-tools` | `S:\Shardbound-wt\v10a` | P-78 to P-81 | the tools, and new tool configs | the save format, the API, `content/` schemas |
+| **B (Staging): S1 private staging** | `s1-staging` | `S:\Shardbound-wt\s1` | P-82 to P-86 | the feedback API, deployment files and database migrations | the save format, gameplay |
+| **C (Map): V8 navigation** | `v8-navigation` | `S:\Shardbound-wt\v8` | P-87 to P-91 | the save format and `content/` schemas; until it merges, no other stream may | |
+
+The coordinator session is **Main**.
+
+Rules for all three:
+- Merge `main` into your branch at least daily. Keep PRs small.
+- Never hand-merge `api/openapi.json` or the generated client: merge `main`, then regenerate them.
+- A V2_SPEC section belongs to the stream whose phase it describes.
+- Entries in `docs/DECISIONS.md` stay in P-number order. Use only your own numbers.
+- Database migrations are owned by Staging for now: no other session adds a Flyway migration without asking.
+- If you need something another stream owns, stop and tell the owner instead of doing it.
+- Each stream reports to the owner separately. Main owns the merges of release PRs and Dependabot PRs.
+
 ## Current phase
-**V6b — Gear II** (in progress on `v6b-gear-ii`; V7 merged via PR #7 and released as 0.5.0; next after V6b: V10a, P-66) (update this line as we progress)
+**V10a, S1 and V8, in parallel** (see Parallel streams; V6b merged via PR #41 and released as 0.6.0; its phone checks are deferred and must pass before PLAYTEST 1, see `docs/REAL_DEVICE_CHECKLIST.md`) (update this line as we progress)
