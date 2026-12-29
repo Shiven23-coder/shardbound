@@ -14,6 +14,8 @@ const args = [
   '-q', 'spring-boot:test-run',
   `-Dspring-boot.run.main-class=com.shardbound.tools.${main}`,
   `-Dspring-boot.run.arguments=${toolArgs.join(' ')}`,
+  '-Dspring-boot.run.jvmArguments=-Dstdout.encoding=UTF-8',
+  '-Dspring-boot.run.optimizedLaunch=false', // it would switch off the compiler the simulator needs
 ];
 // On Windows a .cmd needs a shell, and the whole command goes in as one quoted string (as in dev-backend.mjs)
 const options = { cwd: backend, stdio: ['inherit', 'pipe', 'inherit'] };
