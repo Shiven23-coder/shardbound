@@ -3,7 +3,7 @@
   "info": {
     "description": "REST API of the Shardbound game server. Every game rule runs on the server.",
     "title": "Shardbound API",
-    "version": "0.5.1"
+    "version": "0.6.0"
   },
   "servers": [
     {
