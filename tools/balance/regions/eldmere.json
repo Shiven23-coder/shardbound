@@ -1,0 +1,139 @@
+{
+  "$schema": "route.schema.json",
+  "region": "eldmere",
+  "description": "Eldmere on the elder's path, the only one with a boss at its end (P-79). The Hired Blade is not on it: beating him ends the game on the merchant's path.",
+  "targetLevel": 4,
+  "budgetMinutes": 12,
+  "builds": {
+    "strength": {
+      "about": "hatchet +1, Strength first",
+      "raises": ["STRENGTH", "ENDURANCE", "DEXTERITY", "VIGOR", "MIND", "VIGOR"]
+    },
+    "vigor": {
+      "about": "hatchet +1, Vigor first",
+      "raises": ["VIGOR", "STRENGTH", "ENDURANCE", "DEXTERITY", "VIGOR", "MIND"]
+    },
+    "dexterity": {
+      "about": "secret longbow +1, Dexterity",
+      "raises": ["DEXTERITY", "DEXTERITY", "VIGOR", "ENDURANCE", "MIND", "VIGOR"]
+    },
+    "strongest": {
+      "about": "secret longbow +3, Dexterity, four draughts",
+      "raises": ["DEXTERITY", "DEXTERITY", "VIGOR", "ENDURANCE", "MIND", "VIGOR"],
+      "weapon": "hunter_longbow",
+      "saveForUpgrade": 3
+    },
+    "untempered": {
+      "about": "hatchet +0 (turns Brann down), Strength first",
+      "raises": ["STRENGTH", "ENDURANCE", "DEXTERITY", "VIGOR", "MIND", "VIGOR"]
+    },
+    "underlevelled": {
+      "about": "level 2 and hatchet +0: two levels and an upgrade short",
+      "raises": ["STRENGTH", "ENDURANCE", "DEXTERITY", "VIGOR", "MIND", "VIGOR"],
+      "maxLevel": 2
+    },
+    "rusty": {
+      "about": "Rusty Shortsword +1 (missed the ruins chest), Strength first",
+      "raises": ["STRENGTH", "ENDURANCE", "DEXTERITY", "VIGOR", "MIND", "VIGOR"]
+    }
+  },
+  "paces": {
+    "one-lap": "every creep once",
+    "one-refight": "every creep once and the Mire Slime again",
+    "level-4": "every creep once, then the ruins again until level 4",
+    "grind": "every creep again and again until the weapon is at +3"
+  },
+  "steps": [
+    { "talk": "", "choices": ["Ignore the shouting"] },
+    { "fight": "meadow_creep_b" },
+    { "fight": "meadow_creep_a" },
+    { "go": "eldmere_old_ruins" },
+    { "talk": "crater_crystal", "choices": ["Take the crystal in your bare hands", "Walk on"] },
+    { "open": "crater_cache" },
+    { "open": "ruins_chest", "builds": ["strength", "vigor", "dexterity", "strongest", "untempered", "underlevelled"] },
+    { "go": "eldmere_cottage_lane" },
+    { "open": "clearing_chest", "builds": ["dexterity", "strongest"] },
+    { "rest": "junction_lantern" },
+    { "go": "eldmere_square" },
+    { "talk": "square_dawn", "choices": ["Look around the square"] },
+    { "open": "square_chest" },
+    { "talk": "brann", "choices": ["Learn Ember", "Hand him your weapon", "Thank him"], "builds": ["strength", "vigor", "dexterity", "strongest", "rusty"] },
+    { "talk": "brann", "choices": ["Learn Ember", "Not now", "Leave him to his work"], "builds": ["untempered", "underlevelled"] },
+    { "go": "eldmere_mill_road" },
+    { "fight": "field_creep_a" },
+    { "open": "millstone_cache", "paces": ["grind"] },
+    { "open": "stream_chest", "builds": ["strongest"] },
+    { "fight": "field_creep_b" },
+    { "go": "eldmere_square" },
+    { "talk": "maren", "choices": ["Follow her inside", "Promise to guard it", "Go to the ruins"] },
+    { "go": "eldmere_cottage_lane" },
+    { "rest": "junction_lantern" },
+    { "go": "eldmere_old_ruins" },
+    { "fight": "ruins_creep_a" },
+    { "fight": "ruins_creep_b" },
+    { "rest": "ruins_lantern" },
+    { "go": "eldmere_cottage_lane", "paces": ["one-refight"] },
+    { "fight": "meadow_creep_b", "paces": ["one-refight"] },
+    { "rest": "junction_lantern", "paces": ["one-refight"] },
+    { "go": "eldmere_old_ruins", "paces": ["one-refight"] },
+    { "rest": "ruins_lantern", "paces": ["one-refight"] },
+    {
+      "repeat": [
+        { "fight": "ruins_creep_a" },
+        { "rest": "ruins_lantern" },
+        { "fight": "ruins_creep_b" },
+        { "rest": "ruins_lantern" }
+      ],
+      "untilLevel": 4,
+      "paces": ["level-4"]
+    },
+    {
+      "repeat": [
+        { "go": "eldmere_cottage_lane" },
+        { "fight": "meadow_creep_b" },
+        { "fight": "meadow_creep_a" },
+        { "rest": "junction_lantern" },
+        { "go": "eldmere_square" },
+        { "temper": "brann", "choices": ["Temper a weapon"] },
+        { "go": "eldmere_mill_road" },
+        { "fight": "field_creep_a" },
+        { "fight": "field_creep_b" },
+        { "go": "eldmere_square" },
+        { "temper": "brann", "choices": ["Temper a weapon"] },
+        { "go": "eldmere_cottage_lane" },
+        { "rest": "junction_lantern" },
+        { "go": "eldmere_old_ruins" },
+        { "fight": "ruins_creep_a" },
+        { "fight": "ruins_creep_b" },
+        { "rest": "ruins_lantern" }
+      ],
+      "untilUpgrade": 3,
+      "paces": ["grind"]
+    },
+    { "go": "eldmere_old_ruins", "paces": ["grind"] },
+    { "rest": "ruins_lantern", "paces": ["grind"] },
+    { "grantUpgrade": 3, "builds": ["strongest"], "paces": ["one-lap", "one-refight", "level-4"] },
+    { "go": "eldmere_ash_rise" },
+    { "boss": "herald_trigger" }
+  ],
+  "skipped": [
+    { "area": "eldmere_square", "object": "corvin_stall", "why": "Corvin buys the Heartshard: the merchant's path, with the Hired Blade and an early ending" }
+  ],
+  "targets": [
+    { "what": "Guarding, the Herald falls at the first attempt", "measure": "firstAttemptPct", "build": "strength", "pace": "level-4", "profile": "perfect", "min": 70, "max": 85, "gates": true },
+    { "what": "Never guarding, the Herald falls at the first attempt", "measure": "firstAttemptPct", "build": "strength", "pace": "level-4", "profile": "never-guards", "min": 35, "max": 50, "gates": true },
+    { "what": "Attempts until the Herald falls", "measure": "bossAttempts", "build": "strength", "pace": "level-4", "profile": "perfect", "min": 1.2, "max": 1.4, "gates": false },
+    { "what": "Turns of the first Herald fight (median)", "measure": "bossTurns", "build": "strength", "pace": "level-4", "profile": "perfect", "min": 8, "max": 12, "gates": true },
+    { "what": "Turns per creep fight (median of each creep)", "measure": "creepTurns", "build": "strength", "pace": "level-4", "profile": "perfect", "min": 3, "max": 6, "gates": true },
+    { "what": "Turns over every creep fight (median)", "measure": "creepTurnsOverall", "build": "strength", "pace": "level-4", "profile": "perfect", "min": 4, "max": 4, "gates": true },
+    { "what": "Creep deaths per run", "measure": "creepDeaths", "build": "strength", "pace": "level-4", "profile": "perfect", "max": 0.25, "gates": true },
+    { "what": "Level at the Herald (median)", "measure": "levelAtBoss", "build": "strength", "pace": "level-4", "profile": "perfect", "min": 4, "max": 4, "gates": true },
+    { "what": "Level at the Herald without fighting again (median)", "measure": "levelAtBoss", "build": "strength", "pace": "one-lap", "profile": "perfect", "min": 4, "max": 4, "gates": false },
+    { "what": "Without Brann's lesson, never guarding", "measure": "firstAttemptPct", "build": "untempered", "pace": "level-4", "profile": "never-guards", "min": 30, "gates": true },
+    { "what": "The secret longbow does not trivialise the Herald", "measure": "firstAttemptPct", "build": "dexterity", "pace": "level-4", "profile": "perfect", "max": 90, "gates": true },
+    { "what": "Turns per creep fight with the longbow (median of each creep)", "measure": "creepTurns", "build": "dexterity", "pace": "level-4", "profile": "perfect", "min": 3, "gates": true },
+    { "what": "The strongest build still has to fight", "measure": "firstAttemptPct", "build": "strongest", "pace": "level-4", "profile": "perfect", "max": 95, "gates": true },
+    { "what": "Two levels and an upgrade short, the Herald can still be beaten", "measure": "firstAttemptPct", "build": "underlevelled", "pace": "one-lap", "profile": "perfect", "min": 40, "gates": false },
+    { "what": "Minutes to the end of the region (median, budget + 15 %)", "measure": "minutes", "build": "strength", "pace": "one-lap", "profile": "average", "max": 13.8, "gates": false }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "description": "How the simulator's players err (P-78). The rates are assumptions until PLAYTEST 1 measures them. missesGuardPct: a telegraphed blow not guarded; drinksBelowPct: drinks a draught below this share of HP; forgetsDrinkPct: per turn, does not drink although low; randomAttackPct: takes any usable attack instead of the best one; learnsPct: misses this much fewer guards after each loss to the same boss. The mistakes roll on the player's own dice, never on the game's.",
+  "profiles": [
+    { "id": "perfect", "missesGuardPct": 0, "drinksBelowPct": 40, "forgetsDrinkPct": 0, "randomAttackPct": 0, "learnsPct": 0 },
+    { "id": "average", "missesGuardPct": 25, "drinksBelowPct": 30, "forgetsDrinkPct": 15, "randomAttackPct": 20, "learnsPct": 25 },
+    { "id": "novice", "missesGuardPct": 60, "drinksBelowPct": 20, "forgetsDrinkPct": 30, "randomAttackPct": 45, "learnsPct": 25 },
+    { "id": "never-guards", "missesGuardPct": 100, "drinksBelowPct": 35, "forgetsDrinkPct": 0, "randomAttackPct": 0, "learnsPct": 0 }
+  ]
+}
