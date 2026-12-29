@@ -27,7 +27,20 @@ public abstract class Item {
     /** Which subtype table this item belongs to. */
     public abstract ItemType type();
 
-    /** Consumables stack in one inventory slot; weapons and key items do not (spec §6.4). */
+    /** The name in a sentence: "a Rusty Shortsword", "an Azure Tonic", "Cinder Grit". */
+    public String inSentence() {
+        if (type() == ItemType.MATERIAL) {
+            return name;
+        }
+        return ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name;
+    }
+
+    /** The name with its quantity: "Cinder Grit × 4"; the name alone for one. */
+    public String amount(int qty) {
+        return qty > 1 ? name + " × " + qty : name;
+    }
+
+    /** Consumables and materials stack in one inventory slot; weapons, flasks and key items do not (spec §6.4). */
     public abstract boolean isStackable();
 
     @Override

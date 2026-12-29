@@ -13,15 +13,22 @@ interface GameMenuProps {
   placement?: 'down' | 'up';
   variant: ActionButtonVariant;
   objective?: string | null;
+  /** Told when the list opens or closes: the quick-slot keys wait meanwhile (P-74). */
+  onOpenChange: (open: boolean) => void;
 }
 
 type Panel = 'controls' | 'settings' | null;
 
-export default function GameMenu({ placement = 'down', variant, objective }: GameMenuProps) {
+export default function GameMenu({ placement = 'down', variant, objective, onOpenChange }: GameMenuProps) {
   const { state, dispatch, quit } = useGame();
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const otherModalOpen = state.modal !== null;
+
+  useEffect(() => {
+    onOpenChange(open);
+    return () => onOpenChange(false);
+  }, [open, onOpenChange]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

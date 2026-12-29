@@ -15,6 +15,11 @@ export function TierBadge({ tier }: { tier?: string }) {
   );
 }
 
+/** The smith's +N (P-73), in the text colour: only the tier has a colour of its own. Nothing at +0. */
+function UpgradePill({ upgrade }: { upgrade: number }) {
+  return upgrade > 0 ? <span className="upgrade-pill">+{upgrade}</span> : null;
+}
+
 /** The scaling grades the weapon has, e.g. [['Str', 'C']]. */
 export function gradesOf(weapon: WeaponView): [string, string][] {
   return GRADES.flatMap(([label, key]) => (weapon[key] ? [[label, weapon[key]] as [string, string]] : []));
@@ -37,6 +42,7 @@ export default function WeaponCard({ weapon, equipped = false, compact = false, 
       <span className="weapon-compact">
         <TierBadge tier={weapon.tier} />
         <span className="weapon-name">{weapon.name}</span>
+        <UpgradePill upgrade={weapon.upgrade} />
         <span className="weapon-stat">AR {weapon.attack}</span>
       </span>
     );
@@ -48,6 +54,7 @@ export default function WeaponCard({ weapon, equipped = false, compact = false, 
         <div className="weapon-card-head">
           <TierBadge tier={weapon.tier} />
           <strong className="weapon-name">{weapon.name}</strong>
+          <UpgradePill upgrade={weapon.upgrade} />
           {equipped && <span className="tag">Equipped</span>}
         </div>
         <p className="weapon-stats">

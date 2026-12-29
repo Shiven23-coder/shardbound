@@ -28,5 +28,7 @@ public enum EventType {
     // added for V5 progression (P-61)
     LEVEL_UP,
     // added for V6a chests (P-65)
-    CHEST_OPENED
+    CHEST_OPENED,
+    // added for V6b smithing (P-73)
+    WEAPON_TEMPERED
 }

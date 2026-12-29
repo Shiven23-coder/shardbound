@@ -27,9 +27,10 @@ public record WorldView(String areaId, String areaName, String regionId, String 
 
     /**
      * A chest present now (P-65): {@code id} is the map object name, x/y its tile centre in pixels. Its
-     * contents are not sent; an open chest stays drawn open and blocks like a closed one.
+     * contents are not sent; an open chest stays drawn open and blocks like a closed one. A {@code cache}
+     * (P-75) is a glint on the ground: it never blocks, and it is gone once taken.
      */
-    public record ChestView(String id, int x, int y, boolean open) { }
+    public record ChestView(String id, int x, int y, boolean open, boolean cache) { }
 
     /**
      * A boss standing in its area (P-67): {@code id} is the map object name, {@code sprite} an art manifest key,

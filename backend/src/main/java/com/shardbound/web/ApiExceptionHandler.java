@@ -7,6 +7,7 @@ import com.shardbound.exception.IdempotencyKeyRequiredException;
 import com.shardbound.exception.IdempotencyKeyReusedException;
 import com.shardbound.exception.InvalidChoiceException;
 import com.shardbound.exception.InventoryFullException;
+import com.shardbound.exception.ItemRefusedException;
 import com.shardbound.exception.LockedChoiceException;
 import com.shardbound.exception.PlayerNotFoundException;
 import com.shardbound.exception.RunConflictException;
@@ -14,6 +15,7 @@ import com.shardbound.exception.SaveIncompatibleException;
 import com.shardbound.exception.SaveNotFoundException;
 import com.shardbound.exception.RunNotFoundException;
 import com.shardbound.exception.EncounterRefusedException;
+import com.shardbound.exception.SmithRefusedException;
 import com.shardbound.exception.WorldEventRejectedException;
 import com.shardbound.world.WorldPosition;
 import jakarta.servlet.http.HttpServletRequest;
@@ -77,6 +79,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 response.getBody().setProperty("retryAfterMs", refusal.retryAfterMs());
             }
         }
+        if (e instanceof SmithRefusedException refusal) {
+            response.getBody().setProperty("reason", refusal.reason().name());
+        }
+        if (e instanceof ItemRefusedException refusal) {
+            response.getBody().setProperty("reason", refusal.reason().name());
+        }
         return response;
     }
 
@@ -125,6 +133,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             case RunNotFoundException ignored -> HttpStatus.NOT_FOUND;
             case PlayerNotFoundException ignored -> HttpStatus.NOT_FOUND;
             case ActionNotAllowedException ignored -> HttpStatus.CONFLICT;
+            case SmithRefusedException ignored -> HttpStatus.CONFLICT;
+            case ItemRefusedException ignored -> HttpStatus.CONFLICT;
             case InventoryFullException ignored -> HttpStatus.CONFLICT;
             case RunConflictException ignored -> HttpStatus.CONFLICT;
             case SaveIncompatibleException ignored -> HttpStatus.CONFLICT;

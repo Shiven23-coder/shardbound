@@ -31,13 +31,14 @@ public record AreaMap(String key, int width, int height, int tileSize, Collision
 
     /**
      * The tiles that block for a game: the collision layer, every building
-     * footprint, and every obstacle (P-45) and chest (P-65) for which {@code active} holds.
+     * footprint, and every obstacle (P-45), boss and chest (P-65) for which {@code active} holds; a
+     * cache (P-75) never blocks.
      */
     public CollisionGrid collisionWith(Predicate<MapObject> active) {
         List<MapObject> blocking = objects.stream()
                 .filter(o -> o.type() == ObjectType.BUILDING
                         || ((o.type() == ObjectType.OBSTACLE || o.type() == ObjectType.CHEST || o.type() == ObjectType.BOSS)
-                        && active.test(o)))
+                        && active.test(o) && !Chest.isCache(o)))
                 .toList();
         return collision.blocking(blocking);
     }

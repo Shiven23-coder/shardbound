@@ -281,7 +281,8 @@
             "WEAPON",
             "CONSUMABLE",
             "KEY",
-            "FLASK"
+            "FLASK",
+            "MATERIAL"
           ]
         },
         "description": {

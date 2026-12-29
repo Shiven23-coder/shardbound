@@ -47,9 +47,39 @@ describe('the Bag menu', () => {
   });
 });
 
+describe('binding a quick slot in the Bag (P-74)', () => {
+  const rows: BagRow[] = [
+    { id: 'rusty_shortsword', weapon: true, equipped: true, usable: false },
+    { id: 'lantern_draught', weapon: false, equipped: false, usable: true },
+    { id: 'lantern_draught', weapon: false, equipped: false, usable: false, binding: true },
+    { id: 'azure_tonic', weapon: false, equipped: false, usable: true },
+  ];
+  const choosing = { page: 'bind', highlight: 0, itemId: 'lantern_draught' } as const;
+
+  it('opens from the row under the item, and E or a number takes a slot', () => {
+    expect(bagStep({ page: 'list', highlight: 2 }, { kind: 'primary' }, rows)).toEqual({ state: choosing });
+    const second = bagStep(choosing, { kind: 'right' }, rows).state;
+    expect(bagStep(second, { kind: 'primary' }, rows)).toEqual({
+      state: { page: 'list', highlight: 2 }, action: { kind: 'bind', itemId: 'lantern_draught', slot: 1 },
+    });
+    expect(bagStep(choosing, { kind: 'pick', index: 3 }, rows).action).toEqual({ kind: 'bind', itemId: 'lantern_draught', slot: 3 });
+  });
+
+  it('stays within the four slots, and Esc goes back without binding', () => {
+    expect(bagStep(choosing, { kind: 'left' }, rows).state.highlight).toBe(0);
+    expect(bagStep({ ...choosing, highlight: 3 }, { kind: 'right' }, rows).state.highlight).toBe(3);
+    expect(bagStep(choosing, { kind: 'back' }, rows)).toEqual({ state: { page: 'list', highlight: 2 } });
+  });
+
+  it('keeps the numbers counting items', () => {
+    expect(bagStep(BAG_START, { kind: 'pick', index: 2 }, rows).action).toEqual({ kind: 'use', itemId: 'azure_tonic' });
+    expect(bagStep(BAG_START, { kind: 'pick', index: 3 }, rows).action).toBeUndefined();
+  });
+});
+
 describe('compareRows', () => {
-  const sword: WeaponView = { id: 's', name: 'Rusty Shortsword', tier: 'F', description: '', base: 20, attack: 20, critPct: 5, str: 'D', dex: 'D' };
-  const bow: WeaponView = { id: 'b', name: "Hunter's Longbow", tier: 'D', description: '', base: 30, attack: 36, critPct: 10, dex: 'B' };
+  const sword: WeaponView = { id: 's', name: 'Rusty Shortsword', tier: 'F', description: '', base: 20, attack: 20, critPct: 5, str: 'D', dex: 'D', upgrade: 0 };
+  const bow: WeaponView = { id: 'b', name: "Hunter's Longbow", tier: 'D', description: '', base: 30, attack: 36, critPct: 10, dex: 'B', upgrade: 0 };
 
   it('sets the server numbers side by side and says which way each one goes', () => {
     expect(compareRows(sword, bow)).toEqual([
@@ -59,6 +89,11 @@ describe('compareRows', () => {
       { label: 'Dex', before: 'D', after: 'B', change: 'better' },
       { label: 'Arc', before: '–', after: '–', change: 'same' },
     ]);
+  });
+
+  it('shows the smith\'s +N of both once either is tempered (P-73)', () => {
+    expect(compareRows({ ...sword, upgrade: 2 }, bow)[0]).toEqual({ label: 'Temper', before: '+2', after: '+0', change: 'worse' });
+    expect(compareRows(sword, { ...bow, upgrade: 1 })[0]).toEqual({ label: 'Temper', before: '+0', after: '+1', change: 'better' });
   });
 
   it('compares against bare hands when nothing is equipped', () => {

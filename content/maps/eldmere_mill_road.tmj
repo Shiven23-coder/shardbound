@@ -10,7 +10,7 @@
  "tileheight": 16,
  "infinite": false,
  "nextlayerid": 9,
- "nextobjectid": 12,
+ "nextobjectid": 13,
  "properties": [
   {
    "name": "area",
@@ -1165,6 +1165,7 @@
     0,
     0,
     0,
+    2643,
     0,
     0,
     0,
@@ -1194,8 +1195,7 @@
     0,
     0,
     0,
-    0,
-    0,
+    2643,
     0,
     0,
     0,
@@ -1930,8 +1930,8 @@
     0,
     0,
     0,
-    0,
-    0,
+    2632,
+    2633,
     0,
     0,
     0,
@@ -1959,8 +1959,8 @@
     2633,
     2632,
     2633,
-    0,
-    0,
+    2632,
+    2633,
     0,
     0,
     0,
@@ -2603,8 +2603,8 @@
     0,
     0,
     0,
-    0,
-    0,
+    1157,
+    1158,
     0,
     0,
     0,
@@ -2630,10 +2630,10 @@
     1158,
     1157,
     1158,
+    1155,
+    1156,
     1157,
     1158,
-    0,
-    0,
     0,
     0,
     0,
@@ -3919,8 +3919,8 @@
     0,
     0,
     0,
-    0,
-    0,
+    1133,
+    1134,
     0,
     0,
     0,
@@ -3946,10 +3946,10 @@
     1134,
     1133,
     1134,
+    1131,
+    1132,
     1133,
     1134,
-    0,
-    0,
     0,
     0,
     0,
@@ -4530,6 +4530,7 @@
     178,
     178,
     178,
+    0,
     178,
     178,
     178,
@@ -4559,8 +4560,7 @@
     178,
     178,
     178,
-    178,
-    178,
+    0,
     178,
     178,
     178,
@@ -4592,8 +4592,8 @@
     0,
     0,
     0,
-    0,
-    0,
+    178,
+    178,
     0,
     0,
     0,
@@ -4622,8 +4622,8 @@
     0,
     0,
     0,
-    0,
-    0,
+    178,
+    178,
     0,
     0,
     0,
@@ -4652,8 +4652,8 @@
     178,
     178,
     178,
-    0,
-    0,
+    178,
+    178,
     0,
     0,
     0,
@@ -4969,29 +4969,82 @@
     },
     {
      "id": 10,
-     "name": "stream_nook",
-     "type": "reserved",
-     "x": 64,
-     "y": 224,
+     "name": "millstone_cache",
+     "type": "chest",
+     "x": 128,
+     "y": 176,
      "width": 16,
      "height": 16,
      "rotation": 0,
      "visible": true,
      "properties": [
       {
-       "name": "for",
+       "name": "item",
        "type": "string",
-       "value": "chest"
+       "value": "cinder_grit"
       },
       {
-       "name": "phase",
+       "name": "qty",
+       "type": "float",
+       "value": 1
+      },
+      {
+       "name": "flag",
        "type": "string",
-       "value": "V6"
+       "value": "cache_millstone"
+      },
+      {
+       "name": "look",
+       "type": "string",
+       "value": "cache"
+      },
+      {
+       "name": "showIf",
+       "type": "string",
+       "value": "dawn"
+      },
+      {
+       "name": "hideIf",
+       "type": "string",
+       "value": "cache_millstone"
       }
      ]
     },
     {
      "id": 11,
+     "name": "stream_chest",
+     "type": "chest",
+     "x": 80,
+     "y": 272,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "glimmer_seed"
+      },
+      {
+       "name": "qty",
+       "type": "float",
+       "value": 1
+      },
+      {
+       "name": "flag",
+       "type": "string",
+       "value": "chest_stream"
+      },
+      {
+       "name": "showIf",
+       "type": "string",
+       "value": "dawn"
+      }
+     ]
+    },
+    {
+     "id": 12,
      "name": "mill_4_6",
      "type": "building",
      "x": 64,
@@ -5101,12 +5154,12 @@
    "firstgid": 2636,
    "name": "props",
    "image": "../art/shardbound/props.png",
-   "imagewidth": 112,
+   "imagewidth": 144,
    "imageheight": 16,
    "tilewidth": 16,
    "tileheight": 16,
-   "columns": 7,
-   "tilecount": 7,
+   "columns": 9,
+   "tilecount": 9,
    "margin": 0,
    "spacing": 0
   }

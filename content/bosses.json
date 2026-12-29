@@ -1,6 +1,6 @@
 {
   "$schema": "./schema/bosses.schema.json",
-  "description": "Bosses (V2_SPEC §4.7, P-67). Stats are at level 1 and scale with the creep rules. A boss has two phases: the second begins at atPct % of its HP, with its line, a speed change and its own moves. Every 'telegraphEvery'-th of its moves is the phase's telegraphed move, which takes two of its turns (announced, then landed), so it comes every telegraphEvery + 1 rounds. Guarding a telegraphed blow puts 'onGuardedTelegraph' on the boss, with its line; while a telegraph is pending the battle shows its 'warning' ({move}: the move's name) and Guard's 'guardDetail', which teach it (P-67). The reward is boss Shards (balance.json bossShardsMultiplier) plus 'item', or Shards of one creep of 'fallbackLevel' if the item is already owned or the bag is full (P-65). Only the engine sets 'defeatFlag'.",
+  "description": "Bosses (V2_SPEC §4.7, P-67). Stats are at level 1 and scale with the creep rules. A boss has two phases: the second begins at atPct % of its HP, with its line, a speed change and its own moves. Every 'telegraphEvery'-th of its moves is the phase's telegraphed move, which takes two of its turns (announced, then landed), so it comes every telegraphEvery + 1 rounds. Guarding a telegraphed blow puts 'onGuardedTelegraph' on the boss, with its line; while a telegraph is pending the battle shows its 'warning' ({move}: the move's name) and Guard's 'guardDetail', which teach it (P-67). The reward is boss Shards (balance.json bossShardsMultiplier) plus 'item' and a smith's 'material' (P-73); for each of them already owned or without room in the bag, Shards of one creep of 'fallbackLevel' instead (P-65). Only the engine sets 'defeatFlag'.",
   "bosses": [
     {
       "id": "ashen_herald",
@@ -42,7 +42,7 @@
             }
           ],
           "telegraph": "pyre_descent",
-          "telegraphEvery": 2
+          "telegraphEvery": 3
         }
       ],
       "onGuardedTelegraph": {
@@ -53,6 +53,7 @@
       },
       "reward": {
         "item": "iron_longsword",
+        "material": { "item": "cinder_grit", "qty": 4 },
         "fallbackLevel": 5
       },
       "defeatFlag": "herald_defeated",
