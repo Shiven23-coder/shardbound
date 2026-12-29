@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { getSessionId } from '../api/client';
 import { useGame } from '../state/GameContext';
 import ControlsPanel from '../components/ControlsPanel';
@@ -21,14 +20,7 @@ export default function TitleScreen() {
 
   return (
     <div className="screen title-screen">
-      <motion.h1
-        className="game-title"
-        initial={{ opacity: 0, letterSpacing: '0.6em' }}
-        animate={{ opacity: 1, letterSpacing: '0.18em' }}
-        transition={{ duration: 1.2, ease: 'easeOut' }}
-      >
-        Shardbound
-      </motion.h1>
+      <h1 className="game-title">Shardbound</h1>
       <p className="tagline">A story of choices, shards and consequences.</p>
 
       <nav className="title-menu panel" aria-label="Main menu">

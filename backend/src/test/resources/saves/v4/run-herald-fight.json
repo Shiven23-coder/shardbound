@@ -1,0 +1,174 @@
+{
+  "game": {
+    "currentNode": null,
+    "world": {
+      "area": "eldmere_ash_rise",
+      "spawn": null,
+      "x": 168,
+      "y": 104,
+      "facing": "DOWN"
+    },
+    "hp": 108,
+    "fp": 30,
+    "gold": 15,
+    "shards": 197,
+    "level": 4,
+    "attributes": {
+      "DEXTERITY": 10,
+      "VIGOR": 11,
+      "ARCANE": 10,
+      "MIND": 10,
+      "STRENGTH": 12,
+      "ENDURANCE": 10
+    },
+    "skills": [
+      "rending_cut",
+      "crystal_pulse"
+    ],
+    "loadout": [
+      "rending_cut",
+      "crystal_pulse",
+      null,
+      null
+    ],
+    "creeps": {
+      "levels": {
+        "eldmere_mill_road/field_creep_b": 3,
+        "eldmere_mill_road/field_creep_a": 2,
+        "eldmere_old_ruins/ruins_creep_b": 4,
+        "eldmere_old_ruins/ruins_creep_a": 3,
+        "eldmere_cottage_lane/meadow_creep_b": 1,
+        "eldmere_cottage_lane/meadow_creep_a": 1
+      },
+      "defeated": [],
+      "fled": {}
+    },
+    "inventory": [
+      {
+        "itemId": "rusty_shortsword",
+        "qty": 1
+      },
+      {
+        "itemId": "lantern_draught",
+        "qty": 1
+      },
+      {
+        "itemId": "heartshard",
+        "qty": 1
+      },
+      {
+        "itemId": "woodcutter_hatchet",
+        "qty": 1
+      }
+    ],
+    "equipped": "woodcutter_hatchet",
+    "flags": {
+      "_seen_herald_intro": 1,
+      "storm_night": 0,
+      "lantern_lit_ruins": 1,
+      "herald_risen": 1,
+      "dawn": 1,
+      "chest_ruins": 1
+    },
+    "reputation": {
+      "SYLVAN": 0,
+      "ELDMERE": 10,
+      "ASHEN": 0,
+      "CROWN": 0
+    },
+    "affinity": {
+      "maren": 10
+    },
+    "quests": {
+      "q_tournament": "AVAILABLE",
+      "q_crystal_edge": "LOCKED",
+      "q_side_vault": "AVAILABLE",
+      "q_shard_two": "LOCKED",
+      "q_hidden_boss": "LOCKED",
+      "q_blacksmith": "AVAILABLE",
+      "q_woodcutter": "AVAILABLE",
+      "q_shard_one": "LOCKED",
+      "q_shard_three": "LOCKED",
+      "q_strange_light": "ACTIVE",
+      "q_warden_trial": "AVAILABLE",
+      "q_wolf_hunt": "AVAILABLE"
+    },
+    "history": [
+      {
+        "nodeId": "p01",
+        "choiceId": 80
+      },
+      {
+        "nodeId": "p02",
+        "choiceId": 24
+      },
+      {
+        "nodeId": "toward_morning",
+        "choiceId": 26
+      },
+      {
+        "nodeId": "maren_shard",
+        "choiceId": 36
+      },
+      {
+        "nodeId": "p04e",
+        "choiceId": 38
+      },
+      {
+        "nodeId": "p11",
+        "choiceId": 12
+      },
+      {
+        "nodeId": "ruins_kindle",
+        "choiceId": 76
+      }
+    ],
+    "rngSeed": 7110343884823028817,
+    "demoMode": false,
+    "playSeconds": 0,
+    "flaskCharges": {
+      "lantern_draught": 2
+    },
+    "lastLantern": "ruins",
+    "lostShards": null
+  },
+  "mode": "BATTLE",
+  "battle": {
+    "creepId": "ashen_herald",
+    "level": 5,
+    "creepRef": null,
+    "encounterId": null,
+    "canFlee": false,
+    "round": 3,
+    "enemyHp": 166,
+    "enemyGuarding": false,
+    "enemyGuardedOnce": false,
+    "enemyTelegraphs": [],
+    "enemyStatuses": {},
+    "enemyImmunity": {},
+    "playerGuarding": false,
+    "playerStatuses": {},
+    "playerImmunity": {},
+    "text": [
+      "The Ashen Herald uses Ash Veil!",
+      "You take 15 damage.",
+      "You drink the Lantern Draught and recover 35 HP."
+    ],
+    "hits": [
+      {
+        "onPlayer": true,
+        "amount": 15,
+        "crit": false,
+        "affinity": "N",
+        "status": null,
+        "element": "PHYSICAL",
+        "line": 0
+      }
+    ]
+  },
+  "offerReload": false,
+  "endingSeconds": 0,
+  "endingsFound": 0,
+  "recentActions": [],
+  "cutscene": null
+}

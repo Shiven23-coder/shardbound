@@ -20,7 +20,7 @@ const TILESETS = [
   { name: 'house', image: 'ninja-adventure/eldmere/tilesets/TilesetHouse.png', columns: 33, rows: 23 },
   { name: 'abandoned', image: 'ninja-adventure/eldmere/tilesets/TilesetVillageAbandoned.png', columns: 20, rows: 12 },
   { name: 'shadows', image: 'shardbound/shadows.png', columns: 4, rows: 1 },
-  { name: 'props', image: 'shardbound/props.png', columns: 7, rows: 1 },
+  { name: 'props', image: 'shardbound/props.png', columns: 9, rows: 1 },
 ];
 let nextGid = 1;
 for (const t of TILESETS) {
@@ -121,6 +121,9 @@ export const STAMPS = {
   // the snapped branch at the hidden clearing's gap (P-65): ground detail, never blocks
   brokenBranch: { tileset: 'props', rows: [[6]], solid: [] },
 };
+
+// Local id of the flat stone in Shardbound's props sheet (tools/art/props.mjs).
+const STEPPING_STONE = 7;
 
 // Ground detail (never blocks), by theme: [tileset, local id].
 const DETAIL = {
@@ -269,10 +272,11 @@ function tileLayer(id, name, width, height, data, extra = {}) {
  * with their obstacle; they add no collision, as the `obstacle` object blocks
  * while active (P-45). `obstacleWater` cells ([x, y]) are water in that layer
  * too, autotiled with the terrain's water: a flood over dry ground that drops
- * when its obstacle hides (P-67).
+ * when its obstacle hides (P-67). `steppingStones` cells ([x, y]) are water that can be walked, each drawn
+ * with a flat stone (P-75).
  */
 export function build({
-  width, height, ground = 'light', terrain, forestTrees = [], stamps, obstacleStamps = [], obstacleWater = [], details, objects,
+  width, height, ground = 'light', terrain, forestTrees = [], stamps, obstacleStamps = [], obstacleWater = [], steppingStones = [], details, objects,
   properties,
 }) {
   const index = (x, y) => y * width + x;
@@ -346,6 +350,12 @@ export function build({
     const options = DETAIL[theme];
     const [tileset, id] = options[Math.floor(noise(x, y, 7) * options.length)];
     layers.detail[index(x, y)] = gid(tileset, id);
+  }
+
+  for (const [x, y] of steppingStones) {
+    if (terrain[y][x] !== 'water') throw new Error(`stepping stone ${x},${y} is not on water`);
+    layers.detail[index(x, y)] = gid('props', STEPPING_STONE);
+    layers.collision[index(x, y)] = 0;
   }
 
   // Map edges block, except under exits.

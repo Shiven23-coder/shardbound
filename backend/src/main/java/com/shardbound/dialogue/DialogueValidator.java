@@ -34,7 +34,8 @@ public class DialogueValidator {
 
     private static final Set<String> CONDITION_TYPES = Set.of("FLAG", "REP", "AFFINITY", "ITEM", "QUEST", "STAT");
     private static final Set<String> EFFECT_TYPES = Set.of("SET_FLAG", "REP", "AFFINITY", "GIVE_ITEM", "TAKE_ITEM",
-            "START_QUEST", "COMPLETE_QUEST", "FAIL_QUEST", "HEAL", "GOLD", "SHARDS", "LEARN_SKILL");
+            "START_QUEST", "COMPLETE_QUEST", "FAIL_QUEST", "HEAL", "GOLD", "SHARDS", "LEARN_SKILL",
+            "OPEN_SMITH", "TEMPER_LESSON");
     private static final Set<String> OPS = Set.of("=", "!=", ">", ">=", "<", "<=");
 
     private final RawContent raw;
@@ -215,6 +216,7 @@ public class DialogueValidator {
             }
             for (RuleDef r : c.conditions()) checkCondition(r, where);
             for (RuleDef r : c.effects()) checkEffect(r, where);
+            checkOpensSmith(c, where);
         }
         for (EndingDef e : raw.endings()) {
             refNode(e.nodeId(), "ending " + e.id());
@@ -266,6 +268,20 @@ public class DialogueValidator {
             case "GIVE_ITEM", "TAKE_ITEM" -> ref(items, r.key(), "item", where);
             case "START_QUEST", "COMPLETE_QUEST", "FAIL_QUEST" -> ref(quests, r.key(), "quest", where);
             default -> { }
+        }
+    }
+
+    /** The smith panel opens as the dialogue ends, and belongs to the NPC who was speaking (P-73). */
+    private void checkOpensSmith(ChoiceDef c, String where) {
+        if (c.effects().stream().noneMatch(r -> "OPEN_SMITH".equals(r.type()))) {
+            return;
+        }
+        if (c.toNode() != null) {
+            errors.add(where + " opens the smith panel, so it must end the dialogue (P-73)");
+        }
+        NodeDef from = nodes.get(c.fromNode());
+        if (from != null && from.speaker() == null) {
+            errors.add(where + " opens a smith panel, but nobody is speaking (P-73)");
         }
     }
 

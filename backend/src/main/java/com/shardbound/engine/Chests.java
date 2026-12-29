@@ -30,18 +30,18 @@ final class Chests {
             if (!take(s, item, chest.qty())) {
                 return;
             }
-            found = "Found: " + amount(item, chest.qty());
+            found = "Found: " + item.amount(chest.qty());
         } else if (chest.fallbackItem() != null) {
             Item fallback = content.items().get(chest.fallbackItem());
             if (!take(s, fallback, chest.fallbackQty())) {
                 return;
             }
-            found = "You already carry " + article(item) + ". You take " + amount(fallback, chest.fallbackQty()) + " instead.";
+            found = "You already carry " + item.inSentence() + ". You take " + fallback.amount(chest.fallbackQty()) + " instead.";
         } else {
             int shards = content.battle().rules().creepShards(chest.fallbackLevel());
             s.stats().addShards(shards);
             s.bus().publish(new GameEvent(EventType.SHARDS_GAINED, Map.of("amount", shards)));
-            found = "You already carry " + article(item) + ". You take " + shards + " Shards instead.";
+            found = "You already carry " + item.inSentence() + ". You take " + shards + " Shards instead.";
         }
         s.setFlag(chest.flag(), 1);
         s.bus().publish(new GameEvent(EventType.CHEST_OPENED, Map.of("chestId", chest.id(), "itemId", item.id())));
@@ -53,7 +53,8 @@ final class Chests {
     /** True when {@code weapon} would give a higher attack rating than the one equipped (V2_SPEC §4.6). */
     private static boolean beatsTheEquipped(GameState s, Weapon weapon) {
         PlayerStats stats = s.stats().derived();
-        return stats.attackRating(weapon) > stats.attackRating(s.inventory().equippedWeapon());
+        return stats.attackRating(weapon, s.inventory().upgrade(weapon.id()))
+                > stats.attackRating(s.inventory().equippedWeapon(), s.inventory().equippedUpgrade());
     }
 
     /** Puts {@code qty} of an item in the bag (ITEM_GAINED, without a toast of its own); false if there is no room. */
@@ -66,13 +67,5 @@ final class Chests {
         }
         s.bus().publish(new GameEvent(EventType.ITEM_GAINED, Map.of("itemId", item.id())));
         return true;
-    }
-
-    private static String amount(Item item, int qty) {
-        return qty > 1 ? item.name() + " × " + qty : item.name();
-    }
-
-    private static String article(Item item) {
-        return ("AEIOU".indexOf(item.name().charAt(0)) >= 0 ? "an " : "a ") + item.name();
     }
 }

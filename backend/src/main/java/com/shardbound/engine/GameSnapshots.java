@@ -15,6 +15,7 @@ import com.shardbound.exception.SaveIncompatibleException;
 import com.shardbound.item.Flask;
 import com.shardbound.item.Inventory;
 import com.shardbound.item.Item;
+import com.shardbound.item.Weapon;
 import com.shardbound.model.Faction;
 import com.shardbound.model.Stats;
 import com.shardbound.quest.QuestStatus;
@@ -84,7 +85,8 @@ final class GameSnapshots {
         return new SaveSnapshot(s.currentNode(), world, stats.hp(), stats.fp(), stats.gold(), stats.shards(), stats.level(), attributes,
                 s.knownSkills(), s.loadout(), roster, inventory, s.inventory().equippedWeaponId(), s.flagsView(),
                 reputation, s.affinityView(), quests, history, s.rngSeed(), s.demoMode(), s.playSeconds(),
-                s.flaskChargesView(), s.lastLantern(), lostShards(s.lostShards()));
+                s.flaskChargesView(), s.lastLantern(), lostShards(s.lostShards()),
+                s.inventory().upgradesView(), s.quickSlots());
     }
 
     private static SaveSnapshot.@Nullable LostShardsEntry lostShards(@Nullable LostShards lost) {
@@ -157,6 +159,12 @@ final class GameSnapshots {
         if (d.equipped() != null && inventory.equip(d.equipped()) == null) {
             throw incompatible("equipped weapon", d.equipped());
         }
+        for (Map.Entry<String, Integer> upgrade : d.weaponUpgrades().entrySet()) {
+            if (!(inventory.get(upgrade.getKey()) instanceof Weapon)) {
+                throw incompatible("weapon", upgrade.getKey());
+            }
+            inventory.setUpgrade(upgrade.getKey(), upgrade.getValue());
+        }
         GameState s = new GameState(sessionId, playerId, d.currentNode(), position, stats, inventory, d.rngSeed(),
                 d.demoMode(), d.playSeconds());
         for (String skill : d.skills()) {
@@ -170,6 +178,12 @@ final class GameSnapshots {
             }
         }
         s.restoreSkills(d.skills(), d.loadout());
+        for (String slotted : d.quickSlots()) {
+            if (slotted != null && !content.items().containsKey(slotted)) {
+                throw incompatible("quick-slot item", slotted);
+            }
+        }
+        s.setQuickSlots(d.quickSlots());
         restoreCreeps(s, d.creeps());
         restoreProgress(s, d);
         content.questManager().initialStates(s);                // quests added to content since the save

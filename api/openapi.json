@@ -604,6 +604,76 @@
         ]
       }
     },
+    "/api/inventory/quick-slots": {
+      "post": {
+        "operationId": "setQuickSlots",
+        "parameters": [
+          {
+            "description": "A new UUID per action (P-56)",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickSlotsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Bind the four quick slots outside battle (P-74)",
+        "tags": [
+          "game"
+        ]
+      }
+    },
     "/api/inventory/use": {
       "post": {
         "operationId": "useItem",
@@ -1309,6 +1379,136 @@
         ]
       }
     },
+    "/api/smith/leave": {
+      "post": {
+        "operationId": "smithLeave",
+        "parameters": [
+          {
+            "description": "A new UUID per action (P-56)",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Close the smith panel and walk on",
+        "tags": [
+          "smith"
+        ]
+      }
+    },
+    "/api/smith/temper": {
+      "post": {
+        "operationId": "smithTemper",
+        "parameters": [
+          {
+            "description": "A new UUID per action (P-56)",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Server error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Raise a carried weapon one upgrade level for Shards and a material (P-73)",
+        "tags": [
+          "smith"
+        ]
+      }
+    },
     "/api/world/encounter": {
       "post": {
         "operationId": "worldEncounter",
@@ -1719,6 +1919,13 @@
           "qty": {
             "type": "integer",
             "format": "int32"
+          },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "FULL_HP",
+              "FULL_FP"
+            ]
           }
         },
         "required": [
@@ -1891,6 +2098,9 @@
       "ChestView": {
         "type": "object",
         "properties": {
+          "cache": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -1907,6 +2117,7 @@
           }
         },
         "required": [
+          "cache",
           "id",
           "open",
           "x",
@@ -2308,6 +2519,12 @@
             "type": "integer",
             "format": "int32"
           },
+          "quickSlots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuickSlotView"
+            }
+          },
           "shards": {
             "type": "integer",
             "format": "int32"
@@ -2325,6 +2542,7 @@
           "level",
           "maxFp",
           "maxHp",
+          "quickSlots",
           "shards"
         ]
       },
@@ -2486,6 +2704,13 @@
           "qty": {
             "type": "integer",
             "format": "int32"
+          },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "FULL_HP",
+              "FULL_FP"
+            ]
           },
           "type": {
             "type": "string"
@@ -3014,6 +3239,65 @@
           "title"
         ]
       },
+      "QuickSlotView": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "maxQty": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "FULL_HP",
+              "FULL_FP"
+            ]
+          },
+          "slot": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "type": "string"
+          },
+          "usable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "qty",
+          "slot",
+          "usable"
+        ]
+      },
+      "QuickSlotsRequest": {
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 0
+            },
+            "maxItems": 4,
+            "minItems": 4
+          }
+        },
+        "required": [
+          "slots"
+        ]
+      },
       "RecoverRequest": {
         "type": "object",
         "properties": {
@@ -3128,6 +3412,7 @@
               "DIALOGUE",
               "BATTLE",
               "LANTERN",
+              "SMITH",
               "CUTSCENE",
               "ENDED"
             ]
@@ -3152,6 +3437,9 @@
           },
           "sessionId": {
             "type": "string"
+          },
+          "smith": {
+            "$ref": "#/components/schemas/SmithView"
           },
           "toasts": {
             "type": "array",
@@ -3242,6 +3530,67 @@
         "required": [
           "exists",
           "slot"
+        ]
+      },
+      "SmithView": {
+        "type": "object",
+        "properties": {
+          "maxUpgrade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shards": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weapons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SmithWeaponView"
+            }
+          }
+        },
+        "required": [
+          "maxUpgrade",
+          "name",
+          "shards",
+          "weapons"
+        ]
+      },
+      "SmithWeaponView": {
+        "type": "object",
+        "properties": {
+          "cost": {
+            "$ref": "#/components/schemas/TemperCostView"
+          },
+          "equipped": {
+            "type": "boolean"
+          },
+          "nextAttack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refusal": {
+            "type": "string",
+            "enum": [
+              "NOT_IN_SMITH",
+              "NOT_OWNED",
+              "MAX_LEVEL",
+              "NOT_ENOUGH_SHARDS",
+              "NOT_ENOUGH_MATERIAL",
+              "NOT_ENOUGH_SHARDS_OR_MATERIAL"
+            ]
+          },
+          "weapon": {
+            "$ref": "#/components/schemas/WeaponView"
+          }
+        },
+        "required": [
+          "equipped",
+          "weapon"
         ]
       },
       "StatsView": {
@@ -3367,6 +3716,36 @@
           "path"
         ]
       },
+      "TemperCostView": {
+        "type": "object",
+        "properties": {
+          "have": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "materialId": {
+            "type": "string"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shards": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "have",
+          "materialId",
+          "materialName",
+          "qty",
+          "shards"
+        ]
+      },
       "TileView": {
         "type": "object",
         "properties": {
@@ -3444,6 +3823,10 @@
           },
           "tier": {
             "type": "string"
+          },
+          "upgrade": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "required": [
@@ -3453,7 +3836,8 @@
           "description",
           "id",
           "name",
-          "tier"
+          "tier",
+          "upgrade"
         ]
       },
       "WorldView": {

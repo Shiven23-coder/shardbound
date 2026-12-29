@@ -72,11 +72,11 @@ class BossTest {
 
     /**
      * The cadence (P-67): one in every n-th of the boss's moves is its phase's telegraph, and a telegraph takes two
-     * of its turns (the announcement, then the blow), so it is announced every (n + 1)-th round: phase 1 (every 3rd
-     * move) strikes twice between Cinderfalls, phase 2 (every 2nd) once between Pyre Descents.
+     * of its turns (the announcement, then the blow), so it is announced every (n + 1)-th round. Both of the
+     * Herald's phases telegraph every 3rd move (P-73), so it strikes twice between telegraphed blows.
      */
     @Test
-    void telegraphsComeEveryThirdMoveThenEverySecondWithOrdinaryBlowsBetween() {
+    void telegraphsComeEveryThirdMoveInBothPhasesWithOrdinaryBlowsBetween() {
         GameState s = player(3);
         BattleState battle = fight(s);
         for (int i = 0; i < 8; i++) {
@@ -89,13 +89,13 @@ class BossTest {
         battle.enemy().restore(battle.enemy().maxHp() / 3, false, battle.enemy().pendingTelegraphs());   // phase 2
         boolean previousLanded = false;
         int landings = 0;
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < 12; i++) {
             s.stats().heal(1000);
             engine.act(s, guard());
             battle.enemy().restore(battle.enemy().maxHp() / 3, false, battle.enemy().pendingTelegraphs());
             boolean announced = battle.text().stream().anyMatch(line -> line.contains("spreads its burning wings"));
             boolean landed = battle.text().stream().anyMatch(line -> line.contains("uses Pyre Descent"));
-            assertEquals(battle.round() % 3 == 0, announced, "phase 2 announces Pyre Descent every 3rd round: " + battle.round());
+            assertEquals(battle.round() % 4 == 0, announced, "phase 2 announces Pyre Descent every 4th round: " + battle.round());
             if (previousLanded) {
                 assertFalse(announced || landed, "an ordinary blow follows each Pyre Descent: " + battle.text());
             }
@@ -140,7 +140,7 @@ class BossTest {
     }
 
     @Test
-    void victoryPaysFiveTimesTheCreepShardsAndTheIronLongsword() {
+    void victoryPaysFiveTimesTheCreepShardsTheIronLongswordAndGrit() {
         GameState s = player(6);
         BattleState battle = fight(s);
         battle.enemy().restore(1, false, List.of());
@@ -148,7 +148,9 @@ class BossTest {
         assertEquals(BattleOutcome.WON, engine.act(s, BattleAction.of(BattleAction.Kind.STRIKE)));
         assertEquals(before + 5 * content.rules().creepShards(5), s.stats().shards(), "1,805 Shards");
         assertTrue(s.inventory().has("iron_longsword"));
-        assertEquals(List.of("iron_longsword"), battle.rewards().itemIds());
+        assertEquals(4, s.inventory().count("cinder_grit"));
+        assertEquals(Map.of("iron_longsword", 1, "cinder_grit", 4), battle.rewards().items());
+        assertTrue(battle.text().contains("You take the Cinder Grit × 4."), battle.text().toString());
     }
 
     @Test
@@ -161,7 +163,7 @@ class BossTest {
         engine.act(s, BattleAction.of(BattleAction.Kind.STRIKE));
         assertEquals(before + 5 * content.rules().creepShards(5) + content.rules().creepShards(5), s.stats().shards(),
                 "never empty (P-65): one level-5 creep's Shards instead");
-        assertEquals(List.of(), battle.rewards().itemIds());
+        assertEquals(Map.of("cinder_grit", 4), battle.rewards().items(), "the material is given all the same");
         assertEquals(1, s.inventory().count("iron_longsword"));
     }
 }
