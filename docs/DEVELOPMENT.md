@@ -48,7 +48,16 @@ Settings come from environment variables bound to Spring properties. [.env.examp
 ## Tools
 ```powershell
 node tools/balance/progression.mjs     # progression model (V2_SPEC §10.2)
+
+npm run content:check                  # every problem in content/, with file and line; content nobody can reach
+npm run content:graph                  # dialogues as Mermaid charts in reports/dialogue/ (add -- brann for one)
+npm run balance                        # every region against V2_SPEC §10.3; report in reports/balance/
+npm run balance -- eldmere --build strength --skill average --seeds 5000
 ```
+The first two need only the JDK. A full balance report takes one to two minutes; exit code 1 means that a gating target was missed.
+
+- **A new region** needs a route file in `tools/balance/regions/`; copy `eldmere.json`. The tool names every creep, chest and Lantern the route forgets.
+- **Content for a later phase** that nobody can reach yet goes into `tools/content/parked.json`.
 
 ## CI
 GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) on every push and PR:
@@ -59,6 +68,8 @@ GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) on ever
 - gitleaks secret scanning and a Conventional Commits PR-title check.
 
 A nightly run ([nightly.yml](../.github/workflows/nightly.yml)) adds 20 restart cycles and the performance budgets at 4× CPU throttle. It fails on a regression of more than 25 % against the median of the last five green nightlies, and a red nightly on `main` opens a `nightly-red` issue.
+
+A second one ([balance.yml](../.github/workflows/balance.yml)) plays every region at 5,000 seeds and sends the playtest bot through the real server 20 times; a red night on `main` opens a `balance-red` issue. On a PR the backend job plays the targets at 1,000 seeds and shows the report in its summary.
 
 Dependabot keeps dependencies current. release-please tags semver releases and writes `CHANGELOG.md`.
 

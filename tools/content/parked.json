@@ -1,0 +1,28 @@
+{
+  "description": "Content no player can reach yet, on purpose: npm run content:check allows it until it can be reached, then asks for the entry to go (P-80). 'until' is the phase that will use it.",
+  "parked": [
+    { "kind": "dialogue", "id": "finale", "until": "V11d", "why": "The endings; the Crystal Spire leads to them." },
+    { "kind": "node", "id": "p04w", "until": "WW", "why": "Asking the Wardens for help needs met_wardens." },
+    { "kind": "flag", "id": "met_wardens", "until": "WW", "why": "Set on meeting the Wardens in Whispering Wood." },
+    { "kind": "flag", "id": "used_dark_power", "until": "V11d", "why": "Counts towards the Shard Tyrant ending." },
+    { "kind": "item", "id": "thornwood_spear", "until": "WW", "why": "The Warden trial's reward." },
+    { "kind": "item", "id": "moonsteel_blade", "until": "V11a", "why": "In the Sealed Vault." },
+    { "kind": "item", "id": "dragonbone_greatsword", "until": "V11a", "why": "The Hollow Deep's optional elite." },
+    { "kind": "item", "id": "kingsguard_halberd", "until": "V11b", "why": "The tournament's prize." },
+    { "kind": "item", "id": "aetherion", "until": "V11d", "why": "The three shards made whole." },
+    { "kind": "item", "id": "emberglass", "until": "later regions", "why": "Smithing materials for +4 and up." },
+    { "kind": "item", "id": "duskiron", "until": "later regions", "why": "Smithing materials for +4 and up." },
+    { "kind": "item", "id": "lantern_core", "until": "later regions", "why": "Smithing materials for +4 and up." },
+    { "kind": "quest", "id": "q_woodcutter", "until": "later content", "why": "Eldmere side quests; their weapons are in chests and with the Herald until then (P-65)." },
+    { "kind": "quest", "id": "q_wolf_hunt", "until": "later content", "why": "Eldmere side quests; their weapons are in chests and with the Herald until then (P-65)." },
+    { "kind": "quest", "id": "q_blacksmith", "until": "later content", "why": "Eldmere side quests; their weapons are in chests and with the Herald until then (P-65)." },
+    { "kind": "quest", "id": "q_shard_one", "until": "WW", "why": "Whispering Wood." },
+    { "kind": "quest", "id": "q_warden_trial", "until": "WW", "why": "Whispering Wood." },
+    { "kind": "quest", "id": "q_shard_two", "until": "V11a", "why": "The Hollow Deep." },
+    { "kind": "quest", "id": "q_side_vault", "until": "V11a", "why": "The Hollow Deep." },
+    { "kind": "quest", "id": "q_hidden_boss", "until": "V11a", "why": "The Hollow Deep." },
+    { "kind": "quest", "id": "q_shard_three", "until": "V11b", "why": "Valdren City." },
+    { "kind": "quest", "id": "q_tournament", "until": "V11b", "why": "Valdren City." },
+    { "kind": "quest", "id": "q_crystal_edge", "until": "V11d", "why": "The three shards made whole." }
+  ]
+}

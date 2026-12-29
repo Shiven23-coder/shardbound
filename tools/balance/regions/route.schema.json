@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shardbound.game/tools/route.schema.json",
+  "title": "A region as the balance simulator plays it (tools/balance/regions/*.json, P-78)",
+  "type": "object",
+  "required": ["region", "description", "targetLevel", "budgetMinutes", "builds", "paces", "steps", "skipped", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "region": { "$ref": "#/$defs/id" },
+    "description": { "type": "string" },
+    "targetLevel": { "description": "The level the region's boss expects (V2_SPEC §10.2).", "type": "integer", "minimum": 1 },
+    "budgetMinutes": { "description": "V2_SPEC §10.1.", "type": "number", "exclusiveMinimum": 0 },
+    "builds": {
+      "description": "Who plays: which attribute each level-up raises (the first entry at level 1, repeating) and what limits the player.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["about", "raises"],
+        "additionalProperties": false,
+        "properties": {
+          "about": { "type": "string", "minLength": 1 },
+          "raises": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "enum": ["VIGOR", "MIND", "ENDURANCE", "STRENGTH", "DEXTERITY", "ARCANE"] }
+          },
+          "weapon": { "description": "Held as soon as it is carried; without it, the weapon with the highest attack rating.", "$ref": "#/$defs/id" },
+          "maxLevel": { "description": "Buys no level beyond this one.", "type": "integer", "minimum": 1 },
+          "saveForUpgrade": { "description": "From the target level on, keeps its Shards for the smith until the weapon is at this upgrade.", "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "paces": {
+      "description": "How much the player fights again before the boss.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "steps": { "$ref": "#/$defs/steps" },
+    "skipped": {
+      "description": "Creeps, chests, Lanterns, bosses and other objects the route leaves out, and why.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["area", "object", "why"],
+        "additionalProperties": false,
+        "properties": {
+          "area": { "$ref": "#/$defs/id" },
+          "object": { "$ref": "#/$defs/id" },
+          "why": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "targets": {
+      "description": "V2_SPEC §10.3 for this region.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["what", "measure", "build", "pace", "profile", "gates"],
+        "anyOf": [{ "required": ["min"] }, { "required": ["max"] }],
+        "additionalProperties": false,
+        "properties": {
+          "what": { "type": "string", "minLength": 1 },
+          "measure": { "enum": ["firstAttemptPct", "bossAttempts", "bossTurns", "creepTurns", "creepTurnsOverall", "creepDeaths", "levelAtBoss", "minutes"] },
+          "build": { "$ref": "#/$defs/id" },
+          "pace": { "$ref": "#/$defs/id" },
+          "profile": { "$ref": "#/$defs/id" },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "gates": { "description": "False: shown in the report only.", "type": "boolean" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "ids": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+    "step": {
+      "description": "One thing the player does. builds and paces: only these take the step.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "go": { "description": "Walks to this area.", "$ref": "#/$defs/id" },
+        "talk": { "description": "Uses this person or object and takes the choices; \"\" answers the dialogue already open.", "type": "string" },
+        "fight": { "description": "Beats this creep, coming back after a death.", "$ref": "#/$defs/id" },
+        "open": { "description": "Opens this chest.", "$ref": "#/$defs/id" },
+        "rest": { "description": "Rests at this Lantern, lighting it first, and buys what levels the build wants.", "$ref": "#/$defs/id" },
+        "temper": { "description": "Has this smith temper the weapon held for as long as it can be paid; choices opens the panel.", "$ref": "#/$defs/id" },
+        "boss": { "description": "Steps on this trigger and fights the boss until it falls.", "$ref": "#/$defs/id" },
+        "grantUpgrade": { "description": "Puts the weapon at this upgrade without playing the grind for it.", "type": "integer", "minimum": 1 },
+        "repeat": { "description": "Plays these steps over and over until the goal is reached.", "$ref": "#/$defs/steps" },
+        "untilLevel": { "type": "integer", "minimum": 1 },
+        "untilUpgrade": { "type": "integer", "minimum": 1 },
+        "choices": { "description": "The labels of the choices to take, or how they begin.", "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "builds": { "$ref": "#/$defs/ids" },
+        "paces": { "$ref": "#/$defs/ids" }
+      },
+      "oneOf": [
+        { "required": ["go"] },
+        { "required": ["talk", "choices"] },
+        { "required": ["fight"] },
+        { "required": ["open"] },
+        { "required": ["rest"] },
+        { "required": ["temper", "choices"] },
+        { "required": ["boss"] },
+        { "required": ["grantUpgrade"] },
+        { "required": ["repeat", "untilLevel"] },
+        { "required": ["repeat", "untilUpgrade"] }
+      ]
+    }
+  }
+}

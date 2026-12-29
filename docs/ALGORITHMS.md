@@ -87,3 +87,22 @@ Under the state's lock: reseed the live state → take a snapshot (O(n), without
   0 rows → 409 RUN_CONFLICT (the client refetches /api/game)
   ```
   The in-memory state is only a cache; a miss rebuilds the run from `active_run`. Because the RNG is reseeded on each write (D7), a reloaded run continues with the same rolls. Test: `ActiveRunIT` (restart mid-combat, identical state, stale version → 409).
+
+## 12. Story reach, a fixed point — `tools/content/StoryReach`
+- **Problem:** which areas, objects, dialogue pages, items, flags and quests can no player ever reach (P-80)?
+- **How:** start with the first area and the start flags. Repeat over everything known: walk (BFS on the collision grid, with gates and obstacles closed until something reachable opens them), open, talk, and add what those give and set. Stop when a round adds nothing.
+- **Contract:** what it calls unreachable is unreachable. It never forgets a flag's earlier value, so it may call something reachable that no single game reaches.
+- **Complexity:** at most one round per thing found; in practice a handful. Each round is linear in the tiles, pages and choices.
+- **Tests:** `ContentCheckTest`.
+
+## 13. Walking around creeps — `tools/sim/Footpath`
+BFS over the tiles a player can walk, with the tiles in a creep's sight and other exits and triggers left out. If no way is left, the search runs again through the creeps' sight, and the first creep on that path is fought. O(W·H) per walk. Tests: `SimulatorTest`.
+
+## 14. When a measured rate misses its target — `tools/sim/Interval`
+```
+share:   Wilson's 95 % interval, which also holds near 0 and 100 %
+mean:    mean ± 1.96 · deviation / √n
+median:  the sorted values at ranks n/2 ± 1.96 · √n / 2
+missed = high < min  or  low > max        // the whole range is past the limit (P-78)
+```
+At 1,000 runs a rate of 78 % is known to about 2.6 points either way. Sorting for the median is O(n log n). Tests: `BalanceReportTest`.

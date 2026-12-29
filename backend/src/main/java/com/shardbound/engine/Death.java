@@ -18,13 +18,11 @@ import java.util.List;
  *       respawn point before any, with full HP and FP and a full Lantern
  *       Draught, and the creeps respawn.</li>
  * </ol>
- * A deaths counter (the {@code deaths} flag) lets dialogue react. What
+ * A deaths counter ({@link GameState#DEATHS}) lets dialogue react. What
  * happened is returned as lines for the end of the battle's text, read before
  * Continue (a toast would be hidden behind the battle).
  */
 final class Death {
-
-    static final String DEATHS_FLAG = "deaths";
 
     private final World world;
 
@@ -42,7 +40,7 @@ final class Death {
         int held = s.stats().takeAllShards();
         s.setLostShards(held == 0 ? null
                 : new LostShards(fell.areaId(), fellMap.tileOf(fell.x()), fellMap.tileOf(fell.y()), held));
-        s.setFlag(DEATHS_FLAG, s.flag(DEATHS_FLAG) + 1);
+        s.setFlag(GameState.DEATHS, s.flag(GameState.DEATHS) + 1);
 
         Lantern lantern = s.lastLantern() == null ? null : world.lantern(s.lastLantern()).orElse(null);
         String area;

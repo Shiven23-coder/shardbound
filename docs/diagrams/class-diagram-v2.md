@@ -527,20 +527,33 @@ classDiagram
         +record(TelemetryEvent e)
         -flushBatch()
     }
-    class BalanceSimulator {
-        +main(String[] args)$
-        +simulate(String opponent, int level, Build b, int runs) SimReport
+    class Simulator {
+        +runs(Build b, String pace, SkillProfile p, int seeds) List~RunResult~
     }
-    class PlaytestBot {
-        +main(String[] args)$
-        +playRegion(String regionId) RegionReport
+    class RegionPlayer {
+        +play() RunResult
     }
+    class RegionRoute {
+        <<tools/balance/regions/*.json>>
+    }
+    class BattlePolicy {
+        +choose(BattleView battle, int losses) BattleAction
+    }
+    class GameDriver {
+        <<interface>>
+    }
+    class EngineDriver
+    class RestDriver
+    class GameEngine
     class ChapterSelectController {
         <<RestController, dev profile>>
     }
-    class BattleEngine
-    class WorldController
-
-    BalanceSimulator ..> BattleEngine : headless, seeded
-    PlaytestBot ..> WorldController : real REST API, paced for the speed check
+    Simulator ..> RegionPlayer : one per seed
+    RegionPlayer --> RegionRoute
+    RegionPlayer --> BattlePolicy
+    RegionPlayer --> GameDriver
+    EngineDriver ..|> GameDriver
+    RestDriver ..|> GameDriver
+    EngineDriver ..> GameEngine : in memory, seeded
+    RestDriver ..> GameEngine : over HTTP, paced for the speed check
 ```

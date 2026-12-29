@@ -41,3 +41,6 @@ docs/screenshots/
 
 # Local review material: videos and shots to look at, not kept in the repo
 .review/
+
+# What the content tools write: dialogue charts and balance reports
+reports/
