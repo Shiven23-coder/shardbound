@@ -46,7 +46,7 @@ flowchart TB
 ## 2. Startup
 1. Spring Boot starts with the active profile (`dev`, `test` or `prod`). In `dev`, Spring Boot's Docker Compose support starts PostgreSQL and Mailpit and wires the datasource.
 2. Flyway applies `db/migration/V*__*.sql`.
-3. `ContentLoader` validates every content file against its JSON Schema, then `JsonContentReader` → `ContentAssembler` → `prepareForPlay` (which builds the story graph and runs `QuestManager.topoOrder`). Any error stops startup with the file and location.
+3. `ContentLoader` validates every content file against its JSON Schema, then `JsonContentReader` → `ContentAssembler` → `prepareForPlay` (which builds the story graph and runs `QuestManager.topoOrder`). The checks are in `ContentValidator`, one method per stage (schemas, dialogues, maps, cutscenes), each returning every problem it finds. The loader stops startup at the first stage with an error, listing that stage's errors, and logs warnings.
 4. Controllers are registered; the dev-only Inspector and chapter select exist only in the `dev` profile.
 
 Content is never re-read while the server runs; changing content means restarting it.
@@ -108,7 +108,7 @@ sequenceDiagram
 | `engine`, `engine.port` | `GameEngine`, `GameState`, `EndingResolver`, `Mode`; `SaveStore`, `MetaStore`, `RunStore` | none |
 | `view` | records sent to the client | none |
 | `save` | `SaveSnapshot`, `CombatSnapshot`, `SaveUpgrader` | none |
-| `content` | `ContentLoader`, readers (content, world, maps), assembler | none |
+| `content` | `ContentLoader`, `ContentValidator` (every check, by stage), readers (content, world, maps), assembler | none |
 | `world` | maps, `CollisionGrid` (BFS), `MapValidator`, `WorldEventValidator`, the area graph | none |
 | `dialogue`, `ds`, `rules`, `model`, `item`, `quest`, `combat`, `event`, `achievement`, `exception` | game rules and data | none |
 
