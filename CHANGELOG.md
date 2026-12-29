@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/Shiven23-coder/shardbound/compare/shardbound-v0.6.0...shardbound-v0.7.0) (2026-12-29)
+
+
+### Features
+
+* **save:** V8 PR 1, save format 6 remembers the ground walked, foes met and playtest counters ([#51](https://github.com/Shiven23-coder/shardbound/issues/51)) ([5618b22](https://github.com/Shiven23-coder/shardbound/commit/5618b22fb7e9635c57c7fbf88cc13ec17675aa20))
+
 ## [0.6.0](https://github.com/Shiven23-coder/shardbound/compare/shardbound-v0.5.1...shardbound-v0.6.0) (2026-12-29)
 
 
