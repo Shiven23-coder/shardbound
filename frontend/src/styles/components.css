@@ -7,9 +7,17 @@
   padding: 1rem;
 }
 
+/* Entrances are CSS because a CSS animation starts with the first frame drawn: Framer
+   Motion 15 starts its clock at mount, and a browser that has just opened draws so
+   late that the entrance is over before it shows. */
 .screen-frame {
   max-width: 76rem;
   margin: 0 auto;
+  animation: screen-enter 0.3s ease-out;
+}
+
+@keyframes screen-enter {
+  from { opacity: 0; }
 }
 
 .screen {
@@ -179,11 +187,31 @@
   padding-top: 8vh;
 }
 
+/* The title is about 10em wide, so a phone's width caps its size. */
 .game-title {
-  font-size: clamp(2.4rem, 9vw, 4.5rem);
+  font-size: min(clamp(2.4rem, 9vw, 4.5rem), calc((100vw - 0.75rem) / 10));
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--accent);
   text-shadow: 0 0 24px var(--glow);
+  animation: game-title 1.2s ease-out;
+}
+
+/* The title fades in while its letters close. */
+@keyframes game-title {
+  from {
+    opacity: 0;
+    letter-spacing: 0.6em;
+    transform: scale(var(--title-start-scale, 1));
+  }
+}
+
+/* With its letters apart the title is half as wide again (14em): below this width
+   it starts smaller, no wider than it ends. */
+@media (max-width: 1080px) {
+  .game-title {
+    --title-start-scale: 0.67;
+  }
 }
 
 .tagline {

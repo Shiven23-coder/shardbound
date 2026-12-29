@@ -14,6 +14,14 @@ One manual run per region on a phone of the target class: mid-range Android, abo
 - **[core]** marks the 10 checks that matter most: do them first, in both orientations, if time is short.
 - Play the sections below **upright (portrait, the main phone layout) and sideways (landscape)**; tick each box for both, or note which one failed. Rotating mid-game is allowed and should switch the layout at once (P-40).
 
+## Deferred device checks
+
+**Rule: every deferred device check must pass before PLAYTEST 1.** A phase may merge with its [core] phone checks still open only if the owner defers them; they are then listed here. Tick a check here and in its own section once it has passed on the phone, upright and sideways, and fill in the record at the end.
+
+### V6b — Smith and quick slots (deferred 29 December 2026)
+- [ ] **[core]** **Portrait:** carry the Square chest's Cinder Grit to Brann: he offers the first tempering for the Grit alone, and the hatchet's card then shows **+1** and a higher AR. Later, "Temper a weapon" lists cost and what you have; Temper asks first, Cancel spends nothing, Confirm spends exactly what it said.
+- [ ] **[core]** **Portrait, in battle:** the draught from the BAG page's first row takes your turn: it heals, the enemy still acts, and the count goes down.
+
 ## Eldmere (V3)
 
 ### Look and readability
