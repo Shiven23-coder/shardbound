@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -81,7 +82,7 @@ class HeraldTest {
     private SessionView stepOnTheTrigger() {
         AreaMap rise = engine.content().world().mapOf(RISE);
         clock.advance(RoutePlayer.WALK);
-        return engine.interact(state(), "herald_trigger", rise.centre(10), rise.centre(6), state().position().facing());
+        return engine.interact(state(), "herald_trigger", rise.centre(10), rise.centre(6), state().position().facing(), List.of());
     }
 
     private static String firstLine(SessionView v) {
@@ -155,6 +156,9 @@ class HeraldTest {
         assertEquals("LOST", lost.battle().outcome());
         assertEquals("ruins", state().lastLantern());
         assertEquals("eldmere_old_ruins", state().position().areaId(), "woken at the Ruins Lantern");
+        assertEquals(Map.of("ashen_herald", 1), state().playtest().bossAttemptsView());
+        assertEquals(Map.of("ashen_herald", 0), state().bestiaryView(), "met, not defeated");
+        assertEquals(Map.of(), state().playtest().creepDeathsView(), "a boss is no creep");
 
         player.exit("arena_way");
         SessionView retry = stepOnTheTrigger();
@@ -174,6 +178,8 @@ class HeraldTest {
         assertEquals(Mode.CUTSCENE, won.mode());
         assertEquals("herald_epilogue", won.cutscene().id());
         assertEquals(1, state().flag("herald_defeated"));
+        assertEquals(Map.of("ashen_herald", 1), state().playtest().bossAttemptsView());
+        assertEquals(Map.of("ashen_herald", 1), state().bestiaryView());
         assertTrue(state().inventory().has("iron_longsword"));
 
         SessionView after = engine.finishCutscene(state(), "herald_epilogue");

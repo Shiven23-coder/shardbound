@@ -2,6 +2,11 @@ package com.shardbound.world;
 
 import com.shardbound.exception.WorldEventRejectedException;
 
+import java.util.BitSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 /**
  * Checks 2–5 of §4.11 on a client-reported position (check 1, the game mode,
  * belongs to the engine). The client walks in tile steps (P-51); the server
@@ -40,6 +45,20 @@ public class WorldEventValidator {
             throw new WorldEventRejectedException("You could not have walked that far so quickly.", last);
         }
         return new int[] {tileX, tileY};
+    }
+
+    /**
+     * The reported cells (P-87) with a tile the player could have reached since the last validated event, by the
+     * same rule as {@link #checkPosition}. The others are left out in silence: the map is a record of the walk,
+     * so a bad cell is no reason to refuse the event that carries it.
+     */
+    public List<Cell> reachableCells(AreaMap map, CollisionGrid grid, WorldPosition last, long elapsedMillis,
+                                     List<Cell> reported) {
+        BitSet tiles = grid.reachableWithin(map.tileOf(last.x()), map.tileOf(last.y()), (int) rules.maxTiles(elapsedMillis));
+        Set<Cell> reachable = tiles.stream()
+                .mapToObj(tile -> Cell.ofTile(tile % map.width(), tile / map.width(), rules.cellTiles()))
+                .collect(Collectors.toSet());
+        return reported.stream().filter(reachable::contains).toList();
     }
 
     /** Check 5 for exits: the player stands on the exit's rectangle. */

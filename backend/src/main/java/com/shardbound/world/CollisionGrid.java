@@ -85,6 +85,11 @@ public final class CollisionGrid {
 
     /** Every tile reachable from a start tile (the start included if walkable). Time O(width · height). */
     public BitSet reachableFrom(int fromX, int fromY) {
+        return reachableWithin(fromX, fromY, Integer.MAX_VALUE);
+    }
+
+    /** The same, no more than {@code maxTiles} of 4-way walking away. Time O(width · height). */
+    public BitSet reachableWithin(int fromX, int fromY, int maxTiles) {
         BitSet seen = new BitSet(width * height);
         if (!walkable(fromX, fromY)) {
             return seen;
@@ -92,14 +97,16 @@ public final class CollisionGrid {
         ArrayDeque<Integer> queue = new ArrayDeque<>();
         seen.set(fromY * width + fromX);
         queue.add(fromY * width + fromX);
-        while (!queue.isEmpty()) {
-            int cell = queue.poll();
-            for (int[] step : STEPS) {
-                int nx = cell % width + step[0];
-                int ny = cell / width + step[1];
-                if (walkable(nx, ny) && !seen.get(ny * width + nx)) {
-                    seen.set(ny * width + nx);
-                    queue.add(ny * width + nx);
+        for (int walked = 0; walked < maxTiles && !queue.isEmpty(); walked++) {
+            for (int left = queue.size(); left > 0; left--) {       // the tiles exactly `walked` away
+                int cell = queue.poll();
+                for (int[] step : STEPS) {
+                    int nx = cell % width + step[0];
+                    int ny = cell / width + step[1];
+                    if (walkable(nx, ny) && !seen.get(ny * width + nx)) {
+                        seen.set(ny * width + nx);
+                        queue.add(ny * width + nx);
+                    }
                 }
             }
         }

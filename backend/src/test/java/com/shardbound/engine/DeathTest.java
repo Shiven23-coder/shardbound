@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -54,7 +55,7 @@ class DeathTest {
     private SessionView dieToTheRat() {
         MapObject rat = lane().object(RAT).orElseThrow();
         clock.advance(Duration.ofMinutes(1));
-        engine.encounter(s, RAT, lane().centre(rat.x()), lane().centre(rat.y() - 1), Facing.DOWN);
+        engine.encounter(s, RAT, lane().centre(rat.x()), lane().centre(rat.y() - 1), Facing.DOWN, List.of());
         SessionView v = engine.view(s);
         while (v.mode() == Mode.BATTLE) {
             s.stats().damage(1000);
@@ -110,15 +111,15 @@ class DeathTest {
         LostShards lost = s.lostShards();
         clock.advance(Duration.ofMinutes(1));
         assertThrows(WorldEventRejectedException.class, () -> engine.recover(s, lane().centre(lost.tileX() - 2),
-                lane().centre(lost.tileY()), Facing.RIGHT), "two tiles away is too far");
+                lane().centre(lost.tileY()), Facing.RIGHT, List.of()), "two tiles away is too far");
         clock.advance(Duration.ofMinutes(1));
-        SessionView v = engine.recover(s, lane().centre(lost.tileX()), lane().centre(lost.tileY() - 1), Facing.DOWN);
+        SessionView v = engine.recover(s, lane().centre(lost.tileX()), lane().centre(lost.tileY() - 1), Facing.DOWN, List.of());
         assertEquals(150, s.stats().shards());
         assertNull(s.lostShards());
         assertNull(v.world().lostShards());
         assertTrue(v.toasts().stream().anyMatch(t -> t.text().equals("Shards recovered")));
         clock.advance(Duration.ofMinutes(1));
         assertThrows(WorldEventRejectedException.class, () -> engine.recover(s, lane().centre(lost.tileX()),
-                lane().centre(lost.tileY() - 1), Facing.DOWN), "nothing left to pick up");
+                lane().centre(lost.tileY() - 1), Facing.DOWN, List.of()), "nothing left to pick up");
     }
 }

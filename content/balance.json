@@ -1,6 +1,6 @@
 {
   "$schema": "./schema/balance.schema.json",
-  "world": { "stepMs": 160, "turnMs": 100, "speedTolerance": 1.25, "speedSlackTiles": 4, "interactRange": 1 },
+  "world": { "stepMs": 160, "turnMs": 100, "speedTolerance": 1.25, "speedSlackTiles": 4, "interactRange": 1, "cellTiles": 4 },
   "battle": {
     "creepScaling": { "hp": 0.12, "atk": 0.1, "def": 0.08 },
     "creepShards": { "base": 35, "exponent": 1.45 },

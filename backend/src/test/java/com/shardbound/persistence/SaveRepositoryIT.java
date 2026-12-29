@@ -55,7 +55,8 @@ class SaveRepositoryIT extends IntegrationTest {
                 first.skills(), first.loadout(), first.creeps(), first.inventory(), first.equipped(), first.flags(),
                 first.reputation(), first.affinity(), first.quests(), first.history(), 99L, false, 600,
                 first.flaskCharges(), first.lastLantern(), first.lostShards(),
-                first.weaponUpgrades(), first.quickSlots());
+                first.weaponUpgrades(), first.quickSlots(),
+                first.explored(), first.bestiary(), first.playtest());
         saves.save(player, 2, later, "eldmere_mill");
 
         List<SlotSummary> slots = saves.list(player);

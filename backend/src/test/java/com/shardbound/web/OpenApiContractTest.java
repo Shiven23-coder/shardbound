@@ -20,6 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -76,6 +78,15 @@ class OpenApiContractTest {
         assertTrue(spec.get("paths").has("/api/world/exit"));
         assertTrue(spec.get("paths").has("/api/dialogue/choose"));
         assertEquals("apiKey", spec.get("components").get("securitySchemes").get("session").get("type").asString());
+
+        List<String> withCounters = new ArrayList<>();
+        spec.get("components").get("schemas").properties().forEach(schema -> {
+            JsonNode properties = schema.getValue().path("properties");
+            if (properties.has("bossAttempts") || properties.has("creepDeaths")) {
+                withCounters.add(schema.getKey());
+            }
+        });
+        assertEquals(List.of("InspectorView"), withCounters, "the playtest counters are for the debug view only (P-87)");
 
         String json = JsonMapper.shared().writer().with(STANDARD_JSON).writeValueAsString(spec);
         Files.createDirectories(CONTRACT.getParent());
