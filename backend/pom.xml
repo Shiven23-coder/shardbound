@@ -7,13 +7,13 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
     <groupId>com.shardbound</groupId>
     <artifactId>shardbound-backend</artifactId>
-    <version>0.5.1</version> <!-- x-release-please-version -->
+    <version>0.6.0</version> <!-- x-release-please-version -->
     <packaging>jar</packaging>
     <name>Shardbound Backend</name>
     <description>Shardbound game server: framework-free game engine behind a Spring Boot REST API.</description>
