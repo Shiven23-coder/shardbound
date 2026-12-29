@@ -17,7 +17,7 @@ record Interval(double value, double low, double high) {
         return new Interval(100 * p, 100 * Math.max(0, centre - half), 100 * Math.min(1, centre + half));
     }
 
-    /** The mean of the values, with the normal interval of a mean. */
+    /** The mean of counts, with the normal interval of a mean; it cannot reach below 0 any more than they can. */
     static Interval mean(double[] values) {
         double mean = 0;
         for (double v : values) {
@@ -28,7 +28,7 @@ record Interval(double value, double low, double high) {
             squares += (v - mean) * (v - mean);
         }
         double half = values.length < 2 ? 0 : Z * Math.sqrt(squares / (values.length - 1) / values.length);
-        return new Interval(mean, mean - half, mean + half);
+        return new Interval(mean, Math.max(0, mean - half), mean + half);
     }
 
     /** The middle value, with the order statistics around it: half the values lie below it, give or take their chance. */

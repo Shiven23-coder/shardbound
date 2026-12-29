@@ -30,6 +30,10 @@ jobs:
       # Testcontainers starts PostgreSQL 17 on the runner's Docker; no service container needed.
       - name: Build and test
         run: ./mvnw -B verify
+      # Each region against V2_SPEC §10.3, from RegionBalanceTest (P-81)
+      - name: Show the balance report
+        if: always()
+        run: cat target/balance/*.md >> "$GITHUB_STEP_SUMMARY" || echo "No balance report was written"
       - name: API contract is up to date
         run: |
           if ! git diff --exit-code -- ../api/openapi.json; then

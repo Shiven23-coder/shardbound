@@ -3,7 +3,6 @@ package com.shardbound.tools.sim;
 import com.shardbound.content.GameContent;
 import com.shardbound.tools.sim.BalanceReport.Row;
 import com.shardbound.tools.sim.BalanceReport.Variant;
-import com.shardbound.tools.sim.RegionRoute.Target;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,21 +41,16 @@ final class BalanceRuns {
         return rows;
     }
 
-    /**
-     * What a pull request can wait for: the headline's players and those the targets name. A player no gate depends
-     * on gets {@code otherSeeds}.
-     */
-    List<Row> forTheGates(int gateSeeds, int otherSeeds) {
+    /** What a pull request can wait for: the headline's players and those the targets name. */
+    List<Row> forTheTargets(int seeds) {
         List<Row> rows = new ArrayList<>();
         for (Build build : route.builds().values()) {
             for (String pace : route.paces().keySet()) {
                 for (SkillProfile profile : profiles.values()) {
-                    List<Target> targets = route.targets().stream().filter(t -> t.build().equals(build.id())
-                            && t.pace().equals(pace) && t.profile().equals(profile.id())).toList();
                     boolean headline = build.equals(headlineBuild()) && pace.equals(headlinePace());
-                    if (headline || !targets.isEmpty()) {
-                        boolean gates = targets.stream().anyMatch(Target::gates);
-                        rows.add(row(simulator, build, pace, profile, Variant.AS_DESCRIBED, gates ? gateSeeds : otherSeeds));
+                    if (headline || route.targets().stream().anyMatch(t -> t.build().equals(build.id())
+                            && t.pace().equals(pace) && t.profile().equals(profile.id()))) {
+                        rows.add(row(simulator, build, pace, profile, Variant.AS_DESCRIBED, seeds));
                     }
                 }
             }

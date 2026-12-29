@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.DoubleSummaryStatistics;
+import java.util.HashSet;
 import java.util.IntSummaryStatistics;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -223,8 +224,9 @@ final class BalanceReport {
         List<String> head = new ArrayList<>(List.of("Build", "Fights", "Level at the boss"));
         head.addAll(players);
         List<List<String>> table = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         for (Row row : others) {
-            if (!row.profile().equals(players.getFirst())) {
+            if (!seen.add(row.build() + " " + row.pace())) {
                 continue;
             }
             List<String> line = new ArrayList<>(List.of(route.builds().get(row.build()).about(),
