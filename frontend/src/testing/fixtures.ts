@@ -31,6 +31,7 @@ export function makeView(overrides: Partial<SessionView> = {}): SessionView {
     },
     hud: {
       hp: 30, maxHp: 30, fp: 3, maxFp: 5, gold: 10, shards: 0, level: 1, attack: 20, defence: 10,
+      quickSlots: [0, 1, 2, 3].map((slot) => ({ slot, qty: 0, usable: false })),
     },
     inventory: { usedSlots: 0, capacity: 12, items: [] },
     quests: [],

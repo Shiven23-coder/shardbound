@@ -7,7 +7,7 @@ Souls-like progression: rest at Lanterns, spend Shards on six attributes and wea
 It is a public, mobile-first web game and a flagship portfolio piece: guest and Google accounts, anonymous telemetry, a balance simulator and a playtest bot.
 
 **Specs:** `docs/V2_SPEC.md` is the source of truth. `docs/PROJECT_SPEC.md` is the historical v1 spec; its engine rules (conditions, ConditionGroup, effects, quest state machine, combat, endings) still apply where V2_SPEC does not override them. Read the sections for the current phase before writing code. If a spec and a request conflict, ask before acting.
-Decision history: `docs/DECISIONS.md` (P-01 … P-72 win over older entries).
+Decision history: `docs/DECISIONS.md` (P-01 … P-75 win over older entries).
 
 ## Tech
 - Backend: **Spring Boot 4.2** on **Java 25**; **JdbcClient** with hand-written SQL; **Flyway via Spring**; springdoc-openapi; JUnit 5, **Testcontainers**, ArchUnit.
@@ -69,4 +69,4 @@ docker compose up -d
 - **Ask me first** before merging anything that changes gameplay, `content/`, saves, the API, security or repo settings, and every major version bump.
 
 ## Current phase
-**V6b — Gear II** (planning; V7 merged via PR #7 and released as 0.5.0; next after V6b: V10a, P-66) (update this line as we progress)
+**V6b — Gear II** (in progress on `v6b-gear-ii`; V7 merged via PR #7 and released as 0.5.0; next after V6b: V10a, P-66) (update this line as we progress)

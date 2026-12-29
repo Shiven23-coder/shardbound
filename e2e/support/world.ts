@@ -29,7 +29,7 @@ export interface Status extends Position { facing: Dir; walking: boolean }
 
 const maps = new Map<string, WorldMap>();
 
-/** An area's map: `walls` is the collision layer alone, `blocked` adds the NPC, creep and chest tiles (the walker steers round them). */
+/** An area's map: `walls` is the collision layer alone, `blocked` adds the NPC, creep and chest tiles (the walker steers round them), but not the caches: they lie on the ground (P-75). */
 export function loadMap(area: string): WorldMap {
   const cached = maps.get(area);
   if (cached) return cached;
@@ -42,7 +42,8 @@ export function loadMap(area: string): WorldMap {
     }));
   const walls: boolean[] = collision.data.map((gid: number) => gid !== 0);
   const blocked = [...walls];
-  for (const actor of objects.filter((o) => ['npc', 'creep_spawn', 'chest'].includes(o.type))) blocked[actor.y * json.width + actor.x] = true;
+  const solid = (o: MapObject) => ['npc', 'creep_spawn', 'chest'].includes(o.type) && o.props.look !== 'cache';
+  for (const actor of objects.filter(solid)) blocked[actor.y * json.width + actor.x] = true;
   const map = { width: json.width, height: json.height, blocked, walls, objects };
   maps.set(area, map);
   return map;
@@ -593,16 +594,39 @@ export async function loseBattle(page: Page): Promise<string> {
  * rested at, level 4 with the hatchet. The page reloads into the run, at the Ruins Lantern.
  */
 export async function readyForTheHerald(page: Page): Promise<void> {
-  const status = await page.evaluate(async () => {
-    const response = await fetch('/api/debug/ready-for-the-herald', {
+  await rehearse(page, 'ready-for-the-herald');
+  await inArea(page, 'The Old Ruins');
+}
+
+/** Puts the run in the Square at dawn with 500 Shards, 6 Cinder Grit, an Azure Tonic and the hatchet at +0 (P-73). */
+export async function readyForTheSmith(page: Page): Promise<void> {
+  await rehearse(page, 'ready-for-the-smith');
+  await inArea(page, 'Eldmere Square');
+}
+
+async function rehearse(page: Page, rehearsal: string): Promise<void> {
+  const status = await page.evaluate(async (path) => {
+    const response = await fetch(path, {
       method: 'POST',
       headers: { 'X-Session': sessionStorage.getItem('shardbound.sessionId') ?? '', 'Idempotency-Key': crypto.randomUUID() },
     });
     return response.status;
-  });
+  }, `/api/debug/${rehearsal}`);
   expect(status, 'the backend runs the e2e profile').toBe(200);
   await page.reload();
-  await inArea(page, 'The Old Ruins');
+}
+
+/** Speaks to Brann, takes his lesson (+1 for 2 Grit), speaks to him again and opens the smith panel (P-73). */
+export async function toTheSmithPanel(page: Page, controls: Controls): Promise<void> {
+  await walkTo(page, controls, 'brann');
+  await interact(page, controls);
+  await expect(page.locator('.dialogue-box')).toBeVisible({ timeout: 15_000 });
+  await choose(page, 'Hand him your weapon');
+  await choose(page, 'Thank him');
+  await expect(page.locator('.dialogue-box')).toBeHidden();
+  await interact(page, controls);
+  await choose(page, 'Temper a weapon');
+  await expect(page.locator('.smith-box')).toBeVisible({ timeout: 15_000 });
 }
 
 /** Holds E (keyboard) or the Skip button (touch) for `ms`; `during` runs while it is held. */

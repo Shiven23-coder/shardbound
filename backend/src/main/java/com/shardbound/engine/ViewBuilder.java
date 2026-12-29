@@ -1,5 +1,10 @@
 package com.shardbound.engine;
 
+import com.shardbound.exception.ItemRefusal;
+import com.shardbound.exception.SmithRefusal;
+import com.shardbound.rules.ItemUse;
+import com.shardbound.progression.SmithRules;
+import com.shardbound.rules.Tempering;
 import com.shardbound.view.CutsceneView;
 import com.shardbound.cutscene.Cutscene;
 import com.shardbound.battle.BossTemplate;
@@ -12,6 +17,7 @@ import com.shardbound.progression.LevelUp;
 import com.shardbound.progression.PlayerStats;
 import com.shardbound.progression.ProgressionRules;
 import com.shardbound.view.LanternMenuView;
+import com.shardbound.view.SmithView;
 import com.shardbound.world.Chest;
 import com.shardbound.world.Lantern;
 import com.shardbound.model.Stats;
@@ -57,6 +63,7 @@ import com.shardbound.world.WorldPosition;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Queue;
 
@@ -86,6 +93,7 @@ public class ViewBuilder {
                 drainToasts(s),
                 battle(s),
                 s.mode() == Mode.LANTERN ? lanternMenu(s) : null,
+                s.mode() == Mode.SMITH ? smith(s, node) : null,
                 s.mode() == Mode.CUTSCENE ? cutscene(s) : null,
                 s.mode() == Mode.ENDED ? ending(s, node) : null,
                 objective(s),
@@ -131,12 +139,39 @@ public class ViewBuilder {
         ProgressionRules rules = content.progression();
         return new LanternMenuView(lantern.id(), lantern.name(), stats.level(), stats.shards(),
                 new LevelUp(rules).cost(stats.level()), rules.levels().attributeMax(), attributes,
-                statsOf(stats.derived(), s.inventory().equippedWeapon()), loadout, known);
+                statsOf(stats.derived(), s.inventory().equippedWeapon(), s.inventory().equippedUpgrade()), loadout, known);
+    }
+
+    /** The smith panel (P-73): the weapons carried, the equipped one first, then best first. */
+    private SmithView smith(GameState s, DialogueNode node) {
+        SmithRules smith = content.gear().smith();
+        List<SmithView.SmithWeaponView> weapons = s.inventory().weaponsByTier().stream()
+                .sorted(Comparator.comparing(w -> !w.id().equals(s.inventory().equippedWeaponId())))
+                .map(w -> smithWeapon(s, w, smith)).toList();
+        return new SmithView(content.npcs().get(node.speaker()).name(), s.stats().shards(), smith.maxUpgrade(), weapons);
+    }
+
+    private SmithView.SmithWeaponView smithWeapon(GameState s, Weapon weapon, SmithRules smith) {
+        PlayerStats p = s.stats().derived();
+        int upgrade = s.inventory().upgrade(weapon.id());
+        boolean equipped = weapon.id().equals(s.inventory().equippedWeaponId());
+        SmithRefusal refusal = Tempering.refusal(s, weapon, smith);
+        if (refusal == SmithRefusal.MAX_LEVEL) {
+            return new SmithView.SmithWeaponView(weaponView(p, weapon, upgrade), equipped, null, null, refusal);
+        }
+        SmithRules.Cost cost = smith.cost(upgrade);
+        return new SmithView.SmithWeaponView(weaponView(p, weapon, upgrade), equipped,
+                (int) Math.round(p.attackRating(weapon, upgrade + 1)),
+                new SmithView.TemperCostView(cost.shards(), cost.materialId(),
+                        content.items().get(cost.materialId()).name(), cost.materialQty(),
+                        s.inventory().count(cost.materialId())),
+                refusal);
     }
 
     /** The stats a level-up changes, for the menu and the preview (P-61). */
-    public static LanternMenuView.StatsView statsOf(PlayerStats p, @Nullable Weapon weapon) {
-        return new LanternMenuView.StatsView(p.maxHp(), p.maxFp(), p.defence(), (int) Math.round(p.attackRating(weapon)),
+    public static LanternMenuView.StatsView statsOf(PlayerStats p, @Nullable Weapon weapon, int upgrade) {
+        return new LanternMenuView.StatsView(p.maxHp(), p.maxFp(), p.defence(),
+                (int) Math.round(p.attackRating(weapon, upgrade)),
                 p.speed(), p.critPct(weapon));
     }
 
@@ -178,7 +213,7 @@ public class ViewBuilder {
                         map.centre(o.y())));
             } else if (o.type() == ObjectType.CHEST) {
                 chests.add(new WorldView.ChestView(o.name(), map.centre(o.x()), map.centre(o.y()),
-                        s.flag(Chest.of(p.areaId(), o).flag()) != 0));
+                        s.flag(Chest.of(p.areaId(), o).flag()) != 0, Chest.isCache(o)));
             }
         }
         LostShards lost = s.lostShards();
@@ -238,45 +273,67 @@ public class ViewBuilder {
     private HudView hud(GameState s) {
         var st = s.stats();
         Weapon weapon = s.inventory().equippedWeapon();
+        int upgrade = s.inventory().equippedUpgrade();
         return new HudView(st.hp(), st.maxHp(), st.fp(), st.maxFp(), st.gold(), st.shards(), st.level(),
-                (int) Math.round(st.derived().attackRating(weapon)), st.derived().defence(),
-                weapon == null ? null : weaponView(st.derived(), weapon));
+                (int) Math.round(st.derived().attackRating(weapon, upgrade)), st.derived().defence(),
+                weapon == null ? null : weaponView(st.derived(), weapon, upgrade), quickSlots(s));
+    }
+
+    /** The four quick slots (P-74); an item whose stack ran out stays, at 0. */
+    private List<HudView.QuickSlotView> quickSlots(GameState s) {
+        List<HudView.QuickSlotView> result = new ArrayList<>();
+        List<@Nullable String> slots = s.quickSlots();
+        for (int slot = 0; slot < slots.size(); slot++) {
+            Item item = slots.get(slot) == null ? null : content.items().get(slots.get(slot));
+            if (item == null) {
+                result.add(new HudView.QuickSlotView(slot, null, null, null, 0, null, false, null));
+                continue;
+            }
+            Integer maxQty = item instanceof Flask flask ? s.maxCharges(flask) : null;
+            int qty = item instanceof Flask ? s.flaskCharges(item.id()) : s.inventory().count(item.id());
+            ItemRefusal refusal = qty > 0 ? ItemUse.refusal(s, item) : null;
+            result.add(new HudView.QuickSlotView(slot, item.id(), item.name(), item.type().name(), qty, maxQty,
+                    s.mode().allowsBag() && qty > 0 && refusal == null, refusal));
+        }
+        return result;
     }
 
     /** A weapon with the attack rating and crit this player would have with it (P-65). */
-    public static WeaponView weaponView(PlayerStats p, Weapon weapon) {
+    public static WeaponView weaponView(PlayerStats p, Weapon weapon, int upgrade) {
         return new WeaponView(weapon.id(), weapon.name(), weapon.tier().name(), weapon.description(), weapon.base(),
-                (int) Math.round(p.attackRating(weapon)), p.critPct(weapon),
-                weapon.strGrade(), weapon.dexGrade(), weapon.arcGrade());
+                (int) Math.round(p.attackRating(weapon, upgrade)), p.critPct(weapon),
+                weapon.strGrade(), weapon.dexGrade(), weapon.arcGrade(), upgrade);
     }
 
     /** Weapons best-first (Inventory.weaponsByTier), then everything else in pickup order. O(n log n). */
     private InventoryView inventory(GameState s) {
         Inventory inv = s.inventory();
-        boolean outsideBattle = s.mode() == Mode.WORLD || s.mode() == Mode.DIALOGUE || s.mode() == Mode.LANTERN;
+        boolean outsideBattle = s.mode().allowsBag();
         List<ItemView> items = new ArrayList<>();
         for (Weapon weapon : inv.weaponsByTier()) {
             items.add(new ItemView(weapon.id(), weapon.name(), "WEAPON", weapon.description(), 1,
-                    weapon.id().equals(inv.equippedWeaponId()), weaponView(s.stats().derived(), weapon),
-                    null, null, false, null));
+                    weapon.id().equals(inv.equippedWeaponId()),
+                    weaponView(s.stats().derived(), weapon, inv.upgrade(weapon.id())),
+                    null, null, false, null, null));
         }
         for (ItemStack<Item> stack : inv.stacksView()) {
             Item item = stack.item();
             if (item instanceof Weapon) {
                 continue;
             }
+            ItemRefusal refusal = ItemUse.refusal(s, item);
             if (item instanceof Flask flask) {
                 int charges = s.flaskCharges(flask.id());
                 items.add(new ItemView(flask.id(), flask.name(), item.type().name(), flask.description(), charges,
-                        false, null, flask.healFor(s.stats().maxHp()), 0, outsideBattle && charges > 0,
-                        flask.charges()));
+                        false, null, flask.healFor(s.stats().maxHp()), 0,
+                        outsideBattle && charges > 0 && refusal == null, s.maxCharges(flask), charges > 0 ? refusal : null));
                 continue;
             }
             Integer heal = item instanceof Consumable c ? c.heal() : null;
             Integer fp = item instanceof Consumable c ? c.fp() : null;
-            boolean usable = outsideBattle && item instanceof Consumable;
+            boolean usable = outsideBattle && item instanceof Consumable && refusal == null;
             items.add(new ItemView(item.id(), item.name(), item.type().name(), item.description(), stack.qty(),
-                    false, null, heal, fp, usable, null));
+                    false, null, heal, fp, usable, null, refusal));
         }
         return new InventoryView(inv.usedSlots(), Inventory.CAPACITY, items);
     }
@@ -351,12 +408,13 @@ public class ViewBuilder {
                             skill.description(), s.stats().fp() >= skill.fpCost()));
         }
         List<BattleView.BagItemView> bag = new ArrayList<>();
-        for (ItemStack<Item> stack : s.inventory().stacksView()) {
+        for (ItemStack<Item> stack : quickSlottedFirst(s)) {
             if (stack.item() instanceof Flask f) {
                 bag.add(new BattleView.BagItemView(f.id(), f.name(), s.flaskCharges(f.id()),
-                        f.healFor(s.stats().maxHp()), 0, f.charges()));
+                        f.healFor(s.stats().maxHp()), 0, s.maxCharges(f), s.flaskCharges(f.id()) > 0 ? ItemUse.refusal(s, f) : null));
             } else if (stack.item() instanceof Consumable c) {
-                bag.add(new BattleView.BagItemView(c.id(), c.name(), stack.qty(), c.heal(), c.fp(), null));
+                bag.add(new BattleView.BagItemView(c.id(), c.name(), stack.qty(), c.heal(), c.fp(), null,
+                        ItemUse.refusal(s, c)));
             }
         }
         List<BattleView.HitView> hits = new ArrayList<>();
@@ -368,7 +426,8 @@ public class ViewBuilder {
         }
         BattleView.RewardsView rewards = null;
         if (b.rewards() != null) {
-            List<String> names = b.rewards().itemIds().stream().map(id -> content.items().get(id).name()).toList();
+            List<String> names = b.rewards().items().entrySet().stream()
+                    .map(e -> content.items().get(e.getKey()).amount(e.getValue())).toList();
             rewards = new BattleView.RewardsView(b.rewards().shards(), names);
         }
         BattleView.MenuView menu = new BattleView.MenuView(b.canFlee(), skills, bag, s.stats().fp(), s.stats().maxFp());
@@ -381,6 +440,17 @@ public class ViewBuilder {
         return new BattleView(fighter(b.enemy(), battle, false), fighter(b.player(), battle, true), b.round(), b.text(),
                 b.telegraph(), menu, hits, b.outcome() == BattleOutcome.ONGOING ? null : b.outcome().name(), rewards,
                 b.telegraphMove(), bossBar, brace);
+    }
+
+    /** The bag as the BAG page lists it (P-74): the quick-slotted items in slot order, then the rest as found. */
+    private static List<ItemStack<Item>> quickSlottedFirst(GameState s) {
+        List<@Nullable String> slots = s.quickSlots();
+        return s.inventory().stacksView().stream()
+                .sorted(Comparator.comparingInt(stack -> {
+                    int slot = slots.indexOf(stack.item().id());
+                    return slot < 0 ? slots.size() : slot;
+                }))
+                .toList();
     }
 
     private static BattleView.FighterView fighter(Fighter f, BattleContent battle, boolean player) {

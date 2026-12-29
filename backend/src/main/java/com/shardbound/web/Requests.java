@@ -47,6 +47,9 @@ public final class Requests {
 
     public record ItemRequest(@NotBlank @Size(max = MAX_ID) String itemId) { }
 
+    /** The four quick slots, each a flask or consumable id or null (P-74). */
+    public record QuickSlotsRequest(@NotNull @Size(min = 4, max = 4) List<@Nullable @Size(max = MAX_ID) String> slots) { }
+
     /** The cutscene the client finished or skipped (P-68). */
     public record CutsceneRequest(@NotBlank @Size(max = MAX_ID) String cutsceneId) { }
 
